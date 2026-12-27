@@ -1,0 +1,8 @@
+MORE name [name ...]
+command | MORE
+
+Shows text one screen at a time.
+
+  Space, PgDn    next screen
+  Enter, Down    one more line
+  Q, Esc         stop

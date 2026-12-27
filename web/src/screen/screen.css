@@ -1,0 +1,98 @@
+.tern-screen {
+  height: 100%;
+  background: #0a1613;
+}
+.tern-space {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.tern-space canvas {
+  position: absolute;
+  display: block;
+  cursor: default;
+  touch-action: none;
+}
+.tern-space canvas.tern-own-pointer {
+  cursor: none;
+}
+.tern-space canvas.tern-marking {
+  cursor: crosshair;
+}
+.tern-typing .tern-space::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--gold);
+  pointer-events: none;
+}
+/* The keyboard needs something that can hold text for dead keys; it must stay in place, but nobody should see it. */
+.tern-keys {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  resize: none;
+  pointer-events: none;
+}
+/* In full screen there is nothing else the keys could go to. */
+.tern-screen:fullscreen .tern-space::after {
+  display: none;
+}
+.tern-lost canvas {
+  opacity: 0.5;
+}
+.tern-mark {
+  position: absolute;
+  border: 1px solid var(--gold);
+  background: #e0a92e40;
+  pointer-events: none;
+}
+.typing-hint {
+  overflow: hidden;
+  margin-right: 4px;
+  color: var(--ink-dim);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tern-off {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #0a1613;
+}
+.tern-off p {
+  margin: 0;
+}
+.tern-glass {
+  display: none;
+}
+.tern-tube .tern-glass {
+  position: absolute;
+  top: var(--glass-top);
+  left: var(--glass-left);
+  display: block;
+  width: var(--glass-width);
+  height: var(--glass-height);
+  background:
+    radial-gradient(ellipse at center, transparent 68%, #000000a6 112%),
+    repeating-linear-gradient(transparent 0 calc(var(--glass-line) / 2), #00000047 calc(var(--glass-line) / 2) var(--glass-line));
+  pointer-events: none;
+}
+.only-spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

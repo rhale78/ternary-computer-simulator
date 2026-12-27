@@ -1,0 +1,13 @@
+/* edit.c - the editor: TB uses the files of EDIT for everything but the commands and the menus. */
+#include "../edit/common.c"
+#include "../edit/dialog.c"
+#include "../edit/document.c"
+#include "../edit/edit.c"
+#include "../edit/files.c"
+#include "../edit/help.c"
+#include "../edit/options.c"
+#include "../edit/screen.c"
+#include "../edit/search.c"
+#include "../edit/syntax.c"
+#include "../edit/text.c"
+#include "../edit/view.c"

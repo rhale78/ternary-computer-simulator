@@ -1,0 +1,12 @@
+TELNET address [port]
+
+Types at another computer. What you type goes there, and what the programs
+there print comes back.
+
+  TELNET ANNA            a prompt on the computer ANNA, if TELNETD runs there
+  TELNET 10.18.0.2 80    a connection with any other server, to try it by hand:
+                         GET / HTTP/1.0 and Enter twice gets a web page
+
+F10 ends it. Ctrl+C ends the program there. Everybody on the way can read what
+you type, passwords too. Programs that need the whole screen, such as EDIT,
+appear on the screen of the other computer and not here.

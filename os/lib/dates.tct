@@ -1,0 +1,162 @@
+# dates.tct - use dates: moments from the year 1 to 9999, in the calendar of today, without time zones.
+# Two moments are compared and counted by way of the number of their day; day 0 is Monday, 1 January of the year 1.
+
+class Date
+    let year: int
+    let month: int
+    let day: int
+    let hour: int
+    let minute: int
+    let second: int
+    new(year, month, day, hour = 0, minute = 0, second = 0) do
+        if not is_date__(year, month, day) then fail "there is no {day}.{month}.{year}"
+        if hour < 0 or hour > 23 or minute < 0 or minute > 59 or second < 0 or second > 59
+            fail "there is no {hour}:{minute}:{second}"
+        end if
+    end new
+
+    prop day_of_year = day_of_year__(year, month, day)
+    prop day_number = 365 * (year - 1) + (year - 1) // 4 - (year - 1) // 100 + (year - 1) // 400 + day_of_year - 1
+    prop second_of_day = 3600 * hour + 60 * minute + second
+    prop weekday = (day_number + 1) % 7
+    prop week = (date_on__(day_number - day_number % 7 + 3, 0).day_of_year - 1) // 7 + 1      # the one of its Thursday
+
+    # Each part alone could be too large as seconds, so whole days go first.
+    fun plus(days: int = 0, hours: int = 0, minutes: int = 0, seconds: int = 0) -> Date
+        let rest = second_of_day + hours % 24 * 3600 + minutes % 1440 * 60 + seconds % 86400 + 345600
+        return date_on__(day_number + days + hours // 24 + minutes // 1440 + seconds // 86400 - 4 + rest // 86400, rest % 86400)
+    end fun
+
+    fun plus_months(months: int) -> Date
+        let count = 12 * year + month - 1 + months
+        let y = count // 12
+        let m = count % 12 + 1
+        return Date(y, m, min(day, days_in__(y, m)), hour, minute, second)
+    end fun
+
+    fun days_since(other: Date) -> int = day_number - other.day_number
+
+    fun seconds_since(other: Date) -> int
+        let days = days_since(other)
+        if abs(days) > 2240 then fail "so many seconds do not fit into an int; there is days_since"
+        return 86400 * days + second_of_day - other.second_of_day
+    end fun
+
+    fun <=>(other: Date) -> trit
+        let days = day_number <=> other.day_number
+        return if days <> 0 then days else second_of_day <=> other.second_of_day
+    end fun
+
+    fun format(form: text) -> text
+        let day_names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+        let month_names = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+                           "November", "December"]
+        let parts: list of text = []
+        var i = 0
+        while i < form.length
+            var part = form[i]
+            i += 1
+            if part = "%" and i < form.length
+                part = match form[i]
+                    "Y" two__(year, 4)
+                    "m" two__(month, 2)
+                    "d" two__(day, 2)
+                    "H" two__(hour, 2)
+                    "M" two__(minute, 2)
+                    "S" two__(second, 2)
+                    "j" two__(day_of_year, 3)
+                    "V" two__(week, 2)
+                    "a" day_names[weekday][0..2]
+                    "A" day_names[weekday]
+                    "b" month_names[month - 1][0..2]
+                    "B" month_names[month - 1]
+                    "%" "%"
+                    else "%" + form[i]
+                end match
+                i += 1
+            end if
+            parts.add(part)
+        end while
+        return parts.join("")
+    end fun
+
+    fun text() -> text = "{two__(year, 4)}-{two__(month, 2)}-{two__(day, 2)} {two__(hour, 2)}:{two__(minute, 2)}:{two__(second, 2)}"
+end class
+
+fun two__(n: int, width: int) -> text = text(n).pad_left(width, "0")
+
+fun days_in__(year: int, month: int) -> int
+    if month = 2 then return if year % 4 = 0 and (year % 100 <> 0 or year % 400 = 0) then 29 else 28
+    return if month in [4, 6, 9, 11] then 30 else 31
+end fun
+
+fun is_date__(year: int, month: int, day: int) -> truth
+    return year in 1..9999 and month in 1..12 and day >= 1 and day <= days_in__(year, month)
+end fun
+
+fun day_of_year__(year: int, month: int, day: int) -> int
+    var count = day
+    for m in 1..month - 1
+        count += days_in__(year, m)
+    end for
+    return count
+end fun
+
+# The date of a day number, with the seconds since midnight.
+fun date_on__(number: int, seconds: int) -> Date
+    if number < 0 or number > 3652058 then fail "a Date goes from the year 1 to 9999"
+    var rest = number
+    var year = 400 * (rest // 146097) + 1
+    rest = rest % 146097
+    let centuries = min(rest // 36524, 3)      # the last day of 400 years belongs to the fourth one
+    rest -= 36524 * centuries
+    year += 100 * centuries + 4 * (rest // 1461)
+    rest = rest % 1461
+    let years = min(rest // 365, 3)
+    rest -= 365 * years
+    year += years
+    var month = 1
+    while rest >= days_in__(year, month)
+        rest -= days_in__(year, month)
+        month += 1
+    end while
+    return Date(year, month, rest + 1, seconds // 3600, seconds // 60 % 60, seconds % 60)
+end fun
+
+fun now() -> Date
+    while yes
+        let second = clock.second
+        let d = Date(clock.year, clock.month, clock.day, clock.hour, clock.minute, clock.second)
+        if d.second = second then return d     # or the minute, or the year, has changed in between
+    end while
+end fun
+
+fun today() -> Date
+    let d = now()
+    return Date(d.year, d.month, d.day)
+end fun
+
+# "2026-12-26", "2026-12-26 13:45" or "2026-12-26 13:45:10"
+fun date_of(s: text) -> Date?
+    let parts = s.trim().split(" ")
+    let d = numbers__(parts[0], "-")
+    let t = if parts.length = 2 then numbers__(parts[1], ":") else [0, 0]
+    if parts.length > 2 or d.length <> 3 or t.length < 2 or t.length > 3 then return nothing
+    if not is_date__(d[0], d[1], d[2]) or t[0] > 23 or t[1] > 59 then return nothing
+    let second = if t.length = 3 then t[2] else 0
+    if second > 59 then return nothing
+    return Date(d[0], d[1], d[2], t[0], t[1], second)
+end fun
+
+fun numbers__(s: text, between: text) -> list of int
+    let list: list of int = []
+    for part in s.split(between)
+        for c in part
+            if not (c in "0123456789") then return []
+        end for
+        let n = part.to_int()
+        if n is nothing then return []
+        list.add(n)
+    end for
+    return list
+end fun

@@ -1,0 +1,8 @@
+GOTO label
+
+Goes on at the line  :label  of the batch file.
+GOTO :EOF jumps to the end of the file.
+
+  :AGAIN
+  ECHO Round and round. Ctrl+C stops it.
+  GOTO AGAIN

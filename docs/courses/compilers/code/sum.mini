@@ -1,0 +1,25 @@
+# the sum of 1 to n, and a table of squares
+var n, total, i, sq[6];
+
+n = 5;
+while (n > 0) {
+    total = total + n;
+    n = n - 1;
+}
+print total;
+
+i = 0;
+while (i < 6) {
+    sq[i] = i * i;
+    i = i + 1;
+}
+i = 0;
+while (i < 6) {
+    if (sq[i] % 2 == 0) {
+        print sq[i];
+    } else {
+        print 0 - sq[i];
+    }
+    i = i + 1;
+}
+print (2 + 3) * 9;

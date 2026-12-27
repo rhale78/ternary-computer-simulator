@@ -1,0 +1,11 @@
+DEL name [name ...] [/Q]          also: ERASE
+
+Deletes files. On drive C, UNDELETE can bring them back if you do it soon.
+
+  DEL OLD.TXT
+  DEL *.BAK
+  DEL TEMP          everything in the directory TEMP, after asking
+  DEL *.* /Q        does not ask
+  ECHO Y | DEL *.*  answers the question from a batch file
+
+RD removes directories.

@@ -1,0 +1,12 @@
+FTPD folder [/W]
+
+Lets other computers list and get the files of one directory and of those below
+it with FTP. Everybody on the network can come in, without a password.
+
+  FTPD C:\T              for reading only
+  FTPD C:\T /W           others may also put files there. A file that has the
+                         same name is replaced. Nobody can delete or rename
+
+Hidden files and all below a hidden directory cannot be reached.
+Until a file is complete it is called NETPART. One visitor at a time.
+Ctrl+C ends the server. See also HELP FTP, HELP HTTPD.

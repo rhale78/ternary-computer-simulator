@@ -1,0 +1,6 @@
+REN old new          also: RENAME
+
+Gives a file or a directory a new name. The new name stands without a path.
+
+  REN HELLO.C HELLO.OLD
+  REN *.TXT *.BAK

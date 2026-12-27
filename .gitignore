@@ -1,0 +1,19 @@
+bin/
+!/os/bin/
+obj/
+artifacts/
+node_modules/
+dist/
+*.user
+.vs/
+data/
+!os/**/data/
+logs/
+TestResults/
+playwright-report/
+test-results/
+.superpowers/
+*.tsbuildinfo
+
+# Answer keys for teachers. Only a zip with a password may be committed, never the plain files.
+/teacher-keys/

@@ -1,0 +1,16 @@
+TB [/RUN] [name] [+line]
+
+BASIC with windows: it edits a program, runs it step by step and explains it.
+
+  TB HANOI.BAS           opens or begins HANOI.BAS
+  TB HANOI.BAS +12       goes to line 12
+  TB /RUN HANOI.BAS      runs it at once; its text is there behind that
+
+Shift+F5 starts the program, F5 goes on, F4 shows its screen. F9 sets a
+breakpoint, F8 goes on by one statement and F10 by one, too, but takes a SUB as
+one. F2 lists the SUBs and FUNCTIONs; each has the window for itself. F6 goes
+to the immediate window, where a line runs as soon as you press Enter.
+F1 explains the word under the cursor, and Shift+F1 lists them all.
+The menus are on Alt. Alt+X leaves.
+TB uses the interpreter of BASIC and runs the same programs. Samples:
+C:\SAMPLES\*.BAS. FINDBUG.BAS is there to practise looking for a mistake.

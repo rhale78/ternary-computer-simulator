@@ -1,0 +1,14 @@
+MUSIC [file.mus]
+
+A music box in a window: three voices, notes on a grid, play and save.
+
+  Click into the grid to set a note of the chosen voice, click again to take
+  it away. With the button held down you draw a line of notes.
+  Keys on the grid: arrows, Space sets or takes a note, PgUp and PgDn: pages.
+  Equal notes side by side sound as one long note. Leave a step free to hear
+  a note twice.
+  Four steps are a quarter, a page has eight quarters. At most eight pages.
+  F5 plays from this page on and stops, F6 plays from the beginning.
+  Tone: soft (triangle), bright (square) or noise, for each voice.
+
+Try C:\SAMPLES\ODE.MUS.

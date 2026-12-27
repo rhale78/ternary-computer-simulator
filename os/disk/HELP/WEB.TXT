@@ -1,0 +1,23 @@
+WEB [address | file]
+
+BROWSE with a window: pages of HTML, from a network or the disk.
+
+  Tab, Shift+Tab    next link or field     Ctrl+L     write an address
+  Enter             follow, or press       Ctrl+O     open a file
+  Backspace         back                   Ctrl+S     save the page
+  Alt+Right         forward                Ctrl+T     save the link's target
+  Space, arrows     move the page          Ctrl+D     make a bookmark
+  Ctrl+F, F3        find, find next        Ctrl+B     show the bookmarks
+  F5                fetch it again         Ctrl+U     the HTML of the page
+  Ctrl+P            show the pictures      Alt+X      exit
+  Esc               stop loading
+
+A click goes to a link, into a field or into the address; the wheel and the
+bar at the right move the page. No scripts, no cookies, no colours of the page.
+Pictures (PNG, GIF, BMP; no JPG) stay away until you click on one or press
+Ctrl+P: each is asked for on its own, and its server learns your address and
+when you read the page. View, Pictures at once: they come with the page, but
+only those of the page's own server.
+This version reads http only, not https, and everybody on the way can read
+along.
+What a server learns, what is kept, and what WEB asks before: HELP BROWSE.

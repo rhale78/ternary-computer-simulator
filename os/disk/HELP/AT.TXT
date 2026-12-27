@@ -1,0 +1,14 @@
+AT [month-day-year] hour:minute[:second] command
+
+Waits until the clock shows this time, and then runs the command once.
+
+  AT 13:45 ECHO Lunch is over
+  AT 12-31-2026 23:59:59 MUSIC NEWYEAR.MUS
+  AT 18:00 COPY *.TXT H: &       the & lets you go on working
+
+Without a date a time that has passed today means tomorrow. When somebody sets
+the clock past the time, the command runs, too. Ctrl+C ends the waiting, or
+KILL when it waits in the background. Nothing waits any longer after a new
+start: the clock goes on without power, but the programs do not.
+
+DATE and TIME show and set the clock.

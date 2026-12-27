@@ -1,0 +1,17 @@
+PACK A archive name [name ...]     packs files into an archive
+PACK X archive [directory] [/Y]    takes them out, here or there
+PACK L archive                     lists what is in it
+PACK T archive                     tests it without writing anything
+
+An archive has the ending .PAK if you give none. A directory goes in with all
+that is below it. Files that are in the archive already are replaced.
+
+  PACK A SAVE C:\WORK *.TXT
+  PACK X SAVE H:\OLD
+
+X does not replace files that are there, except with /Y, and it writes a file
+only when its check sum is right. It refuses names that lead out of the
+directory. Attributes come back, dates do not: the files are from now.
+
+The exit code is 0 when all went well, 1 when not, 2 for a wrong command.
+The sample C:\SAMPLES\PACKED is about something else: packed text in memory.

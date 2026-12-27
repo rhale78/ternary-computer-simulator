@@ -1,0 +1,22 @@
+IPCONFIG [/SERIAL ON|OFF] [/ROUTE ON|OFF] [/VIA address|OFF]
+
+Shows the addresses of this computer. One switch at a time.
+
+  Address     station 5 of the network has 10.18.0.5
+  Mask        the numbers under 255 are the same for all neighbours
+  Gateway     who gets everything that is not for a neighbour
+  Names       who is asked for names with a point, such as example.org
+  LOOPBACK    127.0.0.1 is always this computer itself, also without a cable
+
+  /SERIAL ON  TCP/IP over the serial cable. Type it on both computers. Who was
+              first is 10.18.1.1, the other one 10.18.1.2. LINK cannot use the
+              port meanwhile
+  /ROUTE ON   this computer has the cable and the network, and passes datagrams
+              on between them. Whoever holds the other end of the cable then
+              reaches the stations that want it. Never the gateway
+  /VIA 10.18.0.2   for a station that wants it: 10.18.1.1 and 10.18.1.2 are
+              reached through station 2, which has typed /ROUTE ON
+
+The computer at the other end of the cable needs only /SERIAL ON, if nothing is
+in its network socket. All are OFF after a start; C:\AUTOEXEC.BAT can set them.
+See also HELP NET, HELP LINK, HELP NETSTAT, HELP TRACERT.

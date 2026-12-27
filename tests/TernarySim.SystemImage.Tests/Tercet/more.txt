@@ -1,0 +1,259 @@
+Tables, packed records, comprehensions, decimal numbers and what lies close to the machine.
+
+#### a table
+table planets
+    name       mass    moons
+    "Earth"    1.0     1
+    "Mars"     0.107   2
+    "Venus"    0.815   0
+end table
+for p in planets where p.moons > 0 sort by p.mass
+    say p.name, p.mass
+end for
+let names = [p.name for p in planets where p.mass < 1.0 sort by -p.moons]
+say names, planets.length, planets[0].moons
+planets[2].moons = 5
+say sum([p.moons for p in planets]), most([p.mass for p in planets])
+----
+Mars 0.107
+Earth 1
+["Mars", "Venus"] 3 1
+8 1
+
+#### a packed record
+packed Colour
+    red: 3
+    green: 3
+    blue: 3
+end packed
+var c = Colour(13, -13, 1)
+say c.red, c.green, c.blue
+c.green = 5
+say c, c.green
+let d = c with (red: 0)
+say d.red, d.blue, c = d, int(d)
+var row = [Colour(1, 2, 3), d]
+row[0].blue = -4
+say row[0].blue, row[0]
+----
+13 -13 1
+Colour(13, 5, 1) 5
+0 1 no 136
+-4 Colour(1, 2, -4)
+
+#### comprehensions
+let n = [x * x for x in 1..5 where x <> 3]
+say n, sum(n), count(n), least(n), most(n)
+say any([x > 15 for x in n]), all([x > 15 for x in n]), first(n)
+say [w.upper() for w in "c a b".split(" ") sort by w]
+----
+[1, 4, 16, 25] 46 4 1 25
+yes no 1
+["A", "B", "C"]
+
+#### decimal
+var account = 0.00d
+account += 1234.56d
+account -= 0.57d
+say account, account * 2, account > 1000.00d
+say 0.10d + 0.20d = 0.30d, -5.25d
+let list = [3.10d, -2.05d, 7.00d]
+say sum(list), most(list)
+say text(account), int(account), decimal("12.50") + 1
+----
+1233.99 2467.98 yes
+yes -5.25
+8.05 7.00
+1233.99 1233 13.50
+
+#### close to the machine
+trusted
+let before = cycles()
+var x = 0
+for i in 1..100
+    x += i
+end for
+say x, cycles() - before > 100
+port[9] = port[9]
+say agree(5, 0t0+-+), min(0t+0-, 0t0++), 0t+-0 @ 0t+++, 0t0+x
+----
+5050 yes
+6 4 6 5050
+
+#### a module
+use shapes
+say area(3), Point(1, 2)
+~~~~ SHAPES.TCT
+fun area(r: int) -> int = 3 * r * r
+class Point
+    let x: int
+    let y: int
+    new(x, y)
+end class
+----
+27 Point
+
+#### negative numbers with a point, written as such
+let y = 2.7
+say -2.7, -y, 0.0 - 2.7, -2.7 = -y, - 0.5 * 2
+let l = [-1.5, 2.0]
+say l, -2.7d, -3
+match y - 5.4
+    -2.7 say "found"
+    else say "lost"
+end match
+fun f(x: real = -0.25)
+    say x
+end fun
+f()
+table frost
+    town degrees
+    "Ulm" -2.5
+end table
+say frost[0].degrees
+----
+-2.7 -2.7 -2.7 yes -1
+[-1.5, 2] -2.70 -3
+found
+-0.25
+-2.5
+
+#### zeros in front of a number
+let x = 7
+say "{x:02}:{-x:04}:{123:02}:{x:3}|{0:02}|{2.5:06.2}|{x:0}|{x:10}|"
+----
+07:-007:123:  7|00|002.50|7|         7|
+
+#### is with a class that every such object has
+class Animal
+end class
+class Bird is Animal
+end class
+let b = Bird()
+var c: Bird? = nothing
+say b is Animal, b is Bird, c is Animal
+match b
+    is Animal say "an animal"
+    else say "none"
+end match
+----
+yes yes no
+an animal
+
+#### a comprehension in a function goes over the arguments
+fun between(first: int, last: int) -> list of int
+    return [i * 2 for i in first..last]
+end fun
+fun big(l: list of int) -> list of int = [i + 1 for i in l where i > 1]
+fun rows(n: int) -> list of list of int = [[i * k for k in i..n] for i in 1..n]
+fun words(n: int) -> list of text
+    var parts = ["a", "b"]
+    parts.add("c{n}")
+    return [p + "!" for p in parts sort by p]
+end fun
+say between(1, 3), big([1, 2, 3]), rows(3), words(1)
+----
+[2, 4, 6] [3, 4] [[1, 2, 3], [4, 6], [9]] ["a!", "b!", "c1!"]
+
+#### a packed record that may be nothing is kept by the variable
+packed Star
+    a: 9
+    b: 9
+end packed
+var one: Star? = nothing
+fun light(n: int)
+    one = Star(n, 9000 + n)
+end fun
+fun waste()
+    var many = [0]
+    for i in 1..300
+        many = list(300, i)
+    end for
+end fun
+light(5)
+waste()
+let seen = one
+if seen is not nothing then say seen.a, seen.b
+----
+5 9005
+
+#### bytes and numbers in them
+let name = "C:\\B.BIN"
+var data = bytes(4660, "u2") + bytes(-2, "s2") + bytes(-2.0, "r4 big") + [7, 255]
+say data
+save(name, data)
+append(name, bytes(4660, "u4 big"))
+let back = file(name).bytes
+if back is not nothing
+    say back.length, back.int_at(0, "u2"), back.int_at(2, "s2"), back.int_at(2, "u2"), back.real_at(4, "r4 big"), back.int_at(10, "u4 big")
+end if
+say file("C:\\NOT.BIN").bytes is nothing, bytes(1, "r2"), bytes(-1, "s1")
+save(name, [])
+say file(name).size, file(name).bytes
+fun wrong(n: int)
+    on error(e) do say e.kind, e.text
+    match n
+    0 then say data.int_at(9, "u2")
+    1 then say data.int_at(0, "u9")
+    2 then say data.real_at(0, "u2")
+    3 then say bytes(300, "u1")
+    4 then save(name, [1, 256])
+    5 then say [255, 255, 255, 255].int_at(0, "u4")
+    6 then say [1, 300].int_at(0, "u2")
+    7 then say bytes(1.5, "s2")
+    else
+        save(name, "a\u{300}")
+        say file(name).bytes
+    end match
+end fun
+for i in 0..8
+    wrong(i)
+end for
+----
+[52, 18, 254, 255, 192, 0, 0, 0, 7, 255]
+14 4660 -2 65534 -2 4660
+yes [0, 60] [255]
+0 []
+place 9 is no place for 2 bytes: there are 10
+number "u9" is no form of an int: u1 to u8, s1 to s8, and "big" behind it when the highest byte comes first
+number "u2" is no form of a real: r2, r4, r8, and "big" behind it when the highest byte comes first
+number 300 does not fit u1
+number 256 is no byte
+number the number in these bytes does not fit an int
+number 300 is no byte
+number "s2" is no form of a real: r2, r4, r8, and "big" behind it when the highest byte comes first
+file C:\B.BIN: 768 is no byte
+
+#### a value goes through functions with |>
+fun even(l: list of int) -> list of int = [i for i in l where i % 2 = 0]
+fun times(l: list of int, n: int) -> list of int = [i * n for i in l]
+class Shop
+    var tax = 2
+    fun price(n: int, more: int) -> int = n * tax + more
+end class
+let shop = Shop()
+let half = fn (x: int) -> x // 2
+say 1..10 |> even |> times(3) |> sum
+say 1 + 2 |> abs, -5 |> abs = 5, 4 |> shop.price(1), 9 |> half
+say 1..5 |> times(2).length, [3, 1] |> times(n: 2)
+let long = ([1, 2, 3, 4]
+    |> even
+    |> times(10))
+let other = 1..4 |>
+    even |>
+    sum
+say long, other
+----
+90
+3 yes 9 4
+5 [6, 2]
+[20, 40] 6
+
+#### a test block is left out without /T
+test "never"
+    say "not here"
+end test
+let test = 5
+say test
+----
+5

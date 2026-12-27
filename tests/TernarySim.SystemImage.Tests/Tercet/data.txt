@@ -1,0 +1,358 @@
+Watches on all objects of a type: on data(o) as Type.
+
+#### made, set and changed
+class Order
+    var total = 0
+    var who = "nobody"
+    var items: list of text = []
+    new(who: text) do
+        self.who = who
+    end new
+    fun pay(n: int)
+        total -= n
+    end fun
+end class
+on data(o) as Order
+    say o.how, o.name, o.member, o.old, "->", o.new, "|", o.value.who
+end on
+var cart = Order("Ann")
+cart.total = 5
+cart.total = 5
+cart.pay(2)
+cart.items.add("tea")
+cart.items[0] = "milk"
+let first = cart
+cart = Order("Bob")
+first.who = "Eve"
+cart = first
+var all = [first]
+all.add(cart)
+----
+made cart nothing nothing -> nothing | Ann
+changed cart total 0 -> 5 | Ann
+changed cart total 5 -> 3 | Ann
+changed cart items nothing -> ["tea"] | Ann
+changed cart items nothing -> ["milk"] | Ann
+made cart nothing nothing -> nothing | Bob
+changed first who Ann -> Eve | Eve
+set cart nothing Order -> Order | Eve
+set cart nothing nothing -> Order | Eve
+
+#### two variables with one object: one change, one reaction
+class Dog
+    var age = 1
+end class
+let a = Dog()
+let b = a
+on data(d) as Dog do say d.name, d.value.age
+b.age = 2
+a.age += 1
+----
+a 2
+a 3
+
+#### named
+class Dog
+    var age = 1
+end class
+on data(d) as Dog named a, c do say d.name, d.how, d.value.age
+var a = Dog()
+var b = Dog()
+var c = Dog()
+b.age = 9
+c.age = 5
+a.age = 4
+b = c
+b.age = 6
+a = b
+----
+a made 1
+c made 1
+c changed 5
+a changed 4
+c changed 6
+a set 6
+
+#### numbers need names
+on data(n) as int named x, y do say n.name, n.old, "->", n.new, n.value
+var x = 1
+var y = 2
+var z = 3
+x = 5
+z = 7
+y += 1
+x = 5
+for i in 1..2
+    x = i
+end for
+----
+x 1 -> 5 5
+y 2 -> 3 3
+x 5 -> 1 1
+x 1 -> 2 2
+
+#### a child, a role and where
+role Loud
+    fun shout() -> text
+end role
+class Animal
+    var age = 0
+end class
+class Dog is Animal with Loud
+    var name = "Rex"
+    fun shout() -> text
+        return name + "!"
+    end fun
+end class
+class Cat is Animal
+    var lives = 9
+end class
+on data(a) as Animal where a.how = "changed" do say "animal", a.member
+on data(l) as Loud where l.how = "changed" do say "loud", l.value.shout()
+let d = Dog()
+let c = Cat()
+d.age = 3
+d.name = "Bo"
+c.lives = 8
+let x: Animal = c
+x.age = 1
+----
+animal age
+loud Rex!
+animal name
+loud Bo!
+animal lives
+animal age
+
+#### once and when, for each object
+class Order
+    let id: int
+    var total = 0
+    new(id: int) do
+        self.id = id
+    end new
+end class
+once data(o) as Order where o.value.total > 1000 do say "large", o.value.id
+when data(o) as Order where o.value.total > 10
+    say "over", o.value.id
+else
+    say "under", o.value.id
+end when
+let a = Order(1)
+let b = Order(2)
+a.total = 5
+a.total = 11
+b.total = 2000
+b.total = 3000
+a.total = 12
+a.total = 3
+a.total = 50
+----
+over 1
+large 2
+over 2
+under 1
+over 1
+
+#### together, scope, erase and pause
+class P
+    var x = 0
+    var y = 0
+end class
+let p = P()
+fun f()
+    on data(o) as P do say "in f", o.member, o.new
+    p.x = 1
+end fun
+f()
+p.x = 2
+on data(o) as P as w do say o.member, o.old, "->", o.new
+together
+    p.x = 3
+    p.y = 1
+    p.x = 4
+    say "inside"
+end together
+together
+    p.x = 9
+    p.x = 4
+end together
+w.pause()
+p.x = 5
+w.resume()
+p.x = 6
+erase w
+p.x = 7
+----
+in f x 1
+inside
+x 2 -> 4
+y 0 -> 1
+x 5 -> 6
+
+#### a reaction that changes what it watches
+class P
+    var x = 0
+end class
+let p = P()
+on data(o) as P as w
+    if o.value.x < 5 then o.value.x += 1
+    say o.value.x
+end on
+p.x = 3
+erase w
+on data(o) as P do o.value.x += 1
+p.x = 7
+----
+4
+5
+5
+A.TCT(11): error: these reactions set each other off without end: on data(o) as P in line 11
+[exit 1]
+
+#### nothing changes before new is done, and the watch may stand in the class file first
+on data(o) as P do say o.how, o.value.x
+class P
+    var x = 0
+    new() do
+        x = 1
+        x = 2
+    end new
+end class
+let p = P()
+let q = p with (x: 5)
+p.x = 3
+----
+made 2
+made 5
+changed 3
+
+#### many objects come and go
+class P
+    var x = 0
+end class
+var n = 0
+on data(o) as P where o.how = "made" do n += 1
+for i in 1..20_000
+    let p = P()
+end for
+say n
+----
+20000
+
+#### a choice and text by name
+choice Light
+    Red
+    Green
+end choice
+on data(l) as Light do say l.name, l.how, l.old, "->", l.new
+on data(t) as text named title do say t.old, "->", t.value
+var light: Light = Red
+var title = "a"
+light = Green
+title += "b"
+light = Green
+----
+light set Red -> Green
+a -> ab
+
+#### a mistake in where, and a variable that is not there yet
+class P
+    var x = 1
+end class
+on data(p) as P where p.value.x > limit do say p.value.x
+let p = P()
+p.x = 5
+var limit = 3
+p.x = 6
+----
+6
+
+#### when for plain values: they are no addresses
+var x = 1
+var y = 1
+var t = "a"
+when data(n) as int named x, y where n.value <> 1
+    say n.name, "other", n.value
+else
+    say n.name, "one again"
+end when
+when data(s) as text named t where s.value.length > 1 do say s.value
+x = 193_710_244
+collect()
+x = -1
+x = 0
+collect()
+x = 5
+y = 700_000
+collect()
+x = 1
+x = -193_710_244
+t = "bc"
+collect()
+t = "bcd"
+t = "b"
+collect()
+t = "xyz"
+y = 1
+----
+x other 193710244
+y other 700000
+x one again
+x other -193710244
+bc
+xyz
+y one again
+
+#### a packed record: in a variable, and in a field
+packed Tile
+    wall: 1
+    count: 3
+end packed
+class Box
+    var tile = Tile(0, 1)
+end class
+var a = Tile(1, 2)
+let b = Box()
+on data(p) as Tile do say p.how, p.name, p.member, p.value.count
+when data(p) as Tile where p.value.count > 5 do say "many", p.name
+a.count = 6
+collect()
+a.wall = -1
+a = Tile(0, 7)
+a.count = 1
+collect()
+a.count = 9
+b.tile.count = 8
+b.tile = Tile(0, 9)
+----
+changed a count 6
+many a
+changed a wall 6
+set a nothing 7
+changed a count 1
+changed a count 9
+many a
+changed nothing count 8
+many nothing
+set nothing tile 9
+many nothing
+
+#### a new object at the place of one that is gone
+class P
+    var x = 0
+end class
+var n = 0
+when data(p) as P where p.value.x > 0 do n += 1
+fun one()
+    let p = P()
+    p.x = 1
+    p.x = 2
+end fun
+for i in 1..3000
+    one()
+    if i // 500 * 500 = i then collect()
+end for
+say n
+----
+3000

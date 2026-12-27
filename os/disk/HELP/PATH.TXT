@@ -1,0 +1,7 @@
+PATH [directory;directory;...]
+
+Shows or sets the directories where programs are looked for. The current
+directory always comes first. In each place NAME.EXE is tried, then NAME.BAT.
+
+  PATH C:\BIN;C:\SAMPLES
+  PATH %PATH%;C:\WORK          adds one

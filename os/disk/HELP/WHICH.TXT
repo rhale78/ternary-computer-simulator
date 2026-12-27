@@ -1,0 +1,13 @@
+WHICH name [name ...] [/A]
+
+Says what runs when you type a name: a command of the shell, or which program
+or batch file here or along PATH.
+
+  /A  all of them, in the order in which the shell looks
+
+  WHICH CALC
+
+"(built with checks)" behind a program says that it was made with CC /B: it
+stops when it leaves an array. HELP CC tells more.
+
+The exit code is 1 when nothing of that name is found.

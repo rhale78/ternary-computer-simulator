@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- The engine is useless without the optimizer, also when tests run a Debug build. -->
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TernarySim.Core\TernarySim.Core.csproj" />
+    <ProjectReference Include="..\TernarySim.Isa\TernarySim.Isa.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="TernarySim.Machine.Tests" />
+    <InternalsVisibleTo Include="TernarySim.Hardware" />
+    <InternalsVisibleTo Include="TernarySim.Hardware.Tests" />
+    <InternalsVisibleTo Include="TernarySim.Server.Tests" />
+  </ItemGroup>
+</Project>

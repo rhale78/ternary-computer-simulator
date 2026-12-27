@@ -1,0 +1,4 @@
+RD path [/S] [/Q]          also: RMDIR
+
+Removes an empty directory. /S removes it with everything in it, after asking;
+/Q does not ask.

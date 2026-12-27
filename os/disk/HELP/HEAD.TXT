@@ -1,0 +1,9 @@
+HEAD [name ...] [/lines]
+command | HEAD [/lines]
+
+Shows the first lines of a text, 10 if you do not say how many.
+
+  HEAD README.TXT /5
+  DIR /B | HEAD /3
+
+TAIL shows the last ones.

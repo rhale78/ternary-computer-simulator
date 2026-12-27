@@ -1,0 +1,481 @@
+.explorer {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: var(--mask-deep);
+  color: var(--silk);
+  container: explorer / size;
+}
+
+.explorer canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.explorer canvas {
+  cursor: default;
+}
+.explorer canvas:focus-visible {
+  outline-offset: -3px;
+}
+.explorer .dim,
+.circuit-search .dim {
+  color: var(--text-dim);
+}
+.explorer-wait {
+  position: absolute;
+  inset: 50% 0 auto;
+  margin: 0;
+  color: var(--text-dim);
+  text-align: center;
+  pointer-events: none;
+}
+.explorer-trouble {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--mask-deep);
+}
+
+/* Controls in the header of the pane. Their words go before the controls do. */
+.explorer-tools {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  justify-content: flex-end;
+  min-width: 0;
+  container: explorer-tools / inline-size;
+}
+@container explorer-tools (max-width: 420px) {
+  .wide-only {
+    display: none;
+  }
+}
+
+/* The way down, over the top of the drawing */
+.path-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  height: 30px;
+  padding: 0 10px 0 4px;
+  border-radius: 0 0 var(--key) 0;
+  background: color-mix(in srgb, var(--mask-deep) 88%, transparent);
+  font-size: var(--text-s);
+}
+.path-bar ol {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+.path-bar li {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  color: var(--text-dim);
+}
+.path-bar button {
+  min-width: 1.5em;
+  padding: 4px 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--key);
+  background: none;
+  color: var(--text-dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.path-kind {
+  display: flex;
+  margin-left: 8px;
+  padding-left: 8px;
+  border-left: 1px solid var(--text-dim);
+}
+.path-bar .path-kind button[aria-checked='true'] {
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: inset 0 -2px var(--gold, currentColor);
+}
+.path-bar button:hover {
+  background: var(--key-hover);
+  color: var(--text);
+}
+.path-bar [aria-current] {
+  color: var(--text);
+  font-weight: 600;
+}
+.path-title {
+  flex: 0 1 auto;
+  overflow: hidden;
+  padding-left: 6px;
+  color: var(--text-dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Scroll bars and zoom keys lie around the part that nothing covers. */
+.explorer-bars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.explorer-bars > * {
+  pointer-events: auto;
+}
+.explorer-asked .explorer-bars {
+  right: 316px;
+}
+
+/* One line about the pointer, the instruction or the overlay */
+.circuit-strip {
+  position: absolute;
+  bottom: 13px;
+  left: 0;
+  max-width: 100%;
+  font-size: var(--text-s);
+  pointer-events: none;
+}
+.circuit-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: center;
+  width: fit-content;
+  margin: 0;
+  padding: 5px 12px;
+  background: color-mix(in srgb, var(--mask-deep) 88%, transparent);
+}
+/* Room for nearly every instruction, so that the words behind it stay where they are */
+.circuit-line > code:first-child {
+  min-width: 22ch;
+}
+.circuit-line:last-child {
+  border-radius: 0 var(--key) 0 0;
+}
+.circuit-steps {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  pointer-events: auto;
+}
+
+.explorer-asked .circuit-strip,
+.explorer-asked .path-bar {
+  max-width: calc(100% - 316px);
+}
+
+/* What is known about the selection */
+.inspector {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: 316px;
+  border-left: 1px solid var(--film-line);
+  font-size: var(--text-s);
+  line-height: 1.45;
+}
+.inspector header {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  align-items: flex-start;
+  padding: 10px 6px 8px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.inspector header > div {
+  flex: 1;
+  min-width: 0;
+}
+.inspector h3 {
+  margin: 0;
+  font-size: var(--text-l);
+  font-weight: 650;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.inspector header p {
+  margin: 2px 0 0;
+  color: var(--text-dim);
+}
+.inspector-body {
+  flex: 1;
+  min-height: 0;
+  padding: 10px 14px 20px;
+  overflow-y: auto;
+}
+.inspector-body > .summary {
+  margin: 0;
+  font-size: var(--text-m);
+}
+.inspector section {
+  margin-top: 16px;
+}
+.inspector h4,
+.circuit-legend h4 {
+  margin: 0 0 5px;
+  font-size: var(--text-s);
+  font-weight: 650;
+}
+.inspector table {
+  border-collapse: collapse;
+}
+.inspector .pins {
+  width: 100%;
+}
+.inspector .pins tbody {
+  border-top: 1px solid var(--line);
+}
+.inspector .pins th,
+.inspector .pins td {
+  padding: 4px 0;
+  font-weight: 400;
+  text-align: left;
+  vertical-align: baseline;
+}
+.inspector .pins th {
+  padding-right: 10px;
+  white-space: nowrap;
+}
+.inspector .pins th svg {
+  margin-right: 6px;
+  color: var(--text-dim);
+  vertical-align: -1px;
+}
+.inspector .pins td {
+  text-align: right;
+}
+/* What the pin is for, under its name and its value */
+.inspector .pins .pin-doc {
+  padding-top: 0;
+  padding-bottom: 7px;
+  color: var(--text-dim);
+  font-size: var(--text-s);
+  line-height: 1.35;
+  text-align: left;
+}
+.inspector .pins .pointed {
+  background: var(--gold-wash);
+}
+.inspector .pins .linked {
+  cursor: pointer;
+}
+.inspector .pins .linked:hover {
+  background: var(--gold-wash);
+}
+.inspector .pins button,
+.inspector .places button {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.inspector .places button,
+.inspector .pins button:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--film-line);
+  text-underline-offset: 3px;
+}
+.inspector .places button:hover {
+  text-decoration-color: currentColor;
+}
+/* A bus of 27 trits is wider than the sheet; it is broken after its highest tryte, at any value. */
+.inspector .pins .live-value {
+  display: block;
+}
+.inspector .pins .signs {
+  font-size: var(--text-xs);
+}
+.inspector .truth th,
+.inspector .truth td {
+  min-width: 34px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  text-align: center;
+}
+.inspector .truth th {
+  font-weight: 550;
+}
+.inspector .truth .now-head {
+  background: var(--bar);
+}
+.inspector .truth td.now,
+.inspector .truth tr.now td {
+  background: var(--gold-wash);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+.inspector .truth-scroll {
+  max-height: 260px;
+  overflow: auto;
+}
+.inspector .prose > :first-child {
+  margin-top: 0;
+}
+.inspector .prose p,
+.inspector .prose ul {
+  margin: 8px 0 0;
+}
+.inspector .prose ul {
+  padding-left: 18px;
+}
+.inspector .facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 14px;
+  margin: 0;
+}
+.inspector .facts dt {
+  color: var(--text-dim);
+}
+.inspector .facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.inspector .level {
+  margin: 0;
+  font-size: var(--text-m);
+}
+.inspector .places {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.inspector .places li {
+  padding: 2px 0;
+  overflow-wrap: anywhere;
+}
+@container explorer (max-width: 639px) {
+  .inspector {
+    top: auto;
+    left: 0;
+    width: auto;
+    height: 46%;
+    border-top: 1px solid var(--film-line);
+    border-left: 0;
+  }
+  .explorer-asked .explorer-bars {
+    right: 0;
+    bottom: 46%;
+  }
+  .explorer-asked .circuit-strip {
+    bottom: calc(46% + 13px);
+    max-width: 100%;
+  }
+  .explorer-asked .path-bar {
+    max-width: 100%;
+  }
+}
+
+/* Sheets that open from the header of the pane */
+.search-sheet {
+  width: min(400px, calc(100vw - 16px));
+}
+.circuit-search {
+  padding: 5px;
+}
+.circuit-search input {
+  width: 100%;
+}
+.circuit-search ul {
+  max-height: 46vh;
+  margin: 5px 0 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.circuit-search li {
+  display: grid;
+  padding: 5px 8px;
+  border-left: 3px solid transparent;
+  cursor: pointer;
+}
+.circuit-search li[aria-selected='true'] {
+  border-left-color: var(--gold);
+  background: var(--bar);
+}
+.circuit-search li code {
+  color: var(--text-dim);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+.circuit-search p {
+  margin: 8px 4px 4px;
+}
+.show-sheet {
+  width: min(520px, calc(100vw - 16px));
+  max-width: none;
+  padding: 12px 14px;
+}
+.show-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 4px 20px;
+  margin-bottom: 12px;
+}
+.show-columns fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.show-columns legend {
+  padding: 0;
+  font-weight: 650;
+}
+.legend-sheet {
+  width: min(420px, calc(100vw - 16px));
+  padding: 0;
+}
+.circuit-legend {
+  padding-bottom: 12px;
+  line-height: 1.45;
+}
+.circuit-legend > :not(dl.on-board) {
+  margin-inline: 14px;
+}
+.circuit-legend h4 {
+  margin-top: 14px;
+}
+.circuit-legend p {
+  margin-block: 0 6px;
+}
+.circuit-legend dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 12px;
+  align-items: center;
+  margin-block: 0;
+}
+.circuit-legend dl.on-board {
+  padding: 12px 14px;
+}
+.circuit-legend dd {
+  margin: 0;
+}
+.legend-line {
+  display: block;
+  width: 56px;
+  height: 16px;
+}
+.legend-mark,
+.legend-gate {
+  display: block;
+  width: 56px;
+  height: 28px;
+}
+.legend-keys dt {
+  font-weight: 550;
+}

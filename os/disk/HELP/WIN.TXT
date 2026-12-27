@@ -1,0 +1,24 @@
+WIN [file | program [arguments]]
+
+A graphical desktop for TernDOS: windows, icons and menus with the mouse.
+With a file, WIN opens that file as well; WIN CHART starts that program.
+
+  F12          the program manager
+  Alt+F6       next window; with Shift the one before. Also Alt+Tab
+  Alt+F7       move with the arrow keys       Alt+F8     change the size
+  Alt+F9       make an icon of it             Alt+F10    large, and back
+  Alt+F12      close; asks when something is not saved
+  Alt+F5       the menu of the window         F10        the menu bar
+  Alt+letter   the menu or button with this letter below a line
+  Tab          the next button, field or list; in Programs the next group
+  Ctrl+C, X, V copy, cut and paste; all windows share one clipboard
+
+With the mouse: a double click opens an icon. Pull a title to move a window,
+an edge or a corner to change its size. The box at the left end of a title
+has a menu, the three buttons at the right end are icon, large and close.
+
+Files copies in the background; Esc in its window stops that.
+Terminals run the shell and every text program. A program that draws graphics
+gets the whole screen until it ends. Closing "Programs" ends WIN.
+Diagnostics tests the whole machine, round after round (HELP DIAG).
+The colours are kept in C:\WIN.INI. For windows made of text: HELP DESK.

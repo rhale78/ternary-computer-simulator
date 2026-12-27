@@ -1,0 +1,254 @@
+# windows.tct - the controls of `window`. The compiler takes this file along by itself.
+# What the program changes in a control goes to the screen in the reactions below. What the user does comes back through
+# happened__(). gui_do() stands in tercet_gui.c.
+
+class Control
+    let kind: int                      # as in gui.h
+    var x: int
+    var y: int
+    var cols: int                      # 0: as wide as its text
+    var rows: int
+    var text = ""
+    var enabled = yes
+    hidden var window = 0
+    hidden var id = 0
+    hidden var told = ""               # the text that the user sees already
+    hidden var wide = 0
+    new(kind, x, y, cols, rows)
+
+    fun do__(what: int, a: int, s: text)
+        if window <> 0 then gui_do(what, window, id, a, 0, 0, 0, 0, s, "")
+    end fun
+
+    fun place__(number: int, place: int)
+        window = number
+        id = place
+        if window <> 0
+            wide = if cols > 0 then cols else if kind = 0 then max(text.length, 1) else text.length + 4
+            gui_do(3, window, id, kind, x, y, wide, rows, text, "")
+            told = text
+            if enabled = no then do__(7, 0, "")
+            tell__()
+        end if
+    end fun
+
+    fun tell__()                       # what else there is to say about a control
+        pass
+    end fun
+
+    fun happened__(what: int, a: int, b: int, s: text)
+        pass
+    end fun
+
+    on change(text) where text <> told
+        if cols = 0 and text.length > wide - (if kind = 0 then 0 else 4)
+            place__(window, id)
+        else
+            told = text
+            do__(4, 0, text)
+        end if
+    end on
+    on change(enabled) do do__(7, if enabled then 1 else 0, "")
+    on change(x, y, cols, rows) do place__(window, id)
+end class
+
+class Label is Control
+    new(x: int, y: int, cols: int, rows: int) do
+        super.new(0, x, y, cols, rows)
+    end new
+end class
+
+class Button is Control
+    new(x: int, y: int, cols: int, rows: int) do
+        super.new(1, x, y, cols, rows)
+    end new
+end class
+
+class Check is Control
+    var checked = no
+    hidden var shown = no
+    new(x: int, y: int, cols: int, rows: int, kind: int = 2) do
+        super.new(kind, x, y, cols, rows)
+    end new
+    fun tell__()
+        shown = checked
+        do__(5, if checked then 1 else 0, "")
+    end fun
+    fun happened__(what: int, a: int, b: int, s: text)
+        shown = a = 1
+        checked = shown
+    end fun
+    on change(checked) where checked <> shown do tell__()
+end class
+
+class Choice is Check                  # of those that stand one after the other, one is checked
+    hidden var others: list of Choice = []
+    new(x: int, y: int, cols: int, rows: int) do
+        super.new(x, y, cols, rows, 3)
+    end new
+    fun with__(list: list of Choice)
+        list.add(self)
+        others = list
+    end fun
+    on change(checked) where checked
+        for one in others where one <> self
+            one.off__()
+        end for
+    end on
+    fun off__()
+        shown = no
+        checked = no
+    end fun
+end class
+
+class Field is Control
+    new(x: int, y: int, cols: int, rows: int) do
+        super.new(4, x, y, if cols = 0 then 20 else cols, rows)
+    end new
+    fun happened__(what: int, a: int, b: int, s: text)
+        if what = 1
+            told = s
+            text = s
+        end if
+    end fun
+end class
+
+class List is Control
+    var items: list of text = []
+    var row = -1                       # -1: none
+    hidden var shown = -1
+    prop chosen: text? = if row >= 0 and row < items.length then items[row] else nothing
+    new(x: int, y: int, cols: int, rows: int) do
+        super.new(5, x, y, if cols = 0 then 20 else cols, if rows = 1 then 5 else rows)
+    end new
+    fun tell__()
+        do__(6, 0, items.join("\n"))
+        shown = row
+        do__(5, row, "")
+    end fun
+    fun happened__(what: int, a: int, b: int, s: text)
+        shown = a
+        row = a
+    end fun
+    on change(items)
+        if row >= items.length then row = items.length - 1
+        tell__()
+    end on
+    on change(row) where row <> shown
+        shown = row
+        do__(5, row, "")
+    end on
+end class
+
+class Bar is Control
+    var value = 0                      # 0 to 100
+    new(x: int, y: int, cols: int, rows: int) do
+        super.new(7, x, y, if cols = 0 then 20 else cols, rows)
+    end new
+    fun tell__()
+        do__(5, value, "")
+    end fun
+    on change(value) do tell__()
+end class
+
+class Canvas is Control                # places are pixels, 6 by 14 of them in a cell; a colour is 0t{red}{green}{blue}
+    prop width = cols * 6
+    prop height = rows * 14
+    new(x: int, y: int, cols: int, rows: int) do
+        super.new(6, x, y, if cols = 0 then 30 else cols, if rows = 1 then 8 else rows)
+    end new
+    fun clear(colour: int = 13)
+        gui_do(10, window, id, colour, 0, 0, 0, 0, "", "")
+    end fun
+    fun line(x1: int, y1: int, x2: int, y2: int, colour: int = -13)
+        gui_do(11, window, id, x1, y1, x2, y2, colour, "", "")
+    end fun
+    fun fill(x: int, y: int, width: int, height: int, colour: int = -13)
+        gui_do(12, window, id, x, y, width, height, colour, "", "")
+    end fun
+    fun circle(x: int, y: int, radius: int, colour: int = -13)
+        gui_do(13, window, id, x, y, radius, colour, 0, "", "")
+    end fun
+    fun disc(x: int, y: int, radius: int, colour: int = -13)
+        gui_do(13, window, id, x, y, -radius, colour, 0, "", "")
+    end fun
+    fun draw(x: int, y: int, words: text, colour: int = -13)
+        gui_do(14, window, id, x, y, colour, 0, 0, words, "")
+    end fun
+end class
+
+class Window
+    var title = ""
+    var cols = 30
+    var rows = 8
+    var closed = no
+    hidden var entries = ""            # the menu
+    hidden var grows = 0
+    hidden var number = 0
+    hidden var parts: list of Control = []
+
+    fun ready__()                      # the compiler writes this one and the next for every window
+        pass
+    end fun
+    fun over__()
+        pass
+    end fun
+    fun add__(part: Control)
+        parts.add(part)
+    end fun
+
+    fun open()
+        if number <> 0 or closed then fail "a window can be shown only once; make a new one"
+        ready__()
+        number = gui_do(1, 0, 0, cols + grows, rows, 0, 0, 0, title, entries)
+        gui_add(number, 0, self, fn(what: int, a: int, b: int, s: text) -> happened__(what, a, b, s))
+        var group: list of Choice = []
+        for i in 0..parts.length - 1
+            let part = parts[i]
+            if part is Choice
+                part.with__(group)
+            else
+                group = []
+            end if
+            gui_add(number, i + 1, part, fn(what: int, a: int, b: int, s: text) -> part.happened__(what, a, b, s))
+            part.place__(number, i + 1)
+        end for
+        opened()
+    end fun
+
+    fun opened()                       # to be replaced: what has to be drawn or done when it is there
+        pass
+    end fun
+
+    fun close()
+        if number = 0 then return
+        for part in parts
+            part.place__(0, 0)
+        end for
+        gui_do(2, number, 0, 0, 0, 0, 0, 0, "", "")
+        number = 0
+        closed = yes
+        over__()
+    end fun
+
+    fun happened__(what: int, a: int, b: int, s: text)
+        if what = 6
+            cols = a
+            rows = b
+        elif what = 7
+            close()
+        end if
+    end fun
+
+    on change(title) do if number <> 0 then gui_do(9, number, 0, 0, 0, 0, 0, 0, title, "")
+
+    fun message(words: text, title: text = "", buttons: text = "&OK") -> int
+        return gui_do(15, 0, 0, 0, 0, 0, 0, 0, words, title + "\n" + buttons)
+    end fun
+    fun question(words: text, title: text = "", answer: text = "") -> text? = gui_ask(0, words, title + "\n" + answer)
+    fun choose_file(pattern: text = "*.*", title: text = "", name: text = "") -> text? = gui_ask(1, title, name + "\n" + pattern)
+    fun choose_new_file(pattern: text = "*.*", title: text = "", name: text = "") -> text? = gui_ask(2, title, name + "\n" + pattern)
+    fun copy_text(words: text)         # into the clipboard
+        gui_do(16, 0, 0, 0, 0, 0, 0, 0, words, "")
+    end fun
+end class

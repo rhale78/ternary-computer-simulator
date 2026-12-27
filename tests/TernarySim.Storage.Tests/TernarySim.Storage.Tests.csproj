@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TernarySim.Storage\TernarySim.Storage.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The parts of the command line tool that only need storage. Linked, so these tests do not wait for the other projects. -->
+    <Compile Include="..\..\src\TernarySim.Cli\CommandArguments.cs" Link="Cli\CommandArguments.cs" />
+    <Compile Include="..\..\src\TernarySim.Cli\DiskCommands.cs" Link="Cli\DiskCommands.cs" />
+    <Compile Include="..\..\src\TernarySim.Cli\ConvertCommand.cs" Link="Cli\ConvertCommand.cs" />
+  </ItemGroup>
+</Project>

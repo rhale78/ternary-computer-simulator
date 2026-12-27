@@ -1,0 +1,35 @@
+# STAIRS.TCT - a series of values that is made one value at a time.
+#
+# You climb some stairs. A jump takes one, two or three of them, but never the
+# same number twice in a row: that would be dull. Which ways are there?
+# For 60 stairs there are millions. The first ones are here at once all the
+# same, because a function with `yield` works only until somebody has the next
+# value, and rests there.
+
+fun ways(stairs: int, before: int = 0) -> series of text
+    if stairs = 0 then yield ""
+    for jump in 3..1 by -1
+        if jump <= stairs and jump <> before
+            for rest in ways(stairs - jump, jump)    # the same question for what is left
+                yield "{jump} {rest}"
+            end for
+        end if
+    end for
+end fun
+
+let stairs = (ask "How many stairs? ").to_int() ?? 0
+if stairs < 1 or stairs > 60
+    say "Take a number from 1 to 60."
+    stop
+end if
+
+var shown = 0
+for way in ways(stairs)
+    shown += 1
+    say "{shown:3}:  {way}"
+    if shown = 9
+        say "      and so on: nobody has worked out the others."
+        break                          # the series ends here, and so do all inside of it
+    end if
+end for
+if shown = 0 then say "There is no such way."

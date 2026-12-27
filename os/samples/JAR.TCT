@@ -1,0 +1,40 @@
+# JAR.TCT - who has been at the biscuits? The program watches its own variables, and names the line.
+
+var jar = 20
+var prices = {"tea": 3, "milk": 2, "jam": 5}
+var looks = 0
+var taken: map of int to int = {}                   # line -> biscuits
+
+on write(jar) where event.value < (event.old ?? 0)
+    let line = event.line
+    taken[line] = (taken.get(line) ?? 0) + (event.old ?? 0) - event.value
+end on
+
+on read(prices) do looks += 1                       # nothing in the shop has to know that we count
+
+fun breakfast()
+    let guest = "Bert"
+    on erased(guest) do say guest, "goes home. In the jar:", jar
+    jar -= 2
+    say "breakfast costs", prices["tea"] + prices["milk"]
+end fun
+
+fun cleaning()
+    let maid = "Mrs Dust"
+    on erased(maid) do say maid, "goes home. In the jar:", jar
+    for shelf in 1..3
+        say "shelf", shelf, "is clean"
+        if jar > 10 then jar -= shelf               # so it was her
+    end for
+end fun
+
+breakfast()
+cleaning()
+jar += 5                                            # new ones: nobody asks who brought them
+breakfast()
+
+say
+say "Somebody looked at the prices {looks} times."
+for (line, count) in taken
+    say "Line {line} has taken {count} biscuits."
+end for

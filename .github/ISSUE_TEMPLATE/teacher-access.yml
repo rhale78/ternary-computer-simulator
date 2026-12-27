@@ -1,0 +1,68 @@
+name: "I teach with this: ask for the answer keys"
+description: For teachers, lecturers and tutors who want the solutions of the exams.
+title: "Answer keys: "
+labels: ["teacher"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The answer keys are not public, so that exams stay exams. Tell us what you teach, and how we can see that you are a teacher.
+
+        **Everything you write here is public, for everybody and for good.**
+        - No private address, telephone number or e-mail address.
+        - No names of students or classes.
+        - Never post the password or answers here, also not later when you have them.
+
+        GitHub has no private messages. If all is well, you get an invitation on GitHub to a private repository that holds the password. Questions come as a reply below. GitHub tells you about both.
+  - type: input
+    id: subject
+    attributes:
+      label: What do you teach?
+      placeholder: Computer science, mathematics, electronics ...
+    validations:
+      required: true
+  - type: dropdown
+    id: level
+    attributes:
+      label: At which level?
+      options:
+        - Primary school
+        - Secondary school or high school
+        - Vocational school
+        - College or university
+        - Adult education, club or library
+        - Homeschooling
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: course
+    attributes:
+      label: Which course or chapters do you use, or want to use?
+    validations:
+      required: true
+  - type: textarea
+    id: proof
+    attributes:
+      label: How can we see that you are a teacher?
+      description: >-
+        For example a link to a public page of your school that names you, or a public page of yours there that names your GitHub account.
+        Only what is public already. If you do not want your name here, say so, and say what you can show instead.
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: Questions, dates, what is missing in the course.
+    validations:
+      required: false
+  - type: checkboxes
+    id: promise
+    attributes:
+      label: Please confirm
+      options:
+        - label: I know that this page is public. It has no private address and no names of students.
+          required: true
+        - label: I will not publish the answer keys or their password, and will not give them to students.
+          required: true

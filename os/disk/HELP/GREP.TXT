@@ -1,0 +1,19 @@
+GREP "pattern" [name ...] [/I] [/N] [/C] [/V] [/R]
+
+Prints the lines in which a pattern occurs. FIND looks for plain text.
+
+  .      any character            [abc]  one of these     [a-z]  from a to z
+  x*     x any number of times    [^abc] none of these
+  x+     x at least once          ^      start of the line
+  x?     x or nothing             $      end of the line
+  a|b    a or b                   \      the next character means itself
+
+  /I  ignores capitals     /N  shows line numbers      /C  only counts
+  /V  the other lines      /R  all directories below
+
+  GREP "^#include" *.C
+  GREP "colou?r|gr[ae]y" /I /R C:\HELP
+  DIR | GREP "\.C|\.H"
+
+Put the pattern in quotes: | and ^ mean something to the shell, too.
+The exit code is 0 when something was found, 1 when not, 2 after an error.

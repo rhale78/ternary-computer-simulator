@@ -1,0 +1,17 @@
+DESK [command]
+
+Windows for TernDOS. Each window runs a program of its own, usually the shell.
+With a command, DESK opens with that command in a window.
+
+  F12          menu: terminal, editor, files, tools, samples, any command
+  Alt+F6       next window; with Shift the one before. Also Alt+Tab
+  Alt+1 .. 9   the window with that number, also when it is hidden
+  Alt+F7       move with the arrow keys       Alt+F8     change the size
+  Alt+F9       hide; its number in the first row brings it back
+  Alt+F10      large, and back                Alt+Enter  the whole screen
+  Alt+F12      close; asks first when a program is still running
+
+With the mouse: pull a title to move a window, its lower or right border to
+change the size, and use the arrows and the cross at the end of the title.
+A program that draws graphics gets the whole screen until it ends.
+Alt+F1 to Alt+F3 still show the three screens. "Leave DESK" is in the menu.

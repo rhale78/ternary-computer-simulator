@@ -1,0 +1,14 @@
+DIR [path ...] [/W] [/S] [/P] [/B] [/A]
+
+Lists files with size in trytes, date and time.
+
+  /W   wide, only names, four in a row
+  /S   also everything in the directories below
+  /P   stops after each screen
+  /B   bare, one name per line and nothing else
+  /A   all, hidden files too
+
+  DIR C:\LIB\*.H        only names that end in .H
+  DIR /S *.EXE          every program from here down
+
+In a name * stands for any letters and ? for one letter.

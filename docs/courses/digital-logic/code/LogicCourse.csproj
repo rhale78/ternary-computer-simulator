@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>LogicCourse</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\TernarySim.Circuits\TernarySim.Circuits.csproj" />
+    <ProjectReference Include="..\..\..\..\src\TernarySim.Hardware\TernarySim.Hardware.csproj" />
+  </ItemGroup>
+</Project>

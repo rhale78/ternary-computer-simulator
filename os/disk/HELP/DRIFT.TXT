@@ -1,0 +1,17 @@
+DRIFT [level]     a puzzle: bring the boat down the river
+
+The boat starts at the top. In every row the current under it moves it one
+place to the left, one to the right, or not at all, and then it goes on to the
+next row. It has to pass every light *v* and end in the harbour H. Rocks ###
+and the banks of the river stop it.
+
+You can turn a row: then every current in it changes in a circle,
+  < becomes v,  v becomes >,  > becomes <      (arrow right; back: arrow left)
+So each row has three positions, and none is more than one turn away.
+
+  Up Down      choose a row          Enter   let the boat go
+  Left Right   turn it               U       all rows as in the beginning
+  N P          next, previous level  Esc     leave
+
+The way the boat would take now is marked. The first line counts the rows that
+you have turned and says how many are needed. There is always a way.

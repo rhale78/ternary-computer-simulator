@@ -1,0 +1,23 @@
+TernDOS commands.  HELP name explains one of them, for example HELP COPY.
+Windows      WIN  with pictures   DESK  made of text   FILES  file manager
+Files        DIR     list files             COPY  XCOPY  copy files, folders
+             TYPE    show a file            REN   MOVE   new name, new place
+             DEL     delete files           UNDELETE     bring them back
+             ATTRIB  read only, hidden      TOUCH   new date, empty file
+             PACK  HASH  archives, sums     WHICH  IMAGE  find, pictures
+Directories  CD  MD  RD  change, make, remove   TREE  draw all   DU  sizes
+Text         FIND  GREP  search in text     HEAD  TAIL   first, last lines
+             SORT  WC    sort, count lines  FC      compare two files
+             EDIT    write text, programs   DUMP  CONVERT  trytes and bytes
+             MORE  TEE   page, copy to file CLS     clear the screen
+Network      NET LINK  share, copy, chat    PING FTP TELNET   HELP INTERNET
+Programs     CC ASM TCT   C, asm, Tercet    TB TIDE edit BASIC, Tercet
+             DEBUG   look into memory       CALC    calculator
+             SHEET TERNARY  tables, trits   DRIFT WEAVE  puzzle, pattern
+In windows   CALENDAR TASKS CARDS CHART LOGIC MUSIC CHARMAP VIEW  pictures
+System       PS  TOP running programs       KILL    end a program
+             MEM  BENCH  memory, speed      CHKDSK  check the disk
+             VER VOL version, name of disk  DATE TIME CAL AT  the time
+Settings     SET  variables   PATH  where programs are   PROMPT  its text
+Batch files  ECHO  PAUSE  REM  IF  FOR  GOTO  CALL  SHIFT  EXIT
+More help:   HELP KEYS  HELP BATCH  HELP TERNARY  HELP REDIRECT  HELP MUTEX

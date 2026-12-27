@@ -1,0 +1,9 @@
+# The same bytes on every system. (Until 2026-12-26 text files got CR LF on Windows, so the files on drive C depended on
+# the computer that built it.)
+* text=auto eol=lf
+# cmd.exe misreads labels and long files without CR.
+*.cmd text eol=crlf
+*.png binary
+*.tdi binary
+*.woff2 binary
+*.zip binary

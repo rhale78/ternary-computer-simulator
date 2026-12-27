@@ -1,0 +1,12 @@
+/* edit.c - the editor: TIDE uses the files of EDIT for everything but the menus and what belongs to Tercet, as TB does. */
+#include "../edit/common.c"
+#include "../edit/dialog.c"
+#include "../edit/document.c"
+#include "../edit/edit.c"
+#include "../edit/files.c"
+#include "../edit/help.c"
+#include "../edit/options.c"
+#include "../edit/screen.c"
+#include "../edit/search.c"
+#include "../edit/syntax.c"
+#include "../edit/text.c"

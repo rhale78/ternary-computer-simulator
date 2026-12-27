@@ -1,0 +1,19 @@
+SHEET [name]      a table that calculates; without an ending the file is .SHT
+SHEET from to     makes a .CSV of a .SHT or the other way, without the screen
+
+Type a number, a text or a formula and press Enter. A formula begins with =
+  =B2*1.19     + - * / ( )     =A1>=10 gives 1 or 0 (also = <> < > <=)
+  =SUM(B1:B9,C4)   AVG MIN MAX COUNT the same way     =IF(A1<0,"debt",A1)
+Copies of B2 move with the cell; $B$2 stays. 'text is a text in any case.
+
+  Arrows, PgUp, PgDn, Home, End, ^Home, ^End, F5   go; with Shift: a block
+  F2 change the cell            Del       empty the block
+  ^C ^X ^V copy, cut, put in    ^Z        undo the last change
+  F7 insert a row               F8        delete the row
+  ^Left ^Right column width     F3 or ^O  open
+  ^S save   ^A save as          ^Q        leave
+
+Numbers are exact to six places after the point, up to 75,047,317,648.
+A .CSV holds the results only; what begins with = in it is read as a text.
+  #CIRC needs its own result   #DIV by 0    #TEXT where a number should be
+  #REF  the cell is gone       #BIG         ####  the column is too narrow

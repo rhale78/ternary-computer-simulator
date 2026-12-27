@@ -1,0 +1,46 @@
+# BIRTHDAY.TCT - whose birthday comes next? Six people without whom this machine would not be thinkable, as a table in
+# a text. The module dates knows the calendar.
+use dates
+
+let table = [
+    "name,born,known for",
+    "Ada Lovelace,1815-12-10,\"the first program, on paper\"",
+    "Alan Turing,1912-06-23,what a computer can do at all",
+    "Grace Hopper,1906-12-09,the first compiler",
+    "Jan Lukasiewicz,1878-12-21,\"yes, no and maybe\"",
+    "Konrad Zuse,1910-06-22,the first computer that ran a program",
+    "Nikolay Brusentsov,1925-02-07,\"Setun, a ternary computer\""
+].join("\n")
+
+class Person
+    let name: text
+    let born: Date
+    let why: text
+    new(name, born, why)
+
+    fun next_birthday(from: Date) -> Date
+        let years = from.year - born.year
+        let this_year = born.plus_months(12 * years)
+        return if this_year < from then born.plus_months(12 * years + 12) else this_year
+    end fun
+end class
+
+let people: list of Person = []
+for row in table.from_csv()[1..-1]         # the first line has the names of the columns
+    let born = date_of(row[1])
+    if born is nothing then fail("this is no date: {row[1]}")
+    people.add(Person(row[0], born, row[2]))
+end for
+let now_day = today()
+say "Today is", now_day.format("%A, %d %B %Y") + "."
+say
+
+people.sort_by(fn(p) -> p.next_birthday(now_day))
+for (place, p) in people.numbered()
+    let days = p.next_birthday(now_day).days_since(now_day)
+    say "{place + 1}. {p.name.pad(20)}", if days = 0 then "today!".pad(12) else "in {days} days".pad(12), p.why
+end for
+
+let sundays = [p.name for p in people where p.born.weekday = 0]
+say
+say "Born on a Sunday:", sundays.join(", ") + "."

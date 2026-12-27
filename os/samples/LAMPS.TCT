@@ -1,0 +1,30 @@
+# LAMPS.TCT - the pins of the board (DESK shows it): a switch, three lamps and the clock.
+#   Pin 1: a switch. - backward, 0 stop, + forward.  Pins 4, 5 and 6: lamps.  Ctrl+C ends it.
+
+var place = 0
+
+live direction = pin[1]
+on change(direction)
+    say match direction
+        - "backward"
+        0 "stop"
+        + "forward"
+    end match
+end on
+
+every 200 ms do place = (place + int(direction) + 3) % 3
+
+on change(place) from before
+    pin[4 + before] = 0
+    pin[4 + place] = 1
+end on
+
+on interrupt(break) do stop
+on exit
+    for i in 4..6
+        pin[i] = 0
+    end for
+end on
+
+pin[4] = 1
+say "The lamps wait for the switch at pin 1."

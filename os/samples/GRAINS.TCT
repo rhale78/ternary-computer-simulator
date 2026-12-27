@@ -1,0 +1,41 @@
+# GRAINS.TCT - numbers that fit into no register. One grain of rice on the first square of a chess board, two on the
+# second, four on the third ... how many are there on all 64? `big` has as many digits as it needs.
+class Memory of T                # keeps what was worked out once; T can be any type
+    let known: map of int to T = {}
+    let work: fn(int) -> T
+    new(work)
+
+    fun at(n: int) -> T
+        let old = known.get(n)
+        if old is not nothing then return old
+        let value = work(n)
+        known[n] = value
+        return value
+    end fun
+end class
+
+fun with_points(b: big) -> text  # 1234567 becomes 1.234.567
+    let digits = text(b)
+    var answer = ""
+    for (i, c) in [digits[k] for k in 0..digits.length - 1].numbered()
+        if i > 0 and (digits.length - i) % 3 = 0 then answer += "."
+        answer += c
+    end for
+    return answer
+end fun
+
+let grains = Memory(fn(square: int) -> big(2) ** (square - 1))
+for square in [1, 2, 3, 32, 64]
+    say "square {square:2}: {with_points(grains.at(square))}"
+end for
+let all = sum([grains.at(square) for square in 1..64])
+say "together : {with_points(all)}"
+say
+
+var product = big(1)
+for n in 1..40
+    product = product * n
+end for
+say "40 people can stand in a row in {product} ways."
+let used = [c for c in text(product)].to_set()
+say "That number has {text(product).length} digits, and {used.length} different ones."

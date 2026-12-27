@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 190" width="560" height="190" role="img">
+  <rect x="0" y="0" width="560" height="190" fill="#ffffff"/>
+  <text x="20" y="24" font-size="14" fill="#222222" font-family="sans-serif">address</text>
+  <text x="120" y="24" font-size="14" fill="#222222" font-family="sans-serif">1000</text>
+  <text x="240" y="24" font-size="14" fill="#222222" font-family="sans-serif">1001</text>
+  <text x="360" y="24" font-size="14" fill="#222222" font-family="sans-serif">1002</text>
+  <text x="480" y="24" font-size="14" fill="#222222" font-family="sans-serif">1003</text>
+  <rect x="100" y="34" width="110" height="46" fill="#dbe8f7" stroke="#1a5fb4" stroke-width="2"/>
+  <rect x="220" y="34" width="110" height="46" fill="#dbe8f7" stroke="#1a5fb4" stroke-width="2"/>
+  <rect x="340" y="34" width="110" height="46" fill="#f7e6d0" stroke="#b05000" stroke-width="2"/>
+  <rect x="460" y="34" width="90" height="46" fill="#f7e6d0" stroke="#b05000" stroke-width="2"/>
+  <text x="124" y="63" font-size="14" fill="#222222" font-family="sans-serif">317</text>
+  <text x="244" y="63" font-size="14" fill="#222222" font-family="sans-serif">1</text>
+  <text x="364" y="63" font-size="14" fill="#222222" font-family="sans-serif">next word</text>
+  <line x1="100" y1="100" x2="330" y2="100" stroke="#1a5fb4" stroke-width="3"/>
+  <text x="104" y="122" font-size="14" fill="#1a5fb4" font-family="sans-serif">one word = 2 trytes = 18 trits: 20000</text>
+  <text x="104" y="150" font-size="13" fill="#222222" font-family="sans-serif">low tryte first: 317 + 1 × 19,683 = 20,000</text>
+  <text x="104" y="172" font-size="13" fill="#222222" font-family="sans-serif">LD and ST move the word. LDT and STT move one tryte.</text>
+</svg>

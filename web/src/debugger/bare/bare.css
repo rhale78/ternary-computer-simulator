@@ -1,0 +1,131 @@
+/* Above the work while a program runs without TernDOS */
+.bare-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 5px 10px 5px 14px;
+  border-bottom: 1px solid var(--line-strong);
+  border-left: 4px solid var(--gold);
+  background: var(--film-raised);
+  font-size: var(--text-s);
+}
+.bare-bar p {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bare-bar button {
+  flex: none;
+}
+
+.bare-page {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 12px;
+}
+.bare-sources {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.bare-sources ul {
+  width: 100%;
+  height: 330px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--line-strong);
+  list-style: none;
+}
+.bare-sources li button {
+  display: block;
+  width: 100%;
+  padding: 6px 9px;
+  border: 0;
+  border-bottom: 1px solid var(--line-strong);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.bare-sources li button:hover {
+  background: var(--film-raised);
+}
+.bare-sources li strong {
+  display: block;
+  font-family: var(--font-code);
+  font-weight: 500;
+}
+.bare-sources li span,
+.bare-none {
+  color: var(--text-dim);
+  font-size: var(--text-s);
+}
+.bare-none {
+  padding: 8px 9px;
+}
+.bare-program {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.bare-fields {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1.4fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-s);
+}
+.bare-fields input {
+  width: 100%;
+  font-family: var(--font-code);
+}
+.bare-fields .bare-way {
+  grid-column: 3 / -1;
+  margin: 0;
+}
+.bare-text,
+.bare-translated {
+  box-sizing: border-box;
+  width: 100%;
+  height: 300px;
+}
+.bare-text {
+  padding: 8px 10px;
+  font-family: var(--font-code);
+  font-size: var(--text-s);
+  line-height: 1.5;
+  resize: none;
+}
+.bare-messages {
+  height: 62px;
+  overflow-y: auto;
+  font-size: var(--text-s);
+}
+.bare-messages p {
+  margin: 0 0 3px;
+}
+.bare-error {
+  color: var(--error-text);
+}
+
+@media (max-width: 760px) {
+  .bare-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bare-sources ul {
+    height: 150px;
+  }
+  .bare-bar-rest {
+    display: none;
+  }
+}

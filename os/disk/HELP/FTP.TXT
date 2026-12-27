@@ -1,0 +1,16 @@
+FTP address [user]
+
+Gets files from another computer and puts files there. Without a user it comes
+in as "anonymous". A password travels readable: use none that matters.
+
+  DIR [path]             what is there
+  CD path   PWD          go to another directory there; where am I
+  GET path [to]          gets a file, to the current directory here or to `to`
+  PUT file [to]          puts a file there, if the server allows it
+  MD path                makes a directory there
+  TEXT  BYTES  AUTO      TEXT sends characters as UTF-8, BYTES every tryte as a
+                         byte. AUTO, as at the start, goes by the ending
+  QUIT                   ends it
+
+An .EXE has trytes that are no bytes: make a .TRB file of it with CONVERT.
+See also HELP FTPD, and HELP NET for files between two TERN-1.

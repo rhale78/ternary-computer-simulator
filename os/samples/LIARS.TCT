@@ -1,0 +1,36 @@
+# LIARS.TCT - a puzzle for a logic with three values.
+#
+# Ada, Bert and Cleo each tell the truth always or never.
+#     Ada:   "Bert and Cleo are of the same kind."
+#     Bert:  "Cleo lies."
+#     Cleo:  "Ada lies."
+# What nobody has found out yet is maybe. The rules go on with maybe, so the program needs to try
+# only where they do not decide.
+
+let names = ["Ada", "Cleo", "Bert"]
+var steps = 0
+
+fun same(a: truth, b: truth) -> truth = (a and b) or (not a and not b)
+
+# yes: everything fits. no: a contradiction. maybe: not decided yet
+fun check(honest: list of truth) -> truth
+    let (a, c, b) = (honest[0], honest[1], honest[2])
+    return same(a, same(b, c)) and same(b, not c) and same(c, not a)
+end fun
+
+fun solve(honest: list of truth, next: int)
+    steps += 1
+    if check(honest)
+        let words = [names[i] + (if honest[i] then " is honest" else " lies") for i in 0..2]
+        say words.join(", ")
+    maybe
+        for guess in [yes, no]
+            honest[next] = guess
+            solve(honest, next + 1)
+        end for
+        honest[next] = maybe
+    end if
+end fun
+
+solve([maybe, maybe, maybe], 0)
+say "{steps} steps; without maybe it would be 15, for all ways to fill in the answers"

@@ -1,0 +1,5 @@
+EXIT [code]
+EXIT /B [code]
+
+Ends the shell. The first shell of a screen starts again at once.
+/B ends only the batch file. The code can be tested with IF ERRORLEVEL.

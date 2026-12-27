@@ -1,0 +1,579 @@
+.app {
+  display: grid;
+  grid-template: 'top top' auto 'rail work' minmax(0, 1fr) 'consent consent' auto 'foot foot' auto / auto minmax(0, 1fr);
+  height: 100%;
+}
+.top {
+  grid-area: top;
+}
+.rail {
+  grid-area: rail;
+}
+.work {
+  grid-area: work;
+}
+.consent {
+  grid-area: consent;
+}
+.foot {
+  grid-area: foot;
+}
+
+/* The first stop of the Tab key, seen only then */
+.skip {
+  position: fixed;
+  z-index: 50;
+  top: 8px;
+  left: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--ink);
+  background: var(--film-raised);
+  font-size: var(--text-s);
+  font-weight: 550;
+}
+.skip:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+/* Top bar */
+.top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 54px;
+  padding: 0 10px 0 9px;
+  border-bottom: 1px solid var(--mask-deep);
+}
+/* Printed like the marking of the chip it stands for: square corners, pin 1 notch, legs. */
+.brand {
+  position: relative;
+  flex: none;
+  margin: 0;
+  padding: 6px 12px 7px 17px;
+  background: radial-gradient(circle at 0 50%, var(--mask) 4.5px, transparent 5px), #0a1512;
+  color: var(--silk);
+  font-size: var(--text-m);
+  font-weight: 650;
+  font-stretch: 88%;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.brand::before,
+.brand::after {
+  content: '';
+  position: absolute;
+  right: 7px;
+  left: 9px;
+  height: 4px;
+  background: repeating-linear-gradient(to right, var(--silk-dim) 0 4px, transparent 4px 9px);
+}
+.brand::before {
+  bottom: 100%;
+}
+.brand::after {
+  top: 100%;
+}
+.sections {
+  display: flex;
+  align-self: stretch;
+}
+.sections button,
+.sections a {
+  display: flex;
+  align-items: center;
+  padding: 3px 11px 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--silk-dim);
+  font-size: var(--text-m);
+  font-weight: 550;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sections a:hover,
+.sections button:hover {
+  color: var(--silk);
+}
+.sections button[aria-current] {
+  border-color: var(--gold);
+  color: var(--silk);
+}
+.sections a:focus-visible,
+.sections button:focus-visible {
+  outline-offset: -4px;
+}
+/* In place of the run controls, in a browser on another computer. */
+.watching {
+  margin: 0;
+  padding: 0 12px;
+  border-left: 3px solid var(--gold);
+  color: var(--silk);
+}
+
+.run-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.run-button {
+  width: 84px;
+}
+.step-control {
+  display: flex;
+}
+.step-control .key:first-child {
+  border-radius: var(--key) 0 0 var(--key);
+}
+.step-menu {
+  width: 24px;
+  margin-left: -1px;
+  padding: 0;
+  border-radius: 0 var(--key) var(--key) 0;
+}
+.clock {
+  display: flex;
+  flex: 0 1 380px;
+  gap: 12px;
+  align-items: center;
+  min-width: 250px;
+  margin-left: auto;
+}
+.clock .slider {
+  flex: 1;
+  padding-top: 5px;
+}
+.clock-read {
+  width: 122px;
+  font-size: var(--text-xs);
+  font-stretch: 92%;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.clock-read strong {
+  display: block;
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+.clock-read span {
+  color: var(--silk-dim);
+}
+.top-end {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.top-end > .key:first-child {
+  margin-right: 4px;
+}
+
+/* Hardware sheet */
+.hardware {
+  width: 700px;
+  max-width: calc(100vw - 16px);
+  padding: 14px 18px 16px;
+}
+.hardware:popover-open {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 28px;
+}
+.hardware fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.hardware legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-size: var(--text-m);
+  font-weight: 650;
+}
+.hardware .wide {
+  grid-column: 1 / -1;
+}
+.syncs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px 20px;
+}
+.sync-now {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.engine {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 8px;
+  cursor: pointer;
+}
+.engine input {
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--gold);
+}
+.engine strong,
+.wait-states strong {
+  font-weight: 550;
+}
+.engine .help {
+  display: block;
+}
+.hardware .help {
+  font-size: var(--text-xs);
+}
+.wait-states {
+  padding-left: 44px;
+}
+.made-of {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: var(--text-s);
+}
+.made-of dl {
+  margin: 6px 0;
+}
+.made-of dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0;
+}
+.made-of dt {
+  color: var(--text-dim);
+}
+.made-of dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.made-of p {
+  margin: 0;
+}
+
+/* Workspace */
+.work {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.work-panes {
+  flex: 1;
+  min-height: 0;
+}
+.pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.pane-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 33px;
+  padding: 0 4px;
+  border-bottom: 1px solid var(--film-line);
+  box-shadow: inset 0 2px transparent;
+}
+.pane-active .pane-head {
+  box-shadow: inset 0 2px var(--gold);
+}
+.pane-title {
+  font-size: var(--text-s);
+  font-weight: 650;
+}
+.pane-actions {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 0;
+}
+.pane-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.loading {
+  margin: 0;
+  padding: 16px;
+  color: var(--ink-dim);
+}
+
+.lost {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--film-line);
+  border-left: 4px solid var(--fault);
+  background: var(--film-raised);
+  font-size: var(--text-s);
+}
+.lost strong {
+  color: var(--fault);
+}
+
+/* First visit */
+.welcome {
+  display: flex;
+  align-items: flex-start;
+  padding: 0 6px 0 0;
+  border-bottom: 1px solid var(--film-line);
+  background: var(--film-raised);
+  font-size: var(--text-s);
+}
+.welcome ol {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.welcome li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 14px;
+  border-left: 1px solid var(--line);
+}
+.welcome li:first-child {
+  border-left: 4px solid var(--gold);
+}
+.welcome p {
+  margin: 0;
+  color: var(--ink-dim);
+  line-height: 1.35;
+}
+.welcome .tried strong::after {
+  content: ' (tried)';
+  color: var(--ink-dim);
+  font-weight: 400;
+}
+.welcome > .key {
+  margin-top: 6px;
+}
+/* The hints point at the real controls. */
+[data-welcome] .clock .slider,
+[data-welcome] .rail ol {
+  outline: 2px dashed var(--gold);
+  outline-offset: 2px;
+}
+[data-welcome] .rail ol {
+  outline-offset: -2px;
+}
+
+/* Bottom */
+.consent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-top: 1px solid var(--film-line);
+  background: var(--film-raised);
+  font-size: var(--text-s);
+}
+.consent > div {
+  max-width: 88ch;
+  margin-right: 14px;
+}
+.consent p {
+  margin: 1px 0 0;
+  color: var(--ink-dim);
+}
+.consent .key {
+  flex: none;
+  width: 96px;
+}
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 30px;
+  padding: 0 14px;
+  border-top: 1px solid var(--film-line);
+  background: var(--bar);
+  font-size: var(--text-s);
+}
+.honest {
+  flex: 1;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.honest-lost {
+  color: var(--fault);
+  font-weight: 550;
+}
+.link {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: var(--text-s);
+  text-decoration: underline;
+  text-decoration-color: var(--film-line);
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.link:hover {
+  text-decoration-color: var(--gold);
+  text-decoration-thickness: 2px;
+}
+
+/* Dialogs */
+.settings {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: var(--text-s);
+}
+.settings h3,
+.help-page h3 {
+  margin: 0;
+  font-size: var(--text-m);
+  font-weight: 650;
+}
+.settings h3:not(:first-child),
+.help-page h3:not(:first-child) {
+  margin-top: 12px;
+}
+.settings .slider {
+  width: 260px;
+}
+.help-page {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+}
+.help-page p {
+  margin: 6px 0 0;
+  max-width: 60ch;
+}
+.help-page p + p {
+  margin-top: 10px;
+}
+.help-page p + .key {
+  margin-top: 12px;
+}
+.legend {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: 2px 8px;
+  margin: 6px 0 0;
+}
+.legend dd {
+  margin: 0;
+}
+.key-table {
+  margin-top: 6px;
+  border-collapse: collapse;
+  font-size: var(--text-s);
+}
+.key-table th {
+  padding: 4px 14px 4px 0;
+  text-align: left;
+  vertical-align: top;
+}
+.key-table td {
+  padding: 5px 0;
+  vertical-align: top;
+}
+
+@media (min-width: 1461px) {
+  .presets-narrow {
+    display: none;
+  }
+}
+
+@media (max-width: 1460px) {
+  .presets-wide {
+    display: none;
+  }
+  .top {
+    gap: 10px;
+  }
+  .clock-read {
+    width: 104px;
+  }
+  .sections a,
+  .sections button {
+    padding-inline: 8px;
+  }
+}
+
+@media (max-width: 1220px) {
+  .top {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-block: 5px;
+  }
+  .sections {
+    align-self: auto;
+    height: 38px;
+  }
+  .clock {
+    flex: 1 1 260px;
+    max-width: 480px;
+    margin-left: 0;
+  }
+  .top-end {
+    margin-left: auto;
+  }
+  .welcome li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    justify-content: flex-start;
+  }
+}
+
+/* The clock moves to the second row together with the hardware, instead of leaving it there alone. */
+@media (max-width: 1120px) {
+  .clock {
+    flex-basis: 420px;
+  }
+}
+
+@media (max-width: 899px) {
+  .app {
+    grid-template: 'top' auto 'rail' auto 'work' minmax(0, 1fr) 'consent' auto 'foot' auto / minmax(0, 1fr);
+  }
+  .foot {
+    flex-wrap: wrap;
+    gap: 2px 18px;
+    padding-block: 5px;
+  }
+  .honest {
+    flex-basis: 60%;
+  }
+  .consent {
+    flex-wrap: wrap;
+  }
+  .hardware:popover-open,
+  .help-page {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 620px) {
+  .welcome ol {
+    grid-template-columns: 1fr;
+  }
+}

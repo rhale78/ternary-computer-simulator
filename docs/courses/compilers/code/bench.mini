@@ -1,0 +1,14 @@
+# a loop with work in it: multiplications by 3 and 9, and a table
+var i, s, t[8];
+
+i = 0;
+while (i < 8) {
+    t[i] = i * 3 + 1;
+    i = i + 1;
+}
+i = 0;
+while (i < 2000) {
+    s = s + t[i % 8] * 9 + (i * 3) % 7;
+    i = i + 1;
+}
+print s;

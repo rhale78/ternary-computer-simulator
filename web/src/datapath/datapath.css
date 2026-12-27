@@ -1,0 +1,599 @@
+/* The processor at block level, drawn on film like a textbook plate. Red and blue are levels, the kind colours are instructions. */
+.datapath {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+.datapath-message {
+  height: 100%;
+  overflow: auto;
+}
+.level-plus {
+  color: var(--t-plus);
+  fill: var(--t-plus);
+}
+.level-minus {
+  color: var(--t-minus);
+  fill: var(--t-minus);
+}
+.level-zero {
+  color: var(--t-zero);
+  fill: var(--t-zero);
+}
+
+.datapath-tools {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.datapath-steps {
+  display: flex;
+  gap: 4px;
+}
+.datapath-pace {
+  flex: none;
+  margin: 0;
+  padding: 4px 10px;
+  background: var(--gold-wash);
+  font-size: var(--text-s);
+}
+.clock-strip {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: max-content;
+  font-size: var(--text-s);
+  white-space: nowrap;
+}
+.clock-cycle span {
+  font-family: var(--font-code);
+}
+.clock-strip ol {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.clock-strip li {
+  padding: 2px 9px;
+  border: 1px solid var(--line-strong);
+  color: var(--text-dim);
+}
+.clock-strip li + li {
+  margin-left: -1px;
+}
+.clock-strip b {
+  font-family: var(--font-code);
+}
+.clock-strip .quarter-now {
+  background: var(--gold-wash);
+  color: var(--text);
+  font-weight: 650;
+}
+.datapath-narrow .clock-strip li:not(.quarter-now) span {
+  display: none;
+}
+
+.datapath-sheet {
+  position: relative;
+  flex: 0 1 auto;
+  width: 100%;
+  /* In a narrow pane the drawing is as high as the size at which it can still be read. */
+  min-height: min(350px, 55%);
+  aspect-ratio: 1240 / 560;
+  background: var(--film-raised);
+}
+.datapath-drawing {
+  display: block;
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-ui);
+  user-select: none;
+  touch-action: none;
+}
+.datapath-zoomed {
+  cursor: grab;
+}
+
+/* Columns and their heads */
+.dp-column {
+  fill: color-mix(in srgb, var(--kind, transparent) 7%, transparent);
+}
+.dp-empty .dp-column {
+  fill: none;
+}
+.dp-head-ground {
+  fill: var(--kind);
+}
+.dp-empty .dp-head-ground {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-dasharray: 4 4;
+}
+.dp-head text {
+  fill: var(--on-kind);
+}
+.dp-empty text {
+  fill: var(--text-dim);
+}
+.dp-head-title {
+  font-weight: 650;
+  font-size: 15px;
+}
+.dp-head-fate {
+  font-size: 13px;
+}
+.dp-head-text {
+  font-family: var(--font-code);
+  font-weight: 600;
+  font-size: 16px;
+}
+
+/* Blocks */
+.dp-block,
+.dp-selector,
+.dp-bar,
+.dp-control[data-spot] {
+  cursor: pointer;
+}
+.dp-shape {
+  fill: var(--film-raised);
+  stroke: #12241f80;
+  stroke-width: 1;
+}
+.dp-used > .dp-shape {
+  fill: color-mix(in srgb, var(--kind, var(--ink)) 14%, var(--film-raised));
+  stroke: var(--kind, var(--ink));
+  stroke-width: 2;
+}
+.dp-block:hover > .dp-shape,
+.dp-selector:hover > .dp-shape,
+.dp-bar:hover > rect {
+  stroke: var(--gold-ring);
+  stroke-width: 2;
+}
+.dp-block:focus-visible,
+.dp-selector:focus-visible,
+.dp-bar:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.dp-title {
+  font-weight: 600;
+  font-size: 13px;
+  fill: var(--text);
+}
+.dp-line-text {
+  font-size: 14px;
+  fill: var(--text);
+}
+.dp-soft,
+.dp-faint .dp-name {
+  fill: var(--text-dim);
+}
+.dp-note,
+.dp-more,
+.dp-was {
+  font-size: 12px;
+  fill: var(--text-dim);
+}
+tspan.dp-note {
+  font-family: var(--font-ui);
+}
+.dp-name {
+  font-weight: 650;
+  font-size: 16px;
+  fill: var(--text);
+}
+.dp-write {
+  fill: var(--text);
+}
+.dp-divider {
+  stroke: var(--line-strong);
+}
+.dp-operation {
+  font-family: var(--font-code);
+  font-weight: 650;
+  font-size: 18px;
+  fill: var(--text);
+}
+.dp-flags {
+  font-family: var(--font-code);
+  font-weight: 700;
+  font-size: 13px;
+  white-space: pre;
+}
+.dp-flag-name {
+  font-weight: 500;
+  fill: var(--text);
+}
+.dp-flag-changed {
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+  text-decoration-thickness: 2px;
+}
+
+/* Bars between the stages */
+.dp-bar rect {
+  fill: color-mix(in srgb, var(--kind, var(--ink-dim)) 45%, var(--film-raised));
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+.dp-bar-holds rect {
+  stroke-width: 2.4;
+  stroke-dasharray: 5 3;
+}
+.dp-clock {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+
+/* Wires */
+.dp-line {
+  fill: none;
+  stroke: #12241f33;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.dp-quiet .dp-line {
+  stroke: #c2ccc5;
+}
+.dp-strong .dp-line {
+  stroke: var(--kind, var(--ink));
+  stroke-width: 2.8;
+}
+.dp-wire {
+  pointer-events: none;
+}
+.dp-lit .dp-line {
+  stroke: var(--gold-ring);
+  stroke-width: 3.4;
+}
+/* The part of a line that pointer and keys take hold of */
+.dp-reaches > g {
+  cursor: pointer;
+  outline: none;
+}
+.dp-reach {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 12;
+  pointer-events: stroke;
+}
+.dp-reaches > g:focus-visible .dp-reach {
+  stroke: color-mix(in srgb, var(--focus) 34%, transparent);
+}
+.dp-label,
+.dp-tag {
+  cursor: pointer;
+}
+.dp-label {
+  fill: var(--text-dim);
+}
+.dp-label-used {
+  font-weight: 600;
+  fill: var(--text);
+}
+.dp-value {
+  font-family: var(--font-code);
+  font-weight: 600;
+  font-size: 13.5px;
+  fill: var(--text);
+}
+.dp-big {
+  font-size: 18.5px;
+}
+.dp-tag text {
+  paint-order: stroke;
+  stroke: var(--film-raised);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.dp-changed {
+  stroke: var(--gold);
+  stroke-width: 3;
+}
+
+/* Selectors */
+.dp-through {
+  fill: none;
+  stroke: #12241f33;
+  stroke-width: 1.2;
+}
+.dp-used .dp-through {
+  stroke: var(--kind, var(--ink));
+  stroke-width: 2.8;
+}
+.dp-select {
+  font-family: var(--font-code);
+  font-weight: 700;
+  font-size: 15px;
+  paint-order: stroke;
+  stroke: var(--film-raised);
+  stroke-width: 3px;
+}
+.dp-port {
+  font-size: 12px;
+  fill: var(--text-dim);
+  paint-order: stroke;
+  stroke: var(--film-raised);
+  stroke-width: 3px;
+}
+.dp-port-chosen {
+  font-weight: 650;
+  fill: var(--text);
+}
+
+/* Control lines in the drawing */
+.dp-level {
+  font-family: var(--font-code);
+  font-weight: 700;
+  font-size: 14px;
+}
+.dp-level-word {
+  font-size: 12.5px;
+  fill: var(--text);
+}
+.dp-control-name {
+  font-stretch: var(--dense);
+  font-size: 12.5px;
+  fill: var(--text);
+}
+.dp-control-ground {
+  fill: transparent;
+}
+.dp-control-changed .dp-control-ground {
+  fill: var(--gold-wash);
+}
+
+/* Half width: fewer words, larger ones */
+.datapath-small .dp-head-title,
+.datapath-small .dp-line-text,
+.datapath-small .dp-title,
+.datapath-small .dp-value,
+.datapath-small .dp-select {
+  font-size: 20px;
+}
+.datapath-small .dp-head-fate,
+.datapath-small .dp-note,
+.datapath-small .dp-was {
+  display: none;
+}
+.datapath-small .dp-head-text,
+.datapath-small .dp-big,
+.datapath-small .dp-name,
+.datapath-small .dp-operation {
+  font-size: 24px;
+}
+.datapath-small .dp-head-title {
+  font-size: 16px;
+}
+.datapath-small .dp-head-text {
+  font-size: 22px;
+}
+.datapath-small .dp-port,
+.datapath-small .dp-more {
+  font-size: 15px;
+}
+.datapath-small .dp-control-name,
+.datapath-small .dp-level,
+.datapath-small .dp-level-word {
+  font-size: 17px;
+}
+
+/* Below the drawing */
+.datapath-foot {
+  display: flex;
+  flex: 1 1 150px;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 1px solid var(--line-strong);
+}
+/* The table of control lines is long, so the drawing makes room for it. */
+.datapath-foot-tall {
+  flex-basis: 45%;
+  flex-shrink: 0;
+}
+.datapath-tabs {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding: 0 6px;
+  border-bottom: 1px solid var(--line);
+}
+.datapath-tabs > button {
+  height: 27px;
+  padding: 0 10px;
+  overflow: hidden;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--text-dim);
+  font-size: var(--text-s);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.datapath-tabs > button[aria-selected='true'] {
+  border-bottom-color: var(--gold);
+  color: var(--text);
+  font-weight: 650;
+}
+.datapath-sentences {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  overflow: auto;
+}
+.datapath-sentences section {
+  padding: 6px 10px 8px;
+  border-top: 4px solid var(--kind, transparent);
+  border-left: 1px solid var(--line);
+}
+.datapath-sentences section:first-child {
+  border-left: 0;
+}
+.datapath-sentences h3 {
+  margin: 0 0 2px;
+  font-weight: 650;
+  font-size: var(--text-s);
+}
+.datapath-sentences h3 .code {
+  font-weight: 500;
+}
+.datapath-sentences p {
+  margin: 0;
+  font-size: var(--text-s);
+  line-height: 1.35;
+}
+.sentence-empty {
+  color: var(--text-dim);
+}
+.datapath-narrow .datapath-sentences {
+  display: block;
+}
+.datapath-narrow .datapath-sentences section {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 8px;
+  padding: 5px 10px;
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+  border-left: 6px solid var(--kind, transparent);
+}
+
+.control-table {
+  flex: 1;
+  overflow: auto;
+}
+.control-table table {
+  width: 100%;
+  min-width: 880px;
+  border-collapse: collapse;
+  font-size: var(--text-s);
+}
+.control-table th,
+.control-table td {
+  padding: 2px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.control-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--film);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.control-table .control-stage {
+  border-bottom: 3px solid var(--kind, transparent);
+}
+.control-table tbody th {
+  font-stretch: var(--dense);
+  font-weight: 600;
+}
+.control-table td b {
+  font-family: var(--font-code);
+}
+.control-table .control-idle {
+  color: var(--text-dim);
+}
+.control-table .control-used:not(.control-idle) {
+  background: var(--film-raised);
+  font-weight: 600;
+}
+.control-table .control-changed {
+  box-shadow: inset 3px 0 var(--gold);
+}
+
+.track-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.track-line ol {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.track-line li {
+  position: relative;
+  width: 24px;
+  height: 20px;
+  border: 1px solid var(--line-strong);
+  color: var(--text-dim);
+  font-weight: 650;
+  font-size: var(--text-s);
+  line-height: 18px;
+  text-align: center;
+}
+.track-line li + li::before {
+  position: absolute;
+  top: 9px;
+  left: -15px;
+  width: 14px;
+  height: 1px;
+  background: var(--line-strong);
+  content: '';
+}
+.track-line .track-been {
+  background: var(--bar);
+  color: var(--text);
+}
+.track-line .track-here {
+  background: var(--gold);
+  color: var(--ink);
+}
+.track-line small {
+  position: absolute;
+  top: -7px;
+  right: -6px;
+  padding: 0 3px;
+  background: var(--ink);
+  color: var(--film);
+  font-size: 10px;
+  line-height: 13px;
+}
+.track-list {
+  flex: 1;
+  margin: 0;
+  padding: 4px 10px;
+  overflow: auto;
+  font-size: var(--text-s);
+  list-style: none;
+}
+.track-list li {
+  display: grid;
+  grid-template-columns: 13ch 9ch 1fr;
+  gap: 8px;
+  padding: 2px 0;
+}
+.track-list .track-cycle {
+  color: var(--text-dim);
+  font-family: var(--font-code);
+}
+.track-list .track-end {
+  display: block;
+  color: var(--text-dim);
+}
+.dp-old {
+  font-weight: 450;
+  fill: var(--text-dim);
+}
+
+.said-number {
+  white-space: nowrap;
+}

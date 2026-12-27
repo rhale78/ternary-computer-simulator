@@ -1,0 +1,1592 @@
+### print
+PRINT 1; 2; -3
+PRINT "a"; "b", "c"
+PRINT "no line end ";
+PRINT "here"
+PRINT
+PRINT 5, 6
+PRINT TAB(5); "x"; SPC(3); "y"
+? "short"; 1.50
+---
+ 1  2 -3 
+ab            c
+no line end here
+
+ 5             6 
+    x   y
+short 1.5 
+### numbers
+PRINT 0.1 + 0.2
+PRINT 1 / 3
+PRINT 10 / 4; 10 / 5; 3 * 1.5
+PRINT 100000000; 1000000000; 123456789012
+PRINT 1E15; 1.5E-7; -2.5E+20
+PRINT 0.001; .5; 1000000 * 1000000
+PRINT 7 / 7; 1E3; 2.50
+---
+ 0.3 
+ 0.3333333333 
+ 2.5  2  4.5 
+ 100000000  1000000000  123456789012 
+ 1E+15  1.5E-07 -2.5E+20 
+ 0.001  0.5  1E+12 
+ 1  1000  2.5 
+### precedence
+PRINT 2 + 3 * 4; (2 + 3) * 4; -2 ^ 2; 2 ^ -1
+PRINT 17 \ 5; 17 MOD 5; -17 \ 5; -17 MOD 5
+PRINT 2 ^ 3 ^ 2; 20 / 2 / 5; 10 - 3 - 2
+PRINT 7 \ 2 * 2; 10 MOD 4 + 1; - - 3
+PRINT 1 + 1 = 2; 3 < 2; NOT 3 < 2
+---
+ 14  20 -4  0.5 
+ 3  2 -3 -2 
+ 64  2  5 
+ 1  3  3 
+ 1 -1  1 
+### logic
+REM true is 1, false is -1, unknown is 0
+PRINT 1 AND 0; 1 AND -1; 1 OR 0; -1 OR 0; NOT 1; NOT 0
+PRINT 1 XOR 1; 1 XOR -1; -1 XOR -1
+PRINT 5 AND 7; 5 OR 7; 5 XOR 7
+IF 1 = 1 AND 2 = 2 THEN PRINT "both"
+IF 1 = 2 OR 2 = 2 THEN PRINT "one"
+IF 0 THEN PRINT "wrong" ELSE PRINT "zero is not true"
+IF -1 THEN PRINT "wrong" ELSE PRINT "minus is not true"
+IF 0.25 THEN PRINT "plus is true"
+---
+ 0 -1  1  0 -1  0 
+-1  0  1 
+ 5  7 -6 
+both
+one
+zero is not true
+minus is not true
+plus is true
+### trits
+PRINT 0t1T0; 0t+0-; 0z1M; 0x1F; -0t11
+PRINT TRIT$(8); " "; TRIT$(-8); " "; TRIT$(0); " "; TRIT$(5, 6)
+PRINT TRIT(8, 0); TRIT(8, 1); TRIT(8, 2); TRIT(8, 17)
+PRINT BASE27$(27); " "; HEX$(255)
+PRINT VAL("0t1T") + 1
+---
+ 6  8  14  31 -4 
++0- -0+ 0 000+--
+-1  0  1  0 
+10 FF
+ 3 
+### branch
+FOR n = -1 TO 1
+  BRANCH n * 5
+    NEGATIVE: PRINT "minus"
+    ZERO
+      PRINT "zero"
+    POSITIVE
+      PRINT "plus"
+  END BRANCH
+NEXT
+BRANCH 7
+  NEGATIVE: PRINT "wrong"
+END BRANCH
+BRANCH 2 - 2.5
+  POSITIVE: PRINT "wrong"
+  NEGATIVE: PRINT "any order"
+END BRANCH
+---
+minus
+zero
+plus
+any order
+### if
+a = 5
+IF a = 5 THEN PRINT "five": PRINT "again" ELSE PRINT "other": PRINT "wrong"
+IF a = 6 THEN PRINT "wrong": PRINT "wrong" ELSE PRINT "else": PRINT "too"
+IF a < 3 THEN
+  PRINT "small"
+ELSEIF a < 6 THEN
+  PRINT "middle"
+ELSE
+  PRINT "large"
+END IF
+IF a > 1 THEN IF a > 9 THEN PRINT "wrong" ELSE PRINT "inner else"
+IF a = 1 THEN PRINT 1 ELSE IF a = 5 THEN PRINT "chain" ELSE PRINT 3
+IF a > 100 THEN
+  PRINT "wrong"
+ENDIF
+IF a = 5 GOTO skip
+PRINT "wrong"
+skip: PRINT "end"
+---
+five
+again
+else
+too
+middle
+inner else
+chain
+end
+### for
+FOR i = 1 TO 3: PRINT i;: NEXT i
+PRINT
+FOR i% = 10 TO 1 STEP -4: PRINT i%;: NEXT
+PRINT i%
+FOR i = 5 TO 1: PRINT "never": NEXT
+FOR x = 0 TO 1 STEP 0.1: n = n + 1: NEXT
+PRINT n
+FOR a = 1 TO 2: FOR b = 1 TO 2: PRINT a * 10 + b;: NEXT b, a
+PRINT
+FOR k = 1 TO 9
+  IF k = 4 THEN EXIT FOR
+NEXT
+PRINT k
+---
+ 1  2  3 
+ 10  6  2 -2 
+ 11 
+ 11  12  21  22 
+ 4 
+### loops
+WHILE a < 3: a = a + 1: PRINT a;: WEND
+DO: a = a - 1: LOOP UNTIL a = 0
+PRINT a;
+DO WHILE a < 2: a = a + 1: LOOP
+PRINT a;
+DO UNTIL a = 5: a = a + 1: LOOP
+PRINT a;
+DO
+  a = a + 1
+  IF a > 9 THEN EXIT DO
+LOOP
+PRINT a;
+DO: a = a - 1: LOOP WHILE a > 7
+PRINT a
+WHILE 0: PRINT "never": WEND
+---
+ 1  2  3  0  2  5  10  7 
+### select
+FOR n = 0 TO 12 STEP 3
+  SELECT CASE n
+    CASE 0: PRINT "none"
+    CASE 1 TO 3, 5: PRINT "few"
+    CASE IS > 10
+      PRINT "many"
+    CASE ELSE
+      PRINT "some"
+  END SELECT
+NEXT
+SELECT CASE "dog" + ""
+  CASE "cat", "cow": PRINT "wrong"
+  CASE "d" TO "e": PRINT "text"
+END SELECT
+SELECT CASE 2
+  CASE 1.5 TO 2.5: PRINT "between"
+END SELECT
+---
+none
+few
+some
+some
+many
+text
+between
+### goto
+10 GOTO 40
+20 PRINT "second"
+30 GOTO last
+40 PRINT "first"
+50 GOTO 20
+60 PRINT "wrong"
+70 last: PRINT "third"
+80 n = n + 1: IF n < 3 THEN 70
+---
+first
+second
+third
+third
+third
+### gosub
+GOSUB hello
+GOSUB hello
+FOR i = 0 TO 4
+  ON i GOSUB one, two, three
+NEXT
+ON 2 GOTO bad, good
+bad: PRINT "wrong": END
+good: PRINT "done"
+END
+hello: PRINT "hello": RETURN
+one: PRINT "one": RETURN
+two: GOSUB one: PRINT "two": RETURN
+three: PRINT "three"
+RETURN
+---
+hello
+hello
+one
+one
+two
+three
+done
+### text
+a$ = "Balanced"
+PRINT LEFT$(a$, 3); "|"; RIGHT$(a$, 2); "|"; MID$(a$, 4); "|"; MID$(a$, 4, 2)
+PRINT LEN(a$); LEN(""); INSTR(a$, "an"); INSTR(3, a$, "a"); INSTR(a$, "x")
+PRINT UCASE$(a$); LCASE$(a$); a$
+PRINT LTRIM$("  x "); "|"; RTRIM$(" x  "); "|"
+PRINT CHR$(65); ASC("a"); STRING$(3, "*"); STRING$(2, 45); SPACE$(2); "."
+PRINT STR$(12); STR$(-1.5); VAL("3.5") + 1; VAL(" 12 apples"); VAL("x")
+PRINT LEFT$("ab", 9); MID$("ab", 5); "."
+PRINT "a" < "b"; "abc" < "ab"; "" = ""; "B" > "a"
+---
+Bal|ed|anced|an
+ 8  0  4  4  0 
+BALANCEDbalancedBalanced
+x | x|
+A 97 ***--  .
+ 12-1.5 4.5  12  0 
+ab.
+ 1 -1  1 -1 
+### functions
+PRINT INT(2.7); INT(-2.7); FIX(-2.7); CINT(2.7); CINT(-2.7)
+PRINT ABS(-3); ABS(-3.5); SGN(-2.5); SGN(0); SGN(9)
+PRINT INT(2.5 + 0.5); INT(7); INT(0.1 * 10); INT(-0.5)
+PRINT SQR(16); SQR(2); EXP(0); LOG(1); EXP(1)
+PRINT SIN(0); COS(0); ATN(1) * 4; TAN(0); PI
+PRINT SIN(PI / 6); COS(PI / 3); 2 ^ 0.5; 10 ^ 9; (-2) ^ 3
+---
+ 2 -3 -2  3 -3 
+ 3  3.5 -1  0  1 
+ 3  7  1 -1 
+ 4  1.414213562  1  0  2.718281828 
+ 0  1  3.141592654  0  3.141592654 
+ 0.5  0.5  1.414213562  1000000000 -8 
+### arrays
+DIM a%(3), b(2, 3), c$(1 TO 2), d(-1 TO 1)
+FOR i% = 0 TO 3: a%(i%) = i% * i%: NEXT
+FOR i% = 0 TO 2: FOR j% = 0 TO 3: b(i%, j%) = i% * 10 + j% / 2: NEXT j%, i%
+c$(1) = "one": c$(2) = c$(1) + "two"
+d(-1) = 5: d(d(0)) = 6
+PRINT a%(3); b(2, 3); b(1, 1); c$(2); d(-1); d(0)
+PRINT LBOUND(d); UBOUND(d); UBOUND(b, 2); UBOUND(c$)
+e(10) = 7: PRINT e(10); e(9)
+REDIM a%(5): PRINT a%(3); UBOUND(a%)
+---
+ 9  21.5  10.5 onetwo 5  6 
+-1  1  3  2 
+ 7  0 
+ 0  5 
+### sub
+DIM SHARED total, list%(3)
+CONST LIMIT = 3, NAME$ = "sum"
+FOR i = 1 TO LIMIT
+  AddUp i, i * 2
+NEXT
+PRINT NAME$; total; list%(3)
+i = 99
+CALL AddUp(1, 1)
+CALL Report
+Report
+PRINT i
+SUB AddUp (a, b)
+  i = a * b
+  total = total + i
+  list%(a) = i
+  a = 0
+END SUB
+SUB Report
+  SHARED i
+  PRINT "i is"; i
+  i = i + 1
+END SUB
+---
+sum 28  18 
+i is 99 
+i is 100 
+ 101 
+### function
+PRINT Fact(5); Fact(12)
+PRINT Fib%(15)
+PRINT Reverse$("ternary")
+PRINT Gcd%(48, 36); Even%(10)
+END
+FUNCTION Fact (n)
+  IF n <= 1 THEN Fact = 1 ELSE Fact = n * Fact(n - 1)
+END FUNCTION
+FUNCTION Fib% (n%)
+  IF n% < 2 THEN
+    Fib% = n%
+    EXIT FUNCTION
+  END IF
+  Fib% = Fib%(n% - 1) + Fib%(n% - 2)
+END FUNCTION
+FUNCTION Reverse$ (t$)
+  FOR i% = LEN(t$) TO 1 STEP -1
+    r$ = r$ + MID$(t$, i%, 1)
+  NEXT
+  Reverse$ = r$
+END FUNCTION
+FUNCTION Gcd% (a%, b%)
+  IF b% = 0 THEN Gcd% = a% ELSE Gcd% = Gcd%(b%, a% MOD b%)
+END FUNCTION
+FUNCTION Even% (n%)
+  IF n% = 0 THEN Even% = 1 ELSE Even% = Odd%(n% - 1)
+END FUNCTION
+FUNCTION Odd% (n%)
+  IF n% = 0 THEN Odd% = -1 ELSE Odd% = Even%(n% - 1)
+END FUNCTION
+---
+ 120  479001600 
+ 610 
+yranret
+ 12  1 
+### arrayparameter
+DIM v(4)
+FOR i = 0 TO 4: v(i) = 5 - i: NEXT
+Sort v(), 4
+FOR i = 0 TO 4: PRINT v(i);: NEXT
+PRINT
+FOR k = 1 TO 2: PRINT Local(k);: NEXT
+PRINT
+SUB Sort (a(), last)
+  FOR i = 1 TO last
+    FOR j = i TO 1 STEP -1
+      IF a(j) < a(j - 1) THEN SWAP a(j), a(j - 1)
+    NEXT
+  NEXT
+END SUB
+FUNCTION Local (n)
+  DIM t(5), w$(3)
+  w$(n) = "x"
+  t(n) = t(n) + n
+  Local = t(n) * 10 + LEN(w$(1))
+END FUNCTION
+---
+ 1  2  3  4  5 
+ 11  20 
+### data
+READ n
+FOR i = 1 TO n: READ a$, b: PRINT a$; b: NEXT
+RESTORE more
+READ x$, y%, z
+PRINT x$; y%; z
+RESTORE
+READ q: PRINT q
+DATA 2, one, 1, "two, too", 2.5
+more: DATA last one, -7, 0t11
+---
+one 1 
+two, too 2.5 
+last one-7  4 
+ 2 
+### swap
+a = 1: b = 2: SWAP a, b: PRINT a; b
+c$ = "x": d$ = "y": SWAP c$, d$: PRINT c$; d$
+DIM e%(2): e%(1) = 5: f% = 6: SWAP e%(1), f%: PRINT e%(1); f%
+---
+ 2  1 
+yx
+ 6  5 
+### using
+PRINT USING "###.##"; 3.14159
+PRINT USING "[####]"; 42; -42; 123456
+PRINT USING "##,###,###"; 1234567
+PRINT USING "+##.# ##-"; 5.25; -3
+PRINT USING "#.###^^^^"; 12345.678
+PRINT USING "& is !. \   \|"; "Ternary"; "good"; "abcdefgh"
+PRINT USING "_#1: ##"; 7
+PRINT USING "##.## "; 1; 2.005; 0.995;
+PRINT "end"
+PRINT USING "#.##"; -0.001
+PRINT USING ".##"; 0.5
+---
+  3.14
+[  42][ -42][%123456]
+ 1,234,567
+ +5.3  3-
+1.235E+04
+Ternary is g. abcde|
+#1:  7
+ 1.00  2.01  1.00 end
+0.00
+.50
+### input
+INPUT "Your name"; n$
+INPUT a, b%
+LINE INPUT "Line: "; l$
+INPUT "", c$, d$
+PRINT n$; a; b%; l$; "/"; c$; "/"; d$
+### input.in
+Ada
+1.5, 7
+a, "quoted" line
+one, two, three
+---
+Your name? ? Line: Ada 1.5  7 a, "quoted" line/one/two, three
+### retry
+INPUT a
+PRINT a * 2
+INPUT b, c
+PRINT b + c
+### retry.in
+twelve
+12
+3
+3, 4
+---
+? Please type a number.
+?  24 
+? Please type 2 values with commas between them, numbers where I need numbers.
+?  7 
+### files
+OPEN "TEST.DAT" FOR OUTPUT AS #1
+PRINT #1, "first line"
+PRINT #1, 1; 2.5; "x"
+PRINT #1, "a, b", 3
+CLOSE #1
+OPEN "TEST.DAT" FOR APPEND AS 2
+PRINT #2, USING "##.#"; 9.75
+PRINT "screen"
+CLOSE
+OPEN "TEST.DAT" FOR INPUT AS #3
+WHILE NOT EOF(3)
+  LINE INPUT #3, a$
+  PRINT "<"; a$; ">"
+WEND
+CLOSE #3
+OPEN "NUM.DAT" FOR OUTPUT AS #1
+PRINT #1, "5, 6.5"
+PRINT #1, 7; 8
+PRINT #1, CHR$(34); "q, r"; CHR$(34); ", s t"
+CLOSE #1
+OPEN "NUM.DAT" FOR INPUT AS #1
+INPUT #1, a, b, c%, d%, e$, f$
+PRINT a; b; c%; d%; e$; "/"; f$; EOF(1)
+CLOSE #1
+KILL "NUM.DAT": KILL "TEST.DAT"
+---
+screen
+<first line>
+< 1  2.5 x>
+<a, b           3 >
+< 9.8>
+ 5  6.5  7  8 q, r/s t 1 
+### ports
+a = PEEK(5000000)
+PRINT INP(103)
+POKE 1600000, 77: PRINT PEEK(1600000)
+OUT 42, INP(42)
+---
+ 5000 
+ 77 
+### random
+RANDOMIZE 5
+a = RND: b = RND(1)
+RANDOMIZE 5
+PRINT RND = a; RND = b
+low = 1
+FOR i% = 1 TO 300
+  r = RND
+  IF r < 0 OR r >= 1 THEN PRINT "out of range"
+  IF r < low THEN low = r
+  IF r > high THEN high = r
+  sum = sum + r
+NEXT
+PRINT low < 0.05; high > 0.95; ABS(sum / 300 - 0.5) < 0.1
+---
+ 1  1 
+ 1  1  1 
+### sieve
+DIM f%(100)
+FOR i% = 2 TO 100
+  IF f%(i%) = 0 THEN
+    PRINT i%;
+    FOR j% = i% * i% TO 100 STEP i%: f%(j%) = 1: NEXT
+  END IF
+NEXT
+PRINT
+---
+ 2  3  5  7  11  13  17  19  23  29  31  37  41  43  47  53  59  61  67  71  73  79  83  89  97 
+### halves
+REM a half has no end in ternary, but nobody should notice
+FOR i = 1 TO 300
+  IF i / 2 * 2 <> i THEN bad = bad + 1
+  IF INT(i / 2 + 0.5) <> (i + 1) \ 2 THEN bad = bad + 1
+  IF INT(i / 10 * 10) <> i THEN bad = bad + 1
+NEXT
+PRINT bad
+---
+ 0 
+### pascal
+FOR r% = 0 TO 5
+  c% = 1
+  PRINT SPC(10 - 2 * r%);
+  FOR k% = 0 TO r%
+    PRINT USING "####"; c%;
+    c% = c% * (r% - k%) \ (k% + 1)
+  NEXT
+  PRINT
+NEXT
+---
+             1
+           1   1
+         1   2   1
+       1   3   3   1
+     1   4   6   4   1
+   1   5  10  10   5   1
+### collatz
+n% = 27
+WHILE n% <> 1
+  IF n% MOD 2 THEN n% = 3 * n% + 1 ELSE n% = n% \ 2
+  s% = s% + 1
+  IF n% > m% THEN m% = n%
+WEND
+PRINT s%; m%
+---
+ 111  9232 
+### wordcount
+t$ = "the cat and the dog and the bird"
+DIM w$(10), c%(10)
+t$ = t$ + " "
+DO WHILE LEN(t$) > 0
+  p% = INSTR(t$, " ")
+  x$ = LEFT$(t$, p% - 1): t$ = MID$(t$, p% + 1)
+  FOR i% = 1 TO n%
+    IF w$(i%) = x$ THEN c%(i%) = c%(i%) + 1: EXIT FOR
+  NEXT
+  IF i% > n% THEN n% = n% + 1: w$(n%) = x$: c%(n%) = 1
+LOOP
+FOR i% = 1 TO n%: PRINT w$(i%); c%(i%);: NEXT
+PRINT
+---
+the 3 cat 1 and 2 dog 1 bird 1 
+### queens
+DIM SHARED q%(8), count%
+Place 1
+PRINT count%
+SUB Place (r%)
+  IF r% > 6 THEN count% = count% + 1: EXIT SUB
+  FOR c% = 1 TO 6
+    ok% = 1
+    FOR k% = 1 TO r% - 1
+      IF q%(k%) = c% OR ABS(q%(k%) - c%) = r% - k% THEN ok% = 0: EXIT FOR
+    NEXT
+    IF ok% THEN q%(r%) = c%: Place r% + 1
+  NEXT
+END SUB
+---
+ 4 
+### bubble
+DATA 5, 3, 9, 1, 7
+DIM a%(5)
+FOR i% = 1 TO 5: READ a%(i%): NEXT
+DO
+  moved% = 0
+  FOR i% = 1 TO 4
+    IF a%(i%) > a%(i% + 1) THEN SWAP a%(i%), a%(i% + 1): moved% = 1
+  NEXT
+LOOP WHILE moved%
+FOR i% = 1 TO 5: PRINT a%(i%);: NEXT
+PRINT
+---
+ 1  3  5  7  9 
+### ternary
+FUNCTION Convert$ (n%)
+  DO
+    r% = n% MOD 3
+    BRANCH r% - 1
+      NEGATIVE: IF r% = -1 THEN d$ = "-" ELSE IF r% = 0 THEN d$ = "0" ELSE d$ = "+"
+      ZERO: d$ = "+"
+      POSITIVE: d$ = "-": r% = -1
+    END BRANCH
+    IF r% = -2 THEN r% = 1
+    Convert$ = d$ + Convert$
+    n% = (n% - r%) \ 3
+  LOOP UNTIL n% = 0
+END FUNCTION
+FOR i% = -14 TO 14
+  IF Convert$(i%) <> TRIT$(i%) THEN PRINT "differs at"; i%; Convert$(i%)
+NEXT
+PRINT Convert$(100)
+---
+++-0+
+### newton
+x = 1
+FOR i = 1 TO 6: x = (x + 2 / x) / 2: NEXT
+PRINT x; SQR(2); x = SQR(2)
+s = 0: t = 1
+FOR i = 1 TO 20: s = s + t: t = t / i: NEXT
+PRINT s
+---
+ 1.414213562  1.414213562  1 
+ 2.718281828 
+### locals
+x = 1: t$ = "outer"
+Deep 3
+PRINT x; t$
+SUB Deep (n)
+  x = n: t$ = STRING$(n, "*")
+  IF n > 1 THEN Deep n - 1
+  PRINT x; t$
+END SUB
+---
+ 1 *
+ 2 **
+ 3 ***
+ 1 outer
+### comments
+REM a line of its own
+' another
+PRINT "a" ' behind a statement
+PRINT "it's": REM and this
+' the next line is empty
+
+   PRINT  "indented"  :  PRINT 1:
+---
+a
+it's
+indented
+ 1 
+### unicode
+a$ = "π≈" + CHR$(9608)
+PRINT a$; LEN(a$); ASC(a$)
+---
+π≈█ 3  960 
+### trace
+TRON
+FOR i = 1 TO 2
+NEXT
+TROFF
+PRINT "x"
+---
+[2][3][3][4]x
+### stringarrays
+FUNCTION Join$ (a$(), n)
+  FOR i = 1 TO n: Join$ = Join$ + a$(i) + ",": NEXT
+END FUNCTION
+FOR i = 1 TO 5: s$(i) = STRING$(i, CHR$(64 + i)): NEXT
+PRINT Join$(s$(), 5)
+s$(2) = "": s$(3) = s$(5)
+PRINT Join$(s$(), 5)
+---
+A,BB,CCC,DDDD,EEEEE,
+A,,EEEEE,DDDD,EEEEE,
+### limits
+PRINT 193710244; -193710244
+PRINT 193710244 + 0.0; 193710245
+a% = 13909: PRINT a% * a%
+PRINT 1E100 * 1E100; 1 / 3E200
+---
+ 193710244 -193710244 
+ 193710244  193710245 
+ 193460281 
+ 1E+200  3.333333333E-201 
+
+### listing without spaces
+10 FOR I=0TO10STEP5:PRINT I;:NEXT I:PRINT
+20 IF I=0THEN90
+30 FOR I=1 TO3:PRINT I;:NEXT:GOTO50
+40 PRINT"WRONG"
+50 PRINT:ON 2GOSUB70,80:PRINT5:A=7MOD4:PRINT A:IF A=3AND1=1THEN100ELSE90
+60 DATA1,2
+70 PRINT"WRONG"
+80 PRINT"SUB";:RETURN
+90 PRINT"WRONG"
+100 READ B,C:PRINT B;C:IF A$=""THEN PRINT"EMPTY"ELSE PRINT"WRONG"
+110 IF 0XOR1THEN PRINT"X"ELSE110
+---
+ 0  5  10
+ 1  2  3
+SUB 5
+ 3
+ 1  2
+EMPTY
+X
+### names that look like glued words
+step1 = 4: step2 = 5: to1 = 6: print1 = 7
+Show step1, step2
+FOR i = to1 TO step1 STEP -step2 + 4: PRINT i;: NEXT
+PRINT print1
+data1: PRINT "label"
+SUB Show (mod1, or2)
+  PRINT mod1; or2
+END SUB
+---
+ 4  5
+ 6  5  4  7
+label
+### dead code behind then
+10 A=2
+20 IF A=1 THEN 50:PRINT "NEVER"
+30 IF A=2 THEN PRINT "HERE" ELSE 50:PRINT "NEVER"
+40 IF A=1 THEN PRINT "NEVER" ELSE 60:PRINT "NEVER"
+50 PRINT "NEVER"
+60 PRINT "END"
+---
+HERE
+END
+### else with a statement
+FOR A = 1 TO 4
+IF A = 1 THEN
+  PRINT "one"
+ELSEIF A = 2 THEN PRINT "two": PRINT "again"
+ELSE IF A = 3 THEN PRINT "three"
+ELSE PRINT "else"
+  PRINT "too"
+END IF
+NEXT
+---
+one
+two
+again
+three
+else
+too
+### define function
+10 DEF FNR(X)=INT(X*10+.5)/10:K=3
+20 DEF FNS(X,Y)=X*X+Y*Y+K:DEF FNT$(A$)="<"+A$+">":DEF FNK=K*2
+30 X=99:PRINT FNR(3.14159);FNS(1,2);FNT$("T");FNK;X
+40 K=5:PRINT FNS(FNR(1.04),0);FNK
+50 GOTO 70
+60 PRINT "WRONG"
+70 PRINT FNLATE(4)
+80 DEF FNLATE(N)=N+1
+90 IF N=0 THEN N=1:GOTO 80
+---
+ 3.1  8 <T> 6  99
+ 6  10
+ 5
+### str has a place for the sign
+A$ = STR$(12): PRINT "["; A$; "]["; STR$(-1.5); "]["; STR$(1 / 4); "]"; MID$(A$, 2); VAL(A$)
+---
+[ 12][-1.5][ 0.25]12 12
+### using with large numbers
+PRINT USING "###"; 1E30
+PRINT USING "###.##"; -1E300
+PRINT USING "#,###.##"; 1E4000
+PRINT USING "#.##^^^^"; 1E4000
+PRINT USING "#,###,###,###,###,###.################"; 1E28
+PRINT USING "###"; 0 / 1; 1E-300
+---
+%1E+30
+%-1E+300
+%1E+4000
+%1.00E+4000
+%10,000,000,000,000,000,000,000,000,000.0000000000000000
+  0  0
+### half away from zero
+PRINT CINT(0.5); CINT(1.5); CINT(2.5); CINT(-0.5); CINT(-1.5); CINT(-2.5)
+FOR i% = 1 TO 200
+  a% = i% + 0.5: b% = -i% - 0.5: c% = (2 * i% + 1) / 2: d% = i% + 0.499999: e% = i% * 100000 + 0.5
+  IF a% <> i% + 1 OR b% <> -i% - 1 OR c% <> i% + 1 OR d% <> i% OR e% <> i% * 100000 + 1 THEN PRINT "wrong at"; i%
+NEXT
+---
+ 1  2  3 -1 -2 -3
+### very small and very large
+PRINT 1E-4690; 12E-4691; 1E-4800; 1E4690
+X = 1E-4600: X = X / 1E60: PRINT X: X = X / 1E30: PRINT X: X = X / 1E10: PRINT X
+PRINT VAL("0t"); VAL("0tx"); VAL("0x"); VAL("1E-9999")
+---
+ 1E-4690  1.2E-4690  0  1E+4690
+ 1E-4660
+ 1E-4690
+ 0
+ 0  0  0  0
+### whole powers
+PRINT (-1) ^ 2001; (-1) ^ 100000; 2 ^ -20000; 10 ^ -3; 0.5 ^ -3; 1.001 ^ 2000 > 7.38
+---
+-1  1  0  0.001  8  1
+### printing inside a function
+OPEN "X.DAT" FOR OUTPUT AS #1: OPEN "Y.DAT" FOR OUTPUT AS #2
+PRINT #1, "a"; F(1); "b"
+PRINT #1, "x"; TAB(5); "y"
+CLOSE
+OPEN "X.DAT" FOR INPUT AS #1: OPEN "Y.DAT" FOR INPUT AS #2
+LINE INPUT #1, a$: LINE INPUT #1, b$: LINE INPUT #2, c$
+PRINT "["; a$; "]["; b$; "]["; c$; "]"
+PRINT USING "## <> ##"; 1; G(1)
+FUNCTION F (n)
+  PRINT "inside"
+  PRINT #2, "second file"
+  F = 5
+END FUNCTION
+FUNCTION G (n)
+  PRINT USING "!"; "abc";
+  G = 5
+END FUNCTION
+---
+inside
+[a 5 b][x   y][second file]
+ 1a <>  5
+### redim in the middle
+DIM SHARED a(5), t$(5)
+t$(1) = "old"
+a(1) = F(3)
+t$(1) = G$(3)
+FOR i = 0 TO 9: b$(i) = STRING$(30, "x"): c(i) = i: NEXT
+PRINT a(1); UBOUND(a); a(2); t$(1); "."; UBOUND(t$); b$(3); c(9)
+DIM v(5): v(2) = 9
+Change v()
+PRINT UBOUND(v); v(2)
+FUNCTION F (n)
+  REDIM a(200)
+  FOR i = 1 TO 50: REDIM own(500): own(i) = i: NEXT
+  F = 7
+END FUNCTION
+FUNCTION G$ (n)
+  REDIM t$(200)
+  G$ = "new"
+END FUNCTION
+SUB Change (p())
+  REDIM p(300)
+  p(2) = 4
+END SUB
+---
+ 0  200  0 . 200 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 9
+ 300  4
+### input of the wrong number of values
+INPUT a: PRINT a
+INPUT b, c: PRINT b; c
+INPUT n%: PRINT n%
+INPUT d: PRINT d
+INPUT a$, b$: PRINT a$; "/"; b$
+### input of the wrong number of values.in
+1,2
+1
+1
+1,2,3
+1,2
+999999999
+5
+1E9999
+6
+"x","y" z
+"x, 1",y, z
+---
+? Please type only one value.
+?  1
+? Please type 2 values with commas between them, numbers where I need numbers.
+? Please type 2 values with commas between them, numbers where I need numbers.
+?  1  2
+? Please type a number.
+?  5
+? Please type a number.
+?  6
+? Please type 2 values with commas between them, numbers where I need numbers.
+? x, 1/y, z
+### long text in a file
+OPEN "E.DAT" FOR OUTPUT AS #1: PRINT #1, STRING$(1000, "x"); ",5": CLOSE
+OPEN "E.DAT" FOR INPUT AS #1: INPUT #1, a$, b: PRINT LEN(a$); b: CLOSE
+OPEN "E.DAT" FOR INPUT AS #1: LINE INPUT #1, a$: PRINT LEN(a$)
+---
+ 1000  5
+ 1002
+### for up to the limits
+FOR i% = 193710240 TO 193710243: n% = n% + 1: NEXT: PRINT n%; i%
+FOR i% = -193710240 TO -193710243 STEP -1: n% = n% + 1: NEXT: PRINT n%; i%
+FOR i% = 1 TO 5 STEP 0: n% = n% + 1: IF n% > 20 THEN EXIT FOR
+NEXT: PRINT n%
+---
+ 4  193710244
+ 8 -193710244
+ 21
+### new line inside a text
+PRINT "ab" + CHR$(10) + "c"; "d"; TAB(5); "e"
+---
+ab
+cd  e
+### names with foreign letters
+höhe = 3: Höhe = HÖHE + höhe
+PRINT höhe; Höhe
+---
+ 6  6 
+### numbers in other bases
+PRINT &HFF; &h1f; &HFFFF; &O17; &T1T0; &T+0-; 0t+0-
+PRINT &H10 + 1; &HFF&; &H7F + 1
+a = &HA: b& = 7&: PRINT a; b&
+PRINT VAL("&HFF"); VAL("&O17"); VAL("&T1T")
+---
+ 255  31  65535  15  6  8  8 
+ 17  255  128 
+ 10  7 
+ 255  15  2 
+### default types
+DEFINT A-C, X
+DEFSTR S
+DEFSNG F
+a = 2.6: a% = a% + 1
+PRINT a; a%; a!
+s = "text": PRINT s; LEN(s$)
+f = 0.5: PRINT f
+x = 7: PRINT x / 2; x \ 2
+c(3) = 1.4: PRINT c(3); c%(3)
+DEFSNG A
+a = 0.25: PRINT a; a%
+---
+ 4  4  0 
+text 4 
+ 0.5 
+ 3.5  3 
+ 1  1 
+ 0.25  4 
+### default types in subs
+DEFINT A-Z
+Show 2.6
+PRINT Third(5)
+SUB Show (n)
+n = n + 1.4
+k = n / 3
+PRINT n; k; n%
+END SUB
+FUNCTION Third (n)
+Third = n / 3
+END FUNCTION
+DEFSNG T, X-Z
+FUNCTION Tenth (n)
+Tenth = n / 10
+END FUNCTION
+PRINT Tenth(5)
+x = 1.5: PRINT x
+---
+ 4  1  4 
+ 2 
+ 0.5 
+ 1.5 
+### as types
+DIM n AS INTEGER, l AS LONG, r AS SINGLE, d AS DOUBLE, t AS STRING
+n = 2.6: l = 7.2: r = 2.5: d = 1.25: t = "ab"
+PRINT n; l; r; d; t; LEN(t)
+DIM v(3) AS INTEGER, words(2) AS STRING
+v(1) = 9.7: words(2) = "two": PRINT v(1); words(2)
+FOR n = 1 TO 2: PRINT n;: NEXT n
+PRINT
+READ n, t: PRINT n; t
+DATA 5, five
+REDIM more(2) AS LONG
+more(1) = 1.6: PRINT more(1)
+---
+ 3  7  2.5  1.25 ab 2 
+ 10 two
+ 1  2 
+ 5 five
+ 2 
+### as types in subs
+DIM SHARED total AS INTEGER, names(3) AS STRING
+DIM own AS STRING
+own = "main"
+names(1) = "one"
+Add 2.6, "x"
+Add 1.2, "y"
+PRINT total; own; " "; Twice$("ab"); Both(2, 3)
+SUB Add (n AS INTEGER, t AS STRING)
+DIM own AS INTEGER
+own = 1.7
+total = total + n
+PRINT n; t; own; names(1)
+END SUB
+FUNCTION Twice$ (t AS STRING)
+Twice$ = t + t
+END FUNCTION
+FUNCTION Both (a AS INTEGER, b AS INTEGER) AS INTEGER
+Both = a * b + 0.6
+END FUNCTION
+---
+ 3 x 2 one
+ 1 y 2 one
+ 4 main abab 7 
+### arrays with a type go to a sub
+DIM v(3) AS INTEGER
+v(1) = 4
+Fill v()
+PRINT v(1); v(2)
+SUB Fill (x() AS INTEGER)
+x(2) = x(1) + 0.7
+END SUB
+---
+ 4  5 
+### shared with a type
+DIM t AS STRING, n AS INTEGER
+t = "outside": n = 3
+Look
+PRINT t; n
+SUB Look
+SHARED t, n AS INTEGER
+PRINT t; n
+t = "changed": n = 4.4
+END SUB
+---
+outside 3 
+changed 4 
+### static
+FOR i = 1 TO 3: Count: NEXT
+PRINT n
+SUB Count
+STATIC n, t$, seen(3)
+n = n + 1: t$ = t$ + "x": seen(n) = n * n
+other = other + 1
+PRINT n; t$; seen(1); seen(n); other
+END SUB
+---
+ 1 x 1  1  1 
+ 2 xx 1  4  1 
+ 3 xxx 1  9  1 
+ 0 
+### static sub
+FOR i = 1 TO 3: PRINT Next2;: NEXT
+PRINT
+PRINT Deep(3)
+FUNCTION Next2 STATIC
+n = n + 2
+Next2 = n
+END FUNCTION
+FUNCTION Deep (k)
+STATIC calls AS INTEGER
+calls = calls + 1
+IF k > 1 THEN Deep = Deep(k - 1) ELSE Deep = calls
+END FUNCTION
+---
+ 2  4  6 
+ 3 
+### clear
+DIM a(3), s AS STRING
+CONST two = 2
+a(1) = 5: b$ = "text": n% = 4: s = "x"
+OPEN "Q.TMP" FOR OUTPUT AS #1
+CLEAR
+PRINT b$; n%; two; s
+DIM a(20): a(15) = 1: PRINT a(1); a(15)
+OPEN "Q.TMP" FOR OUTPUT AS #1
+CLOSE
+KILL "Q.TMP"
+READ x: CLEAR , , 2000: READ x: PRINT x
+DATA 1, 2
+---
+ 0  2 
+ 0  1 
+ 1 
+### on error resume next
+ON ERROR GOTO oops
+PRINT "a"
+PRINT 1 / 0
+PRINT "b"
+x = 5: ERROR 200: PRINT "c"
+FOR i = 1 TO 2
+IF i = 1 THEN PRINT SQR(-1): PRINT "in if"
+NEXT
+END
+oops:
+PRINT "error"; ERR; ERL
+RESUME NEXT
+---
+a
+error 11  3 
+b
+error 200  5 
+c
+error 5  7 
+in if
+### on error resume
+10 ON ERROR GOTO 100
+20 d = 0
+30 PRINT "try": PRINT 6 / d
+40 PRINT "done"; ERR
+50 END
+100 PRINT ERR; "in"; ERL
+110 d = 2
+120 RESUME
+---
+try
+ 11 in 30 
+ 3 
+done 11 
+### on error resume line
+10 ON ERROR GOTO 100
+20 OPEN "NOFILE.XXX" FOR INPUT AS #1
+30 PRINT "never"
+40 PRINT "went on"
+50 ON ERROR GOTO 0
+60 END
+100 PRINT ERR
+110 RESUME 40
+---
+ 53 
+went on
+### on error in a sub
+ON ERROR GOTO oops
+Work 0
+c = Calc(0) + 1: PRINT "back"; c
+GOSUB part
+Work 3
+END
+part:
+PRINT ASC("")
+PRINT "part"
+RETURN
+oops:
+PRINT "error"; ERR
+IF ERR = 9 THEN RESUME last
+RESUME NEXT
+last:
+PRINT "left the sub"
+Work 0
+END
+SUB Work (n)
+t$ = "text"
+PRINT 1 / n
+PRINT t$; n
+IF n = 3 THEN DIM v(2): v(n) = 1
+END SUB
+FUNCTION Calc (n)
+Calc = 7
+q = 1 / n
+END FUNCTION
+---
+error 11 
+text 0 
+error 11 
+back 8 
+error 5 
+part
+ 0.3333333333 
+text 3 
+error 9 
+left the sub
+error 11 
+text 0 
+### on error in blocks
+ON ERROR GOTO oops
+DO
+k = k + 1
+SELECT CASE k
+CASE 1
+PRINT 1 / 0
+CASE 2
+PRINT "two": ERROR 6
+PRINT "two again"
+CASE ELSE
+PRINT "else"
+END SELECT
+IF k = 1 THEN
+PRINT "if"
+ELSEIF 1 / (k - 2) > 0 THEN
+PRINT "yes"
+ELSE
+PRINT "no"
+END IF
+LOOP UNTIL k = 3
+PRINT "end"
+END
+oops:
+PRINT "error"; ERR; ERL
+IF ERL = 15 THEN k = 3
+RESUME NEXT
+---
+error 11  6 
+if
+two
+error 6  8 
+two again
+error 11  15 
+yes
+end
+### many errors leave nothing behind
+ON ERROR GOTO oops
+FOR i% = 1 TO 2000
+a$ = STR$(i%) + MID$("text", 1 / z)
+Inner i%
+NEXT
+PRINT n%
+END
+oops:
+n% = n% + 1
+RESUME NEXT
+SUB Inner (k%)
+b$ = STR$(k%) + MID$("text", 1 / z)
+END SUB
+---
+ 4000 
+### old names stay usable
+error1 = 1: lastType = 2: string1$ = "s": single = 3: integer = 4
+type = 5: long = 6: double = 7
+PRINT error1; lastType; string1$; single; integer; type; long; double
+---
+ 1  2 s 3  4  5  6  7 
+### width
+WIDTH 80, 25
+WIDTH 80
+WIDTH 20
+PRINT "0123456789012345678901234567890"
+PRINT "short"
+WIDTH 80
+OPEN "W.TMP" FOR OUTPUT AS #1
+WIDTH #1, 5
+PRINT #1, "abcdefghijkl"
+CLOSE
+OPEN "W.TMP" FOR INPUT AS #1
+WHILE NOT EOF(1): LINE INPUT #1, l$: PRINT l$: WEND
+CLOSE
+KILL "W.TMP"
+---
+01234567890123456789
+01234567890
+short
+abcde
+fghij
+kl
+### the numbers of errors
+ON ERROR GOTO oops
+OPEN "NOFILE.XXX" FOR INPUT AS #1
+CLOSE #12
+PRINT #3, "x"
+OPEN "A*B" FOR OUTPUT AS #1
+READ x
+DIM a(3): DIM a(3)
+a(7) = 1
+RETURN
+big = 1E12: n% = big
+n% = 193710244: n% = n% + 1
+x = EXP(1E12)
+ERROR 300
+ERROR 11
+PRINT CHR$(-5000)
+OPEN "\T" FOR INPUT AS #1
+PRINT
+END
+oops:
+PRINT ERR;
+RESUME NEXT
+---
+ 53  52  52  64  4  10  9  3  6  6  6  5  11  5  75 
+### data of the wrong kind
+ON ERROR GOTO oops
+READ a, b
+PRINT a; b
+END
+oops:
+PRINT ERR; ERL
+READ s$
+RESUME NEXT
+DATA 1, x, 3
+---
+ 2  2 
+ 1  0 
+### records
+TYPE Spot
+  x AS INTEGER
+  y AS INTEGER
+END TYPE
+TYPE Person   ' with a record inside
+  name AS STRING * 8
+  age AS INTEGER
+  height AS SINGLE
+  home AS Spot
+END TYPE
+DIM p AS Person, q AS Person
+DIM all(1 TO 3) AS Person
+p.name = "Ann": p.age = 30: p.height = 1.75
+p.home.x = 5: p.home.y = -2
+q = p
+q.name = "Bartholomew"
+all(2) = q
+all(3) = p
+SWAP all(2), all(3)
+FOR i = 1 TO 3
+  PRINT "["; all(i).name; "]"; all(i).age; all(i).height; all(i).home.x; all(i).home.y
+NEXT
+PRINT LEN(p); LEN(p.name)
+DIM c AS Spot
+c = all(2).home
+PRINT c.x + c.y
+Show p, all()
+PRINT all(1).name; p.age
+i = 3
+Show all(i), all()
+PRINT all(1).name
+END
+SUB Show (a AS Person, group() AS Person)
+  PRINT a.name; a.age; UBOUND(group)
+  group(1) = a
+  a.age = 99
+END SUB
+---
+[        ] 0  0  0  0 
+[Ann     ] 30  1.75  5 -2 
+[Bartholo] 30  1.75  5 -2 
+ 18  8 
+ 3 
+Ann      30  3 
+Ann      30 
+Bartholo 30  3 
+Bartholo
+### records in SUBs
+DECLARE SUB Add (n)
+DECLARE FUNCTION Total (n)
+TYPE Item
+  color AS STRING
+  count AS LONG
+  price AS DOUBLE
+END TYPE
+DIM SHARED stock(5) AS Item
+DIM one AS Item
+one.color = "red": one.count = 2
+Add 3
+Add 4
+PRINT stock(3).color; stock(3).count; stock(4).price; Total(4)
+PRINT one.color; one.count
+SUB Add (n)
+  SHARED one AS Item
+  DIM fresh AS Item
+  PRINT fresh.count;
+  fresh.color = "blue" + STR$(n): fresh.count = n: fresh.price = n / 2
+  stock(n) = fresh
+  one.count = one.count + n
+END SUB
+FUNCTION Total (n)
+  DIM r AS Item
+  IF n > 0 THEN r = stock(n): Total = r.count + Total(n - 1)
+END FUNCTION
+---
+ 0  0 blue 3 3  2  7 
+red 9 
+### records and READ
+TYPE Star
+  name AS STRING * 6
+  size AS SINGLE
+END TYPE
+DIM s(2) AS Star
+FOR i = 0 TO 2
+  READ s(i).name, s(i).size
+NEXT
+FOR i = 2 TO 0 STEP -1: PRINT s(i).name; s(i).size: NEXT
+REDIM s(4) AS Star
+PRINT UBOUND(s); s(4).size
+DATA Sirius, 1.7, Vega, 2.4, Betelgeuse, 760
+---
+Betelg 760 
+Vega   2.4 
+Sirius 1.7 
+ 4  0 
+### texts of a fixed length
+DIM a AS STRING * 5, b(1 TO 2) AS STRING * 3
+PRINT "["; a; "]"; LEN(a)
+a = "ab": PRINT "["; a; "]"
+a = "abcdefgh": PRINT "["; a; "]"
+b(1) = "wxyz": b(2) = "q"
+PRINT b(1); b(2); "."
+IF b(1) = "wxy" THEN PRINT "same"
+DIM c AS STRING * 4
+c = b(1) + b(2): PRINT c; "."
+---
+[     ] 5 
+[ab   ]
+[abcde]
+wxyq  .
+same
+wxyq.
+### variables of type trit
+DIM t AS TRIT, many(100) AS TRIT
+t = -1: many(5) = 1
+PRINT t; many(5); many(6)
+t = 3 - 2: IF t THEN PRINT "yes"
+t = 0
+BRANCH t
+NEGATIVE
+  PRINT "less"
+ZERO
+  PRINT "none"
+POSITIVE
+  PRINT "more"
+END BRANCH
+ON ERROR GOTO bad
+t = 5
+END
+bad: PRINT "error"; ERR; t
+---
+-1  1  0 
+yes
+none
+error 6  0 
+### errors that go on
+ON ERROR RESUME NEXT
+PRINT 1 / 0
+PRINT "after"; ERR
+CALL Inner(3)
+PRINT "back"
+OPEN "NO\SUCH" FOR INPUT AS #1
+IF ERR THEN PRINT "no file"
+ON ERROR GOTO last
+PRINT 1 / 0
+END
+last: PRINT "caught": RESUME NEXT
+SUB Inner (n)
+  DIM a(n)
+  a(9) = 1
+  PRINT "still here"; ERR; n
+END SUB
+---
+after 11 
+still here 9  3 
+back
+no file
+caught
+### random files
+TYPE Entry
+  word AS STRING * 6
+  count AS INTEGER
+  side AS TRIT
+END TYPE
+DIM e AS Entry, f AS Entry
+OPEN "R.DAT" FOR RANDOM AS #1 LEN = LEN(e)
+FOR i = 1 TO 4
+  e.word = CHR$(64 + i) + "x": e.count = i * i: e.side = SGN(i - 2)
+  PUT #1, i, e
+NEXT
+PRINT LOF(1); LEN(e); LOC(1); SEEK(1)
+GET #1, 3, f: PRINT f.word; f.count; f.side
+GET #1, , f: PRINT f.word; f.count; EOF(1)
+SEEK #1, 1
+GET #1, , f: PRINT f.word; f.count; f.side
+f.word = "new": PUT #1, 6, f
+PRINT LOF(1) / LEN(e)
+GET #1, 5, f: PRINT "["; f.word; "]"; f.count
+GET #1, 9, f: PRINT EOF(1)
+CLOSE
+OPEN "R.DAT" FOR RANDOM AS #2 LEN = 9
+GET #2, 6, f: PRINT f.word; f.count
+CLOSE #2: KILL "R.DAT"
+---
+ 36  9  4  5 
+Cx     9  1 
+Dx     16 -1 
+Ax     1 -1 
+ 6 
+[      ] 0 
+ 1 
+new    1 
+### binary files
+OPEN "B.DAT" FOR BINARY AS #1
+a$ = "hello": n% = -12345: x = 2.5
+PUT #1, , a$: PUT #1, , n%: PUT #1, , x
+PRINT LOF(1); SEEK(1)
+b$ = SPACE$(4)
+GET #1, 2, b$: PRINT b$
+GET #1, , m%: GET #1, , y: PRINT m%; y
+DIM v(3) AS LONG
+v(2) = 77: PUT #1, 1, v(2): GET #1, 1, v(3): PRINT v(3)
+CLOSE
+KILL "B.DAT"
+---
+ 11  12 
+ello
+-12345  2.5 
+ 77 
+### option base
+OPTION BASE 1
+DIM a(3), b(2, 2)
+PRINT LBOUND(a); UBOUND(a); LBOUND(b, 2)
+DIM c(0 TO 4): PRINT LBOUND(c)
+---
+ 1  3  1 
+ 0 
+### binary numbers
+PRINT &B1011; &b10 + 1; &HFF; &T1T
+---
+ 11  3  255  2 
+### dots in names
+total.sum = 3: total.sum = total.sum + .5: a.b$ = "x"
+PRINT total.sum; a.b$
+---
+ 3.5 x
+### chain
+COMMON a, b$, c(), t.x%
+DIM c(3)
+a = 5: b$ = "text": c(2) = 2.5: t.x% = 9
+OPEN "NEXTONE.BAS" FOR OUTPUT AS #1
+PRINT #1, "COMMON SHARED first, second$, group(), third%"
+PRINT #1, "PRINT first; second$; group(2); UBOUND(group); third%; other"
+PRINT #1, "KILL "; CHR$(34); "NEXTONE.BAS"; CHR$(34)
+CLOSE
+other = 1
+CHAIN "NEXTONE"
+PRINT "never"
+---
+ 5 text 2.5  3  9  0 
+### declare
+DECLARE SUB Hello (a$, b)
+DECLARE FUNCTION Half! (x)
+Hello "a", Half(3)
+SUB Hello (a$, b)
+  PRINT a$; b
+END SUB
+FUNCTION Half (x)
+  Half = x / 2
+END FUNCTION
+---
+a 1.5 
+### music
+PLAY "MB T255 L64 O3 cdefgab > c# < b- p64 n20 l32 c. mn ml ms "
+PRINT "played"
+---
+played
+### young words are names too
+view = 2: get = 3: DIM put(3): type = view + get
+Draw type
+PRINT get; type; option$; play
+SUB Draw (window)
+  PRINT "draws"; window
+END SUB
+---
+draws 5 
+ 3  5  0 
+### pos with and without a value
+PRINT "ab";: PRINT POS; POS(0)
+---
+ab 3  6 
+### the numbers of errors in files with records
+ON ERROR RESUME NEXT
+DIM a AS STRING * 9
+OPEN "E.DAT" FOR RANDOM AS #1 LEN = 5
+PUT #1, 1, a: PRINT ERR;
+PUT #1, -1, n%: PRINT ERR;
+PUT #1, 1, b$: PRINT ERR;
+PRINT #1, "x": PRINT ERR;
+CLOSE
+OPEN "E.DAT" FOR INPUT AS #1
+GET #1, 1, n%: PRINT ERR
+CLOSE: KILL "E.DAT"
+---
+ 59  63  13  54  54 
+### input$ from the keyboard and from a file
+a$ = INPUT$(3): PRINT "<"; a$; ">"; LEN(INPUT$(0))
+LINE INPUT b$: PRINT b$
+OPEN "I.TXT" FOR OUTPUT AS #1: PRINT #1, "ab": PRINT #1, "cd": CLOSE
+OPEN "I.TXT" FOR INPUT AS #1
+c$ = INPUT$(4, #1): PRINT ASC(MID$(c$, 3)); RIGHT$(c$, 1); EOF(1)
+c$ = INPUT$(LOF(1) - 4, 1): PRINT LEN(c$); EOF(1)
+ON ERROR GOTO over
+c$ = INPUT$(1, #1)
+over: PRINT ERR
+### input$ from the keyboard and from a file.in
+abcde
+---
+<abc> 0
+de
+ 10 c-1
+ 2  1
+ 62
+### play is a function and may still be a name
+PRINT PLAY(0)
+PLAY = 5: PRINT PLAY; PLAY + 1
+DIM a(3): a(PLAY(0)) = 7: PRINT a(0)
+---
+ 0
+ 5  6
+ 7
+### play may be an array
+DIM PLAY(5)
+LET PLAY(3) = 4: PRINT PLAY(3)
+---
+ 4
+### open without a mode is random
+OPEN "Q.DAT" AS #1 LEN = 2
+a% = 77: PUT #1, 3, a%: b% = 0: GET #1, 3, b%: PRINT b%; LOF(1)
+---
+ 77  6

@@ -1,0 +1,43 @@
+# BANK.TCT - money in decimal numbers, and a bank that watches itself.
+
+class Account
+    let owner: text
+    var balance = 0.00d
+    new(owner)
+    fun pay(amount: decimal)
+        if amount > balance then fail "{owner} has only {balance}"
+        balance -= amount
+    end fun
+end class
+
+let ada = Account("Ada")
+let bert = Account("Bert")
+var grown = 0.00d
+
+# These four run by themselves, wherever an account changes.
+on data(a) as Account do say "  {a.value.owner}: {a.old} -> {a.new}"
+when data(a) as Account where a.value.balance > 1000.00d do say "  {a.value.owner} is rich now"
+live total = ada.balance + bert.balance
+on change(total) from before
+    say "  the bank holds {total}"
+    grown += total - before
+end on
+
+say "Ada brings 1200.50"
+ada.balance += 1200.50d
+
+say "Ada gives Bert 300.25"
+together                                   # nobody sees the moment in between
+    ada.pay(300.25d)
+    bert.balance += 300.25d
+end together
+
+say "Bert wants to pay 999.99"
+try
+    bert.pay(999.99d)
+catch e
+    say "  No:", e
+end try
+
+say "Ten times ten cents are exactly", sum([0.10d for i in 1..10])
+say "The bank has grown by", grown

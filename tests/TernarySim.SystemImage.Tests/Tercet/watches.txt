@@ -1,0 +1,874 @@
+on, when, once, live, together and erase, for everything that the program itself changes.
+
+#### the first page
+var name = ""
+var scores: list of int? = [nothing, nothing, nothing]
+on change(name) from old
+    say "{old} is now {name}"
+end on
+once name = "Ada" do say "Hello, Ada"
+once set(scores[2])
+    say "the third score is in"
+end once
+name = "Bob"
+name = "Bob"
+name = "Ada"
+name = "Cid"
+name = "Ada"
+scores[1] = 5
+scores[2] = 7
+scores[2] = 8
+----
+ is now Bob
+Bob is now Ada
+Hello, Ada
+Ada is now Cid
+Cid is now Ada
+the third score is in
+
+#### the same value is no change
+var a = 1.5
+var l = [1, 2]
+var t = "x"
+on change(a) do say "a"
+on change(l) do say "l"
+on change(t) do say "t"
+a = 1.5
+a = a + 0.0
+l = [1, 2]
+l[0] = 1
+t = "x" + ""
+say "nothing until here"
+a = 2.5
+l[0] = 2
+l.add(5)
+l.pop()
+t = "y"
+----
+nothing until here
+a
+l
+l
+l
+t
+
+#### directly after the statement, and one after the other
+var x = 0
+var y = 0
+on change(x)
+    say "x begins", x
+    y = x * 10
+    say "x ends", y
+end on
+on change(y) do say "y is", y
+x = 1
+say "after"
+x = 2
+----
+x begins 1
+x ends 10
+y is 10
+after
+x begins 2
+x ends 20
+y is 20
+
+#### live values first
+var price = 10
+var count = 3
+live total = price * count
+live text = "{total} coins"
+on change(total) from old do say old, "->", total, text
+on change(price) do say "price", price, total
+price = 11
+count = 4
+say total, text
+together
+    price = 22
+    count = 2
+end together
+----
+30 -> 33 33 coins
+price 11 33
+33 -> 44 44 coins
+44 44 coins
+price 22 44
+
+#### together
+var a = 1
+var b = 1
+on change(a, b) from (x, y) do say x, y, "->", a, b
+on change(a) from old do say "a", old, a
+together
+    a = 2
+    b = 2
+    a = 3
+    say "inside"
+    together
+        b = 5
+    end together
+    say "still inside"
+end together
+together
+    a = 9
+    a = 3
+end together
+say "no change"
+fun f() -> int
+    together
+        a = 4
+        return a + 1
+    end together
+end fun
+say f()
+try
+    together
+        b = 6
+        fail "out"
+    end together
+catch e
+    say e
+end try
+----
+inside
+still inside
+1 1 -> 3 5
+a 1 3
+no change
+3 5 -> 4 5
+a 3 4
+5
+4 5 -> 4 6
+out
+
+#### source order
+var x = 0
+on change(x) do say "first"
+when x > 0 do say "second"
+on change(x) do say "third"
+x = 1
+----
+first
+second
+third
+
+#### without end
+var a = 0
+var b = 0
+on change(a) do b += 1
+on change(b)
+    a += 1
+end on
+say "start"
+a = 1
+----
+start
+A.TCT(3): error: these reactions set each other off without end: on change(a) in line 3, on change(b) in line 4
+[exit 1]
+
+#### when
+var n = 0
+when n > 2
+    say "large"
+else
+    say "small"
+end when
+when n % 2 = 1 do say "odd", n
+n = 1
+n = 3
+n = 5
+n = 4
+n = 0
+----
+odd 1
+large
+small
+
+#### when with maybe
+var door = maybe
+when door
+    say "open"
+maybe
+    say "the sensor does not answer"
+else
+    say "closed"
+end when
+door = yes
+door = yes
+door = maybe
+door = no
+door = yes
+var level: int? = nothing
+when level > 5
+    say "high"
+else
+    say "not high"
+end when
+level = 3
+level = 7
+level = nothing
+----
+open
+the sensor does not answer
+closed
+open
+high
+not high
+
+#### once
+var n = 5
+once n = 5 do say "at once"
+once n > 7
+    say "later", n
+end once
+n = 6
+n = 8
+n = 1
+n = 9
+say "end"
+----
+at once
+later 8
+end
+
+#### fields
+class Shop
+    var price = 1
+    var name = "a"
+    fun raise()
+        price += 1
+        deeper()
+    end fun
+    fun deeper()
+        name = name + "!"
+    end fun
+end class
+let shop = Shop()
+let other = Shop()
+on change(shop.price) from old do say "price", old, shop.price
+on change(shop.name) do say "name", shop.name
+other.price = 7
+shop.raise()
+shop.price = 9
+other.raise()
+var current = shop
+on change(current.price) do say "current", current.price
+current = other
+shop.price = 10
+other.price = 20
+----
+price 1 2
+name a!
+price 2 9
+current 8
+price 9 10
+current 20
+
+#### places in lists and maps
+var ages = {"Bob": 1}
+var l = [1, 2]
+var grid = [[1, 2], [3, 4]]
+on change(ages["Ann"]) from old do say "Ann", old, ages["Ann"]
+on change(l[2]) from old do say "third", old, l[2]
+on change(grid) from old do say old, "->", grid
+on change(ages) do say ages
+let alias = grid[1]
+ages["Bob"] = 2
+ages["Ann"] = 5
+ages["Ann"] = 6
+ages.remove("Ann")
+l[0] = 9
+l.add(3)
+l[2] = 4
+alias[0] = 7
+l.sort()
+l.reverse()
+l.fill(1)
+l.insert(0, 5)
+l.clear()
+----
+{"Bob": 2}
+Ann nothing 5
+{"Bob": 2, "Ann": 5}
+Ann 5 6
+{"Bob": 2, "Ann": 6}
+{"Bob": 2}
+third nothing 3
+third 3 4
+[[1, 2], [3, 4]] -> [[1, 2], [7, 4]]
+third 4 9
+third 9 2
+third 2 1
+
+#### through functions
+var a = 1
+var b = 1
+class Box
+    var inside = 0
+    fun get() -> int = inside
+end class
+class Double is Box
+    fun get() -> int = inside * factor
+end class
+var factor = 2
+let box: Box = Double()
+fun total() -> int = a + b + box.get()
+when total() > 10 do say "more than ten:", total()
+a = 5
+b = 6
+b = 1
+box.inside = 3
+factor = 1
+factor = 3
+say sum(x * a for x in [1, 2])
+when sum(x * a for x in [1, 2]) > 20 do say "sum"
+a = 7
+----
+more than ten: 11
+more than ten: 12
+more than ten: 15
+15
+sum
+
+#### a change deep inside a function sets it off there
+var x = 0
+once x = 3 do say "three"
+fun deep(n: int)
+    if n > 0
+        x = n
+        say "n", n
+        deep(n - 1)
+    end if
+end fun
+deep(4)
+----
+n 4
+three
+n 3
+n 2
+n 1
+
+#### ten thousand changes are ten thousand reactions
+var x = 0
+var seen = 0
+on change(x) do seen += 1
+for i in 1..10_000
+    x = i
+end for
+say seen
+----
+10000
+
+#### a watch in a block ends with it
+var x = 0
+fun look()
+    on change(x) do say "in look", x
+    x += 1
+end fun
+fun early(n: int) -> int
+    on change(x) do say "in early", x
+    x += 1
+    if n = 1 then return 5
+    if n = 2 then fail "early"
+    x += 1
+    return 6
+end fun
+look()
+x += 1
+say early(1)
+x += 1
+try
+    say early(2)
+catch e
+    say e
+end try
+x += 1
+say early(3)
+x += 1
+for i in 1..3
+    on change(x) do say "round", i
+    if i = 2 then continue
+    x += 1
+    if i = 3 then break
+end for
+x += 1
+if x > 0
+    on change(x) do say "if", x
+    x += 1
+end if
+x += 1
+say "end"
+----
+in look 1
+in early 3
+5
+in early 5
+early
+in early 7
+in early 8
+6
+round 1
+round 3
+if 13
+end
+
+#### a once that never came is gone, too
+var x = 0
+fun f()
+    once x = 5 do say "never"
+end fun
+f()
+try
+    f()
+    fail "out"
+catch e
+    pass
+end try
+for i in 1..2
+    once x = 5 do say "never"
+    if i = 1 then continue
+    break
+end for
+x = 5
+say "end"
+----
+end
+
+#### locals and each call its own
+var turn = 0
+fun count(n: int)
+    var hits = 0
+    let own = n * 10
+    on change(turn)
+        hits += 1
+        say "call {n}: {hits}, {own}"
+        return
+    end on
+    turn += 1
+    if n > 0 then count(n - 1)
+    var local = 1
+    on change(local) from old do say "local", old, local
+    local = n + 2
+end fun
+count(1)
+turn += 1
+----
+call 1: 1, 10
+call 1: 2, 10
+call 0: 1, 0
+local 1 2
+local 1 3
+
+#### a watch in a watch
+var x = 0
+var y = 0
+on change(x)
+    on change(y) do say "never seen from outside", y
+    y += 1
+    say "x", x
+end on
+x = 1
+y = 5
+----
+x 1
+
+#### names and erase
+var x = 0
+on change(x) as first do say "first", x
+on change(x) as second
+    say "second", x
+    if x = 3 then erase
+    say "goes on"
+end on
+once x = 100 as third do say "never"
+say first.active, second.active, third.active
+x = 1
+erase first
+erase first
+x = 2
+x = 3
+x = 4
+say first.active, second.active, third.active
+erase third
+x = 100
+var kept: watch? = nothing
+if x = 100
+    on change(x) as inner do say "inner", x
+    kept = inner
+    x = 101
+end if
+x = 102
+if kept is not nothing then say kept.active
+once x = 103 as last do say "once"
+x = 103
+say last.active
+----
+yes yes yes
+first 1
+second 1
+goes on
+second 2
+goes on
+second 3
+goes on
+no no yes
+inner 101
+no
+once
+no
+
+#### erased while it waits
+var x = 0
+on change(x) as a
+    say "a"
+    erase b
+end on
+on change(x) as b do say "b"
+on change(x) as c
+    say "c"
+    erase a
+    erase c
+end on
+x = 1
+x = 2
+----
+a
+c
+
+#### erase change of a variable
+var x = 0
+var y = 0
+on change(x) do say "one"
+on change(x) do say "two"
+on change(y) do say "y"
+on change(x, y) do say "both"
+fun f()
+    let x = 5
+    say x
+    erase change(y)
+end fun
+x = 1
+erase change(x)
+x = 2
+f()
+y = 3
+----
+one
+two
+both
+both
+5
+both
+
+#### pause and resume
+var x = 0
+on change(x) from old as w do say old, x
+x = 1
+w.pause()
+say w.active
+x = 2
+x = 3
+w.resume()
+x = 4
+once x = 6 as o do say "six"
+o.pause()
+x = 6
+x = 7
+o.resume()
+x = 8
+x = 6
+----
+0 1
+yes
+3 4
+4 6
+6 7
+7 8
+8 6
+six
+
+#### many rounds need no more memory
+var x = 0
+var hits = 0
+let before = collect()
+for i in 1..10_000
+    on change(x) do hits += 1
+    x = i
+end for
+say hits, collect() - before < 1000
+----
+10000 yes
+
+#### a watch does not keep its object, and goes with it
+var made = 0
+class Part
+    var size = 0
+    let filling: list of int
+    new() do
+        self.filling = list(100, 1)
+        made += 1
+    end new
+    on change(size) from old do say "size", old, size
+    when size > 5 do say "large"
+end class
+let p = Part()
+p.size = 3
+p.size = 7
+fun many()
+    for i in 1..500
+        let q = Part()
+    end for
+end fun
+let before = collect()
+many()
+say made, collect() - before < 30_000
+p.size = 1
+----
+size 0 3
+size 3 7
+large
+501 yes
+size 7 1
+
+#### the collector does not take a watch
+var x = 0
+var words = ["a"]
+on change(x) from old
+    say old, x, words
+end on
+fun busy() -> int
+    var waste = ""
+    for i in 1..400
+        waste = "{waste}{i}"
+    end for
+    return waste.length
+end fun
+say busy()
+collect()
+x = 1
+say busy()
+words.add("b")
+x = 2
+----
+1092
+0 1 ["a"]
+1092
+1 2 ["a", "b"]
+
+#### a child class has the watches of its parent
+class A
+    var x = 0
+    on change(x) do say "A", x
+end class
+class B is A
+    var y = 0
+    on change(x) do say "B", x
+    live both = x + y
+    when both > 5 do say "both", both
+end class
+let a = A()
+let b = B()
+a.x = 1
+b.x = 2
+b.y = 9
+let c = b with (x: 7)
+c.x = 8
+----
+A 1
+A 2
+B 2
+both 11
+A 8
+B 8
+
+#### an error in a reaction goes out through the assignment
+var x = 0
+on change(x)
+    if x = 2 then fail "two"
+    say "good", x
+end on
+try
+    x = 1
+    x = 2
+    say "not here"
+catch e
+    say e
+end try
+x = 3
+x = 2
+----
+good 1
+two
+good 3
+A.TCT(3): error: two
+[exit 1]
+
+#### packed values
+packed Colour
+    red: 3
+    green: 3
+    blue: 3
+end packed
+var c = Colour(red: 1, green: 2, blue: 3)
+on change(c) do say "colour"
+on change(c.red) from old do say "red", old, c.red
+var n = 5
+on change(n) do say "n", n
+c.green = 5
+c.red = 2
+c.red = 2
+n[0] = 1
+----
+colour
+colour
+red 1 2
+n 7
+
+#### a watch names a variable that is declared further down
+once x = 5 do say "five"
+once set(who) do say "who is", who
+on change(x) from old do say old, "->", x
+when double > 11 do say "double", double
+when both() > 100 do say "both"
+live double = x * 2
+fun both() -> int = x * y
+erase change(z)
+on change(z) do say "z", z
+say "nothing yet"
+var x = 5
+var who = "Ann"
+x = 6
+var y = 50
+x = 7
+var (z, last) = (1, 2)
+z = 3
+----
+nothing yet
+five
+who is Ann
+5 -> 6
+double 12
+both
+6 -> 7
+z 3
+
+#### warnings and the program runs
+var total = 1
+on change(totl) from old do say old
+on change(total) do say "total", total
+when missing > 1
+    say "never"
+end when
+fun f()
+    var secret = 1
+    secret += 1
+end fun
+once secret = 2 as s do say "never"
+total = 2
+say s.active
+erase change(tota)
+erase s
+----
+A.TCT(2): warning: nothing is ever called 'totl'; this watch never runs. Did you mean 'total'?
+A.TCT(4): warning: nothing is ever called 'missing'; this watch never runs
+A.TCT(11): warning: 'secret' exists only inside of the function f, line 8, and cannot be seen here; this watch never runs
+A.TCT(14): warning: nothing is ever called 'tota'; this erases nothing
+total 2
+no
+
+#### a reaction that comes too early
+var x = 1
+on change(x) do say name
+x = 2
+var name = "Ann"
+----
+A.TCT(2): error: this reaction uses name, which gets its value only in line 4
+[exit 1]
+
+#### erase change of this object and of this call
+class Shop
+    var price = 1
+    on change(price) do say "price", price
+    fun quiet()
+        erase change(price)
+    end fun
+end class
+let a = Shop()
+let b = Shop()
+a.quiet()
+a.price = 2
+b.price = 3
+fun f(n: int)
+    var x = 0
+    on change(x) do say "f", n, x
+    if n > 0 then f(n - 1)
+    if n = 0
+        erase change(x)
+    end if
+    x = 1
+end fun
+f(2)
+----
+price 3
+f 1 1
+f 2 1
+
+#### what is known of a variable after a reaction
+fun ann() -> text? = "Ann"
+var name = ann()
+var x = 0
+on change(x) do name = nothing
+if name is not nothing
+    say name.length
+    x = 1
+    say name ?? "gone"
+end if
+----
+3
+gone
+
+#### live in functions and classes
+class Box
+    var w = 2
+    var h = 3
+    live area = w * h
+end class
+fun f(n: int) -> int
+    var a = n
+    live twice = a * 2
+    a += 1
+    when twice > 9 do say "twice", twice
+    a = 5
+    return twice
+end fun
+let b = Box()
+when b.area > 6 do say "area", b.area
+b.h = 4
+b.w = 1
+say b.area, f(1)
+----
+area 8
+twice 10
+4 10
+
+#### a local variable with the name of one outside
+var x = 0
+on change(x) do say "outside", x
+fun f()
+    var x = 10
+    on change(x) do say "inside", x
+    x = 11
+end fun
+f()
+x = 1
+if x = 1
+    var x = 20
+    on change(x) do say "in if", x
+    x = 21
+end if
+x = 2
+----
+inside 11
+outside 1
+in if 21
+outside 2

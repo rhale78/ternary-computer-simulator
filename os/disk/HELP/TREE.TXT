@@ -1,0 +1,3 @@
+TREE [path] [/F]
+
+Draws the directories below a path. /F shows the files, too.

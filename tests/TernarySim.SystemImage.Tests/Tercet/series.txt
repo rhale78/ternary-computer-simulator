@@ -1,0 +1,551 @@
+Functions with yield, each with what it has to print. See core.txt for the form.
+
+#### an endless series
+fun numbers(from: int, step: int = 1) -> series of int
+    var n = from
+    while yes
+        yield n
+        n += step
+    end while
+end fun
+for n in numbers(1)
+    if n > 4 then break
+    say n
+end for
+for n in numbers(step: -10, from: 7)
+    if n < -20 then break
+    write n, ""
+end for
+say "end"
+----
+1
+2
+3
+4
+7 -3 -13 end
+
+#### one after the other and not all at once
+fun steps()
+    say "begin"
+    for i in 1..3
+        say "make", i
+        yield i * i
+    end for
+    say "done"
+end fun
+for x in steps()
+    say "use", x
+end for
+say [x + 1 for x in steps() where x > 1]
+----
+begin
+make 1
+use 1
+make 2
+use 4
+make 3
+use 9
+done
+begin
+make 1
+make 2
+make 3
+done
+[5, 10]
+
+#### loops, conditions and return
+fun mixed(words: list of text, most: int)
+    var count = 0
+    for w in words
+        if w.length > 2
+            if w.starts("s")
+                yield w.upper()
+            else
+                for c in w
+                    yield c
+                end for
+            end if
+        elif w = "-"
+            match count <=> 5
+                - yield "few"
+                0 yield "five"
+                + yield "many"
+            end match
+        end if
+        count += 1
+        if count = most then return
+    end for
+    for (key, value) in {"one": 1, "two": 2}
+        yield "{key}={value}"
+    end for
+    for r in words sort by r
+        yield r
+    end for
+end fun
+say [x for x in mixed(["ab", "stop", "cat", "-"], 9)]
+say [x for x in mixed(["-", "sun", "x"], 2)]
+----
+["STOP", "c", "a", "t", "few", "one=1", "two=2", "-", "ab", "cat", "stop"]
+["few", "SUN"]
+
+#### two at once and one in the other
+fun count(name: text, to: int)
+    for i in 1..to
+        yield "{name}{i}"
+    end for
+end fun
+for a in count("a", 2)
+    for b in count("b", 3)
+        if b = "b3" then continue
+        say a, b
+    end for
+end for
+fun naturals()
+    var n = 0
+    while yes
+        n += 1
+        yield n
+    end while
+end fun
+fun squares(least: int) -> series of int
+    for n in naturals()
+        if n * n >= least then yield n * n
+    end for
+end fun
+fun small(most: int)
+    for s in squares(10)
+        if s > most then return
+        yield s
+    end for
+end fun
+say [s for s in small(50)]
+----
+a1 b1
+a1 b2
+a2 b1
+a2 b2
+[16, 25, 36, 49]
+
+#### a tree
+class Node
+    let value: int
+    let left: Node?
+    let right: Node?
+    new(value, left, right)
+    fun walk() -> series of int
+        let l = left
+        if l is not nothing
+            for v in l.walk()
+                yield v
+            end for
+        end if
+        yield value
+        let r = right
+        if r is not nothing
+            for v in r.walk()
+                yield v
+            end for
+        end if
+    end fun
+end class
+fun tree(from: int, to: int) -> Node?
+    if from > to then return nothing
+    let middle = (from + to) // 2
+    return Node(middle, tree(from, middle - 1), tree(middle + 1, to))
+end fun
+let t = tree(1, 15)
+if t is not nothing
+    say [v for v in t.walk()]
+    for v in t.walk()
+        if v = 5 then break
+        write v
+    end for
+    say ""
+end if
+----
+[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+1234
+
+#### objects, roles and fields
+role Source
+    fun items() -> series of text
+end role
+class Shelf with Source
+    var books: list of text = []
+    fun items() -> series of text
+        for b in books
+            yield b
+        end for
+    end fun
+end class
+class Pair is Shelf
+    fun items() -> series of text
+        yield "first"
+        for b in super.items()
+            yield b + "!"
+        end for
+        yield "last"
+    end fun
+end class
+fun show_all(s: Source)
+    for i in s.items()
+        write i, ""
+    end for
+    say ""
+end fun
+let a = Shelf()
+a.books.add("Emma")
+a.books.add("Ulysses")
+show_all(a)
+let b = Pair()
+b.books.add("Ada")
+show_all(b)
+class Point
+    var x: int
+    new(x)
+end class
+fun points(n: int)
+    let p = Point(0)
+    for i in 1..n
+        p.x += i
+        yield p
+        yield Point(-i)
+    end for
+end fun
+say [p.x for p in points(3)]
+----
+Emma Ulysses 
+first Ada! last 
+[1, -1, 3, -2, 6, -3]
+
+#### its end is the end of its blocks
+fun lines()
+    defer say "file closed"
+    for i in 1..3
+        defer say "line {i} over"
+        yield i
+    end for
+    say "all read"
+end fun
+for l in lines()
+    say l
+end for
+say "---"
+for l in lines()
+    say l
+    if l = 2 then break
+end for
+say "---"
+fun first_one() -> int
+    for l in lines()
+        return l
+    end for
+    return 0
+end fun
+say first_one()
+say "---"
+try
+    for l in lines()
+        fail "no more"
+    end for
+catch e
+    say e
+end try
+say "---"
+fun outer()
+    defer say "outer closed"
+    for l in lines()
+        yield l * 10
+    end for
+end fun
+for x in outer()
+    say x
+    break
+end for
+----
+1
+line 1 over
+2
+line 2 over
+3
+line 3 over
+all read
+file closed
+---
+1
+line 1 over
+2
+line 2 over
+file closed
+---
+line 1 over
+file closed
+1
+---
+line 1 over
+file closed
+no more
+---
+10
+line 1 over
+file closed
+outer closed
+
+#### its watches end with it
+var x = 0
+fun watcher()
+    on change(x) do say "x is", x
+    once x = 2 do say "two"
+    for i in 1..9
+        yield i
+    end for
+end fun
+for i in watcher()
+    x = i
+    if i = 3 then break
+end for
+x = 100
+say "nobody looks"
+for i in 1..2
+    for j in watcher()
+        x = 10 * i
+        break
+    end for
+end for
+x = 5
+----
+x is 1
+x is 2
+two
+x is 3
+nobody looks
+x is 10
+x is 20
+
+#### a watch of its own variables
+fun counter(to: int)
+    var n = 0
+    var passed = 0
+    on change(n) do passed += 1
+    while n < to
+        n += 1
+        yield passed
+    end while
+    on erased(n) do say "n was", event.value
+    n = 77
+    yield -1
+end fun
+say [c for c in counter(3)]
+for c in counter(1)
+    if c = -1 then break
+end for
+----
+n was 77
+[1, 2, 3, -1]
+n was 77
+
+#### mistakes inside and outside
+fun risky(list: list of int)
+    var tries = 0
+    for i in 0..4
+        try
+            tries += 1
+            yield 100 // list[i]
+            say "behind", i
+        catch e
+            say "caught:", e
+            yield 0 - tries
+        always
+            say "always", i
+        end try
+    end for
+end fun
+for x in risky([5, 0, 20])
+    say x
+end for
+say "---"
+for x in risky([5, 0, 20])
+    say x
+    break
+end for
+say "---"
+try
+    for x in risky([50, 0, 20])
+        if x < 0 then fail "outside"
+    end for
+catch e
+    say e
+end try
+say "---"
+fun load(n: int)
+    var again = 0
+    yield "begin"
+    on error(e)
+        say "error:", e.text
+        again += 1
+        if again < 3 then retry
+        yield "given up"
+        yield "really"
+    end on
+    yield "try {again}"
+    if again < n then fail "not yet {again}"
+    yield "worked"
+end fun
+say [t for t in load(1)]
+say [t for t in load(9)]
+----
+20
+behind 0
+always 0
+caught: division by zero
+-2
+always 1
+5
+behind 2
+always 2
+caught: place 3 is outside of 0..2
+-4
+always 3
+caught: place 4 is outside of 0..2
+-5
+always 4
+---
+20
+always 0
+---
+behind 0
+always 0
+caught: division by zero
+always 1
+outside
+---
+error: not yet 0
+["begin", "try 0", "try 1", "worked"]
+error: not yet 0
+error: not yet 1
+error: not yet 2
+["begin", "try 0", "try 1", "try 2", "given up", "really"]
+
+#### an error that nobody takes
+fun bad()
+    yield 1
+    let l = [1]
+    yield l[3]
+end fun
+try
+    for x in bad()
+        say x
+    end for
+catch e
+    say "caught", e
+end try
+for x in bad()
+    say x
+end for
+----
+1
+caught place 3 is outside of 0..0
+1
+A.TCT(4): error: place 3 is outside of 0..0
+[exit 1]
+
+#### types
+fun every_other(items)
+    var take = yes
+    for i in items
+        if take then yield i
+        take = not take
+    end for
+end fun
+say [a for a in every_other([1, 2, 3])], [a for a in every_other("abcde")]
+fun mix(n: int)
+    yield n
+    yield 2.5
+end fun
+say [m / 2 for m in mix(1)]
+fun maybe_not() -> series of int?
+    yield 1
+    yield nothing
+end fun
+say [m ?? 7 for m in maybe_not()]
+fun pairs()
+    yield (1, "one")
+    yield (2, "two")
+end fun
+for (n, name) in pairs()
+    say n, name
+end for
+say [n for (n, name) in pairs() where name > "p" sort by -n]
+for (n, name) in pairs() sort by -n
+    say name
+end for
+let f = pairs
+for (n, name) in f()
+    say name
+end for
+var total = 0
+let add = fn(i: int) do
+    total += i
+end fn
+fun with_closure()
+    var k = 10
+    let more = fn(i: int) -> i + k
+    yield more(1)
+    k = 20
+    yield more(1)
+end fun
+for i in with_closure()
+    add(i)
+end for
+say total
+----
+[1, 3] ["a", "c", "e"]
+[0.5, 1.25]
+[1, 7]
+1 one
+2 two
+[2]
+two
+one
+one
+two
+32
+
+#### the program stops in the loop
+fun up() -> series of int
+    defer say "series over"
+    for i in 1..9
+        yield i
+    end for
+end fun
+fun plain()
+    defer say "plain over"
+    for n in up()
+        say n
+        if n = 2 then stop
+    end for
+end fun
+plain()
+say "never"
+----
+1
+2
+
+#### many of them leave nothing behind
+fun chunk(n: int)
+    let big = [0..500]
+    let more = big + big
+    while yes
+        yield more[n] + more.length
+    end while
+end fun
+var sum = 0
+for i in 1..300
+    for x in chunk(i)
+        sum += x
+        break
+    end for
+end for
+say sum
+----
+345750

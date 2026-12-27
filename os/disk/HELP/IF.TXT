@@ -1,0 +1,21 @@
+IF [NOT] EXIST name command
+IF [NOT] [/I] a==b command
+IF [NOT] ERRORLEVEL number command
+IF condition (command) ELSE (command)
+
+Runs the command only when the condition is true. NOT turns it around.
+/I ignores the difference between capital and small letters. ERRORLEVEL is
+true when the last exit code was this number or a larger one.
+
+  IF EXIST NOTES.TXT TYPE NOTES.TXT
+  IF NOT "%1"=="" COPY %1 C:\OLD
+  FIND "main" HELLO.C > NUL
+  IF ERRORLEVEL 1 ECHO There is no main in it
+
+In a batch file the parentheses may hold several lines:
+
+  IF EXIST %1 (
+    COPY %1 C:\OLD
+  ) ELSE (
+    ECHO There is no %1
+  )

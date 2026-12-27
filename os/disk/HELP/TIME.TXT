@@ -1,0 +1,10 @@
+TIME [hour:minute[:second]]
+
+Shows the time of day, or sets it: TIME 13:45. It holds for all programs and
+for the times of files. The clock has a battery: it goes on from there, also
+when the computer is off and on again.
+
+TIME /HOST takes date and time from the computer that runs this simulation
+again.
+
+AT 13:45 command waits for a time and then runs the command.

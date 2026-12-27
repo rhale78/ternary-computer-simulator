@@ -1,0 +1,13 @@
+NETSTAT
+
+Shows which program uses which port of TCP/IP, and what has come and gone.
+
+  Kind        TCP: a connection. UDP: single datagrams. ICMP: PING and TRACERT
+  Other side  the address and the port there; "anybody" for a server
+  State       LISTEN: waits for callers. ESTABLISHED: connected. TIME_WAIT: is
+              over, and kept for half a minute so that nothing late gets lost
+  Waiting     messages that the program has not fetched yet
+  Program     its number and name, as in PS
+
+Damaged datagrams had a wrong length or check sum. Fragments are pieces of
+datagrams that were too long; this computer does not put them together.

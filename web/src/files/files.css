@@ -1,0 +1,195 @@
+.files-view {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+  container-type: size;
+}
+.files-view:has(.editor) {
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+}
+.drives {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 0;
+}
+.drive {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.drive + .drive {
+  border-left: 1px solid var(--film-line);
+}
+.drive-head {
+  padding: 10px 14px 6px;
+}
+.drive-head h2 {
+  margin: 0;
+  font-size: var(--text-m);
+}
+.drive-head p {
+  max-width: 70ch;
+  margin: 1px 0 0;
+  color: var(--text-dim);
+  font-size: var(--text-s);
+}
+.drive-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  min-height: 34px;
+  padding: 3px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.drive-bar nav {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-s);
+}
+.drive-bar nav button {
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.drive-bar nav [aria-current] {
+  font-weight: 650;
+  text-decoration: none;
+}
+.file-list {
+  flex: 1;
+  min-height: 40px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  background: var(--film-raised);
+  font-size: var(--text-s);
+  list-style: none;
+}
+.file-list:focus-visible {
+  outline-offset: -2px;
+}
+.file-list li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto 130px;
+  gap: 8px;
+  align-items: center;
+  height: 24px;
+  padding: 0 14px;
+  cursor: default;
+}
+.file-list li:hover {
+  background: var(--bar);
+}
+.file-list [aria-selected='true'],
+.file-list [aria-selected='true']:hover {
+  background: var(--gold-wash);
+  box-shadow: inset 3px 0 var(--gold);
+}
+.file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.file-size,
+.file-date {
+  color: var(--text-dim);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.drive-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-height: 40px;
+  padding: 5px 12px;
+  border-top: 1px solid var(--film-line);
+  color: var(--text-dim);
+  font-size: var(--text-s);
+}
+.drive-bar a,
+.drive-actions a,
+.editor a {
+  text-decoration: none;
+}
+.drop-note {
+  position: absolute;
+  inset: 6px;
+  display: grid;
+  place-items: center;
+  border: 3px dashed var(--gold);
+  background: #f3f6f2e6;
+  font-size: var(--text-l);
+  font-weight: 650;
+  pointer-events: none;
+}
+.name-field {
+  display: grid;
+  gap: 4px;
+}
+.files-wrong {
+  min-height: 20px;
+  margin: 4px 0 0;
+  color: var(--error-text);
+  font-size: var(--text-s);
+}
+.editor {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 2px solid var(--ink);
+}
+.editor header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 5px 12px;
+}
+.editor h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-s);
+  text-overflow: ellipsis;
+}
+.editor header span {
+  color: var(--text-dim);
+  font-size: var(--text-s);
+}
+.editor textarea {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: var(--well);
+  font-size: var(--text-s);
+  line-height: 20px;
+  resize: none;
+  tab-size: 8;
+}
+.editor textarea:focus-visible {
+  outline-offset: -2px;
+}
+@container (max-width: 700px) {
+  .drives {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .drive + .drive {
+    border-top: 1px solid var(--film-line);
+    border-left: 0;
+  }
+  .file-list li {
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+  }
+  .file-date {
+    display: none;
+  }
+}

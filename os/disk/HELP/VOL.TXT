@@ -1,0 +1,4 @@
+VOL [drive:]
+
+Shows the name of a disk. C: is the disk of this machine, H: is a folder shared
+with the computer that runs the simulation.

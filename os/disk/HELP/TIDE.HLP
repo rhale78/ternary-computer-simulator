@@ -1,0 +1,1995 @@
+= index All words of Tercet
+F1 on a word in your program opens its page at once. Tab goes to the next
+word, Enter opens it, Esc returns.
+
+{tide|Using TIDE}   {keys|All keys}
+
+# Values and names
+{let|let}  {let|var}  {live|live}  {int|int}  {int|tryte}  {int|trit}  {big|big}  {real|real}  {decimal|decimal}  {truth|truth}  {truth|yes}  {truth|no}  {truth|maybe}  {text|text}  {list|list}  {map|map}
+{set|set}  {nothing|nothing}  {nothing|set}  {bits|trits}  {packed|packed}  {table|table}
+
+# Decisions and loops
+{if|if}  {if|then}  {if|elif}  {if|else}  {if|end}  {truth|and}  {truth|or}  {truth|not}  {match|match}  {match|is}  {match|where}  {for|for}  {for|in}  {for|break}  {for|continue}  {while|while}
+{pass|pass}  {do|do}  {stop|stop}
+
+# Parts of a program
+{fun|fun}  {fun|return}  {yield|yield}  {yield|series}  {fn|fn}  {class|class}  {generic|of}  {class|new}  {class|self}  {class|prop}  {class|hidden}  {role|role}  {role|with}  {role|super}  {choice|choice}  {use|use}  {test|test}
+{test|assert}  {trusted|trusted}
+
+# Errors
+{try|try}  {try|catch}  {try|always}  {try|fail}  {defer|defer}  {error|error}  {error|retry}
+
+# Say and ask
+{say|say}  {say|write}  {ask|ask}  {screen|clear_screen}  {screen|move_to}  {screen|colour}  {screen|screen}  {graphics|graphics}  {beep|beep}
+
+# Watch
+{on|on}  {when|when}  {when|once}  {on|from}  {kinds|read}  {kinds|access}  {kinds|created}  {kinds|erased}  {kinds|ref}  {kinds|added}  {kinds|removed}  {kinds|event}  {data|data}
+{data|named}  {erase|erase}  {erase|pause}  {erase|resume}  {together|together}  {interrupt|interruptible}
+
+# Time
+{every|every}  {every|after}  {every|at}  {graphics|frame}  {wait|wait}  {wait|until}  {wait|sleep}  {clock|clock}  {clock|time}  {clock|cycles}  {dates|dates}
+
+# Keys, messages and the end
+{key|key}  {input|input}  {input|output}  {input|send}  {serial|serial}  {serial|send_serial}  {interrupt|interrupt}  {interrupt|times}  {idle|idle}  {idle|exit}
+
+# The machine
+{pin|pin}  {counter|counter}  {counter|start_counter}  {counter|count_pulses}  {counter|stop_counter}  {trusted|port}  {machine|mouse}  {machine|memory}  {machine|collect}  {machine|network}
+{machine|disk}  {machine|program}  {machine|programs}  {machine|args}  {run|run}
+
+# Files
+{file|file}  {file|folder}  {file|save}  {file|append}  {file|delete}  {bytes|bytes}  {bytes|int_at}  {bytes|real_at}  {bytes|big_at}  {bytes|check}  {csv|from_csv}  {csv|to_csv}
+
+# Windows
+{window|window}  {window|size}  {window|show}  {window|menu}
+
+# Numbers
+{abs|abs}  {abs|sign}  {abs|min}  {abs|max}  {abs|random}  {round|round}  {round|floor}  {round|ceil}  {sqrt|sqrt}  {sqrt|exp}  {sqrt|log}  {sin|sin}  {sin|cos}  {sin|tan}  {sin|atan}  {sin|atan2}  {sin|pi}  {bits|agree}
+
+# Texts
+{upper|upper}  {upper|lower}  {upper|trim}  {split|split}  {split|join}  {split|replace}  {find|find}  {find|starts}  {find|ends}  {find|index}  {code|code}  {code|char}  {code|repeat}  {pad|pad}  {pad|pad_left}  {toint|to_int}
+{toint|to_real}  {length|length}
+
+# Lists and maps
+{add|add}  {add|insert}  {add|remove}  {add|pop}  {add|clear}  {sort|sort}  {sort|reverse}  {sort|by}  {sort|copy}  {sort|fill}  {sort|sort_by}  {sort|shuffle}  {first|first}  {first|last}  {map|get}  {map|keys}  {map|values}  {map|items}  {numbered|numbered}  {set|to_set}  {set|to_list}
+{sum|sum}  {sum|count}  {sum|least}  {sum|most}  {sum|any}  {sum|all}
+
+= tide Using TIDE
+{lesson|Your first program} is a lesson of ten small steps: Help, Your first program.
+
+# Write
+F1 explains the word at the cursor. Behind a point a list shows what the
+thing has; Ctrl+Space or Ctrl+Enter lists what may stand anywhere else.
+Arrows and Enter take from it, Tab takes the first one, Esc closes it.
+Inside of the brackets of a call the last row shows the arguments.
+The menu Insert writes whole blocks with their end.
+
+# Mistakes
+After a pause, unknown names and missing ends are marked. The last row says
+what is wrong in the line of the cursor; F1 explains it. See {errors|Usual mistakes}.
+
+# Run
+F5 saves, translates and starts the program. Messages are listed below the
+text: Enter or F4 goes to the line, F1 explains. Shift+F7 runs its tests.
+F2 lists the parts of a long program.
+
+{debug|Looking into a running program}   {index|All words}   {keys|All keys}
+
+= debug Looking into a running program
+# Stop it
+F9 sets a breakpoint: the program stops when it comes to this line. In the
+first line of a function or watch it means: when that runs. Then F5 starts.
+F8 starts, too, and stops at the first line.
+
+# Go on
+F8  one line, into functions    F10  one line, functions run through
+F5  up to the next breakpoint   Ctrl+F10  up to the line of the cursor
+Shift+F5  ends the program      F4  its screen, and back
+
+# Look
+The lower window shows where the program is, who called this function, and
+what the variables hold. F6 goes there and back.
+Shift+F9 lists the watches: awake or not, and how often each has run.
+
+A changed program has to start again. Files that it uses are not stopped in.
+
+{tide|Using TIDE}   {keys|All keys}
+
+= keys All keys
+# Program
+F1  the word or mistake at the cursor   Shift+F1  all words
+F5  translate and run                   Ctrl+F5  run without translating
+F7  only translate                      Shift+F7  run the tests
+F4  next message or mark, or the output
+F9  breakpoint    F8  F10  steps    Shift+F9  watches    {debug|More}
+
+# Writing
+Ctrl+Space, Ctrl+Enter  what may stand here         Alt+I  whole blocks
+Shift and arrows  select                Ctrl+A  select all
+Ctrl+X  Ctrl+C  Ctrl+V  cut, copy, paste
+Ctrl+Z  undo                            Ctrl+Shift+Z  redo
+
+# Moving
+F2  parts of the program                F6  other window, or the messages
+Ctrl+Left, Ctrl+Right  by words         Ctrl+Home, Ctrl+End  start, end
+Ctrl+G  to a line                       Ctrl+]  to the other bracket
+Ctrl+F  find                            F3  again, Shift+F3 backwards
+
+# Files
+Ctrl+O  open      Ctrl+S  save      Alt+X  leave TIDE
+
+{index|All words}   {tide|Using TIDE}
+
+= let let and var
+let name = value                  a value that never changes
+var name = value                  a value that may change
+var name: type = value            the same with its type written down
+
+The compiler finds the type. (a, b) = (b, a) changes both at once.
+
+# Example
+let name = "Ada"
+var count: tryte = 5
+count += 1
+say name, count
+
+{index|All words}   {live|live}
+
+= live live
+live name = value                 a value that follows others
+
+It is worked out when it is read, so it is never old. In a class it is a
+property.
+
+# Example
+var price = 10
+var count = 2
+live total = price * count
+count = 3
+say total                # 30
+
+{index|All words}   {on|on change}
+
+= int int, tryte and trit
+int(x)                            a whole number, up to 193,710,244
+tryte(x)                          a whole number from -9,841 to 9,841
+trit(x)                           -1, 0 or 1
+
+Written 42, 1_000, 0t+0- (trits) or 0x2A. A number that does not fit into a
+tryte or trit is an error. // divides without a rest, % gives the rest, and
+/ gives a real.
+
+# Example
+let a = 17
+let small: tryte = tryte(a)
+say a // 5, a % 5, a / 5, int(2.7), trit(-1), small
+
+{index|All words}   {round|round}
+
+= big big
+big(x)                            a whole number without an end
+big("123456789012")               one that is too large for an int
+
++ - * // % ** and all comparisons work as with ints; an int beside a big
+becomes one. int(b) is an error when it does not fit.
+
+# Example
+let b = big(2) ** 100
+say b, b % 1000, b > 5
+say big("123456789012") + 1, int(b // big(2) ** 90)
+
+{index|All words}   {int|int}
+
+= real real
+real(x)                           a number with a point: 2.5, 1e6
+
+It has about six digits and only comes near. For money take decimal.
+
+# Example
+let width = 2.5
+say width * real(3), "{width:8.2}"
+
+{index|All words}   {decimal|decimal}
+
+= decimal decimal
+decimal(x)                        an exact number, four places: 19.99d
+
+# Example
+var account = 100.00d
+account -= 0.10d
+say account, 0.10d + 0.20d = 0.30d
+
+{index|All words}
+
+= truth truth: yes, no and maybe
+yes                               the truth of what holds
+no                                the truth of what does not hold
+maybe                             between no and yes: nobody knows
+a and b                           yes when both are yes; the smaller one
+a or b                            yes when one is yes; the larger one
+not a                             turns yes and no round
+truth(x)                          yes, maybe or no, by the sign of x
+
+A comparison with nothing is maybe.
+
+# Example
+let door: truth = maybe
+say yes and maybe, no and maybe, yes or maybe, not door
+if door then say "open"
+
+{index|All words}   {if|if}
+
+= text text
+text(x)                           any value as a text
+"Hello, {name}!"                  a text with a value in it
+"{x:8.2}"                         eight wide, two places; {x:02} zeros
+t[0]                              a letter; t[-1] is the last one
+t[1..3]                           a part, both ends included
+
+{{ is a brace, \n a new line. + joins two texts.
+
+# Example
+let price = 7.5
+let word = "banana"
+say "It costs {price:8.2}", word[0], word[1..3], word + "s", text(5)
+
+{index|All words}   {upper|upper}   {split|split}   {find|find}
+
+= list list
+list(count, x)                    a list with the same value everywhere
+[1, 2, 3]                         a list; its type is list of int
+[1..9 by 2]                       1 3 5 7 9
+[x * x for x in l]                made of another list
+l[0]                              an item; l[-1] is the last one
+
+# Example
+var names: list of text = []
+names.add("Ada")
+let squares = [x * x for x in 1..5]
+say names, squares, squares[-1], 9 in squares, list(3, 0)
+
+{index|All words}   {add|add}   {sort|sort}   {sum|sum}
+
+= map map
+map of text to int                the type of {"Ada": 36}
+m[key] = value                    adds or changes an entry
+m.get(key)                        the value, or nothing
+m.keys()                          all keys, as a list
+m.values()                        all values, as a list
+m.items()                         a list of pairs (key, value)
+
+Keys are ints or texts. m[key] fails when the key is not there.
+
+# Example
+let ages = {"Ada": 36, "Bert": 41}
+ages["Cleo"] = 7
+for (name, age) in ages
+    say name, age
+end for
+say ages.get("Dora") ?? 0, ages.keys(), ages.values()
+
+{index|All words}   {nothing|nothing}
+
+= set set, to_set and to_list
+set of int                        the type of {1, 2, 3}: each only once
+x in s                            is it there?
+s.add(x)                          puts x in, if it is not there
+s.remove(x)                       takes x out, if it is there
+s.copy()                          a new set
+s.clear()                         empties it
+s.to_list()                       its items as a list
+l.to_set()                        a set of the items of a list
+
+a & b is what both have, a | b what one of them has, a - b what only a has.
+Items are ints or texts. {} is empty where a set is wanted.
+
+# Example
+let a = {1, 2, 3}
+let b = [3, 4, 4].to_set()
+a.add(5)
+say a & b, a | b, a - b, 5 in a, b.length, b.to_list()
+var seen: set of text = {}
+say seen.length
+
+{index|All words}   {map|map}   {list|list}
+
+= nothing nothing and set
+nothing                           no value; for a type with ?, as int?
+once set(x)                       runs as soon as x has a value
+x ?? 0                            x, or 0 when it is nothing
+x?.name                           nothing when x is
+
+Check a value of such a type before you use it.
+
+# Example
+fun age_of(name: text) -> int?
+    if name = "Ada" then return 36
+    return nothing
+end fun
+var age: int? = nothing
+once set(age) do say "now it is known"
+age = age_of("Ada")
+let other = age_of("Bert")
+if other is nothing
+    say "nobody knows"
+end if
+say other ?? 0
+
+{index|All words}   {truth|maybe}
+
+= bits trits and signs for them
+trits(n)                          all trits of a number, for a loop
+agree(a, b)                       the trits in which both agree, else 0
+a & b                             smaller of each two trits; | larger
+a ^ b                             sum without carry; @ is the product
+~a                                turns all signs
+a << 1                            moves by trits; >> back, <<< turns
+
+# Example
+let n = 0t+0-
+say n[0], ~n, n << 1, 5 & -2, agree(0t+-, 0t++)
+for t in trits(n)
+    write t, ""
+end for
+
+{index|All words}   {match|match}
+
+= packed packed
+packed Name                       a number with fields of some trits
+
+Behind each field stands its size, 18 trits together at most.
+
+# Example
+packed Colour
+    red: 3
+    green: 3
+    blue: 3
+end packed
+var c = Colour(13, 0, -13)
+c.green = c.red
+say c, int(c)
+
+{index|All words}   {table|table}
+
+= table table
+table name                        a list of records, written as lines
+
+# Example
+table planets
+    name       moons
+    "Earth"    1
+    "Mars"     2
+end table
+for p in planets where p.moons > 0 sort by p.name
+    say p.name, p.moons
+end for
+
+{index|All words}   {sort|sort}
+
+= if if, then, elif, else and end
+if condition                      a block for yes; ends with end if
+if condition then statement       the same on one line, without end
+elif condition                    asked when the one before was not yes
+else                              runs when nothing before it did
+end if                            closes a block; the kind may follow
+
+A part maybe runs when the condition is maybe.
+
+# Example
+let n = 5
+if n > 10
+    say "large"
+elif n > 3
+    say "some"
+else
+    say "few"
+end if
+if n = 5 then say "five"
+
+{index|All words}   {match|match}
+
+= match match, is and where
+match value                       chooses one of several arms
+is Circle(r)                      an arm for a case or type
+x is nothing                      a question of the same kind
+where n < 0                       an arm, or a choice, with a condition
+
+Arms begin with a value, 4..9, is, where or else. match a <=> b has the arms
+- 0 + for less, equal and more. As a value it has to cover every case. An
+arm 0t{high:1}?? takes trits apart.
+
+# Example
+fun word(n: int) -> text = match n
+    0 "nothing"
+    1, 2, 3 "a few"
+    4..9 "some"
+    where n < 0 "less than nothing"
+    else "many"
+end match
+say word(2), word(50)
+match 3 <=> 5
+    - say "less"
+    0 say "equal"
+    + say "more"
+end match
+
+{index|All words}   {choice|choice}
+
+= for for, in, break and continue
+for x in list                     goes round once for each item
+for i in 1..10                    and for numbers; also by -2 behind it
+break                             leaves the loop
+continue                          goes to the next round of the loop
+
+for (key, value) in map gives both. Behind the list may stand
+where x > 0 sort by x.
+
+# Example
+for i in 1..10 by 3
+    if i = 4 then continue
+    write i, ""
+    if i > 6 then break
+end for
+say
+
+{index|All words}   {while|while}
+
+= while while
+while condition                   goes round as long as it is yes
+
+# Example
+var n = 10
+while n > 0
+    n -= 3
+end while
+say n
+
+{index|All words}   {for|for}
+
+= pass pass
+pass                              does nothing, where a line is needed
+
+# Example
+for i in 1..3
+    pass
+end for
+say "done"
+
+{index|All words}
+
+= do do
+do statement                      one statement on the same line, no end
+
+It stands behind on, when, once, every, after, at and fn(...). fn(...) do
+begins a block.
+
+# Example
+var n = 1
+on change(n) do say n
+n = 2
+
+{index|All words}   {on|on}
+
+= stop stop
+stop                              ends the program at once
+
+Its exit code is 0. What on exit says runs before.
+
+# Example
+on exit do say "goodbye"
+say "hello"
+stop
+
+{index|All words}   {idle|exit}
+
+= fun fun and return
+fun name(a: int) -> int           a function; ends with end fun
+fun name(x) = x * x               on one line, for each type used
+return value                      gives the value back
+
+f(b: 2, a: 1) names the arguments. x |> f is another way to write f(x).
+
+# Example
+fun area(width: real, height: real = 1.0) -> real
+    return width * height
+end fun
+fun square(x) = x * x
+say area(3.0), area(height: 2.0, width: 3.0), square(5), square(1.5)
+
+{index|All words}   {fn|fn}   {yield|yield}
+
+= yield yield, and functions that give a series
+yield value                       gives one value to the loop and rests here
+fun name(a: int) -> series of int   what such a function gives
+
+for x in name(1) calls it. It works only until it has the next value, and
+goes on behind yield when the loop wants another. So it may have no end:
+when the loop is left, the function is, too. return ends the series.
+
+# Example
+fun halves(of: int) -> series of int
+    var n = of
+    while n > 0
+        yield n
+        n //= 2
+    end while
+end fun
+for h in halves(100)
+    say h
+    if h < 20 then break
+end for
+
+{index|All words}   {for|for}   {fun|fun}
+
+= fn fn
+fn(x: int) -> x * 2               a function without a name, as a value
+
+It keeps the variables around it.
+
+# Example
+let twice = fn(x: int) -> x * 2
+fun counter() -> fn() -> int
+    var n = 0
+    return fn() do
+        n += 1
+        return n
+    end fn
+end fun
+let next = counter()
+next()
+say twice(21), next()
+
+{index|All words}   {fun|fun}
+
+= class class, new, self, prop and hidden
+class Name                        objects with fields and functions
+new(name)                         how one is made; sets that field
+self                              the object itself
+prop name = value                 a field that is worked out when read
+hidden var n = 0                  only the class itself can see it
+
+new(name) do ... end new does more than setting fields.
+
+# Example
+class Animal
+    let name: text
+    var legs = 4
+    hidden var fed = 0
+    new(name)
+    prop loud = name.upper()
+    fun feed()
+        fed += 1
+        say self.name, "was fed", fed
+    end fun
+end class
+let a = Animal("Rex")
+a.feed()
+say a.loud, a.legs
+
+{index|All words}   {role|role}
+
+= generic class ... of: a class for any type
+class Stack of T                  T stands for a type in the class
+class Pair of (A, B)              for two types
+Stack of int()                    makes one; Stack of int is the type
+
+The type may be left out where new() gets a value of it, or where the type
+is written down. A function without types needs no sign for this at all.
+
+# Example
+class Stack of T
+    let items: list of T = []
+    fun push(x: T)
+        items.add(x)
+    end fun
+    fun pop() -> T = items.pop()
+end class
+let s = Stack of int()
+s.push(3)
+s.push(4)
+say s.pop()
+var names: Stack of text = Stack()
+names.push("Ada")
+say names.pop()
+
+{index|All words}   {class|class}
+
+= role role, with and super
+role Name                         what several classes promise
+class A is B with C               B is the parent, C a role
+super.new(name)                   calls what the parent has
+b with (legs: 1)                  a copy with another value
+
+# Example
+role Sounds
+    fun sound() -> text
+end role
+class Animal
+    let name: text
+    var legs = 4
+    new(name)
+end class
+class Bird is Animal with Sounds
+    new(name) do
+        super.new(name)
+        legs = 2
+    end new
+    fun sound() -> text = "tweet"
+end class
+let b = Bird("Robin")
+let c = b with (legs: 1)
+say b.sound(), b.legs, c.legs, b is Sounds
+
+{index|All words}   {class|class}
+
+= choice choice
+choice Name                       a value that is one of several cases
+
+Each case can have fields. The compiler says which ones a match forgets.
+
+# Example
+choice Shape
+    Circle(radius: real)
+    Box(width: real, height: real)
+    Dot
+end choice
+fun area(s: Shape) -> real = match s
+    is Circle(r) 3.14159 * r * r
+    is Box b b.width * b.height
+    is Dot 0.0
+end match
+say area(Box(2.0, 3.0)), area(Dot)
+
+{index|All words}   {match|match}
+
+= use use
+use name                          takes NAME.TCT, from here or C:\LIB
+
+Its functions and classes are known then; its other lines run where the use
+stands.
+
+# Example
+use windows
+say "the windows are there"
+
+{index|All words}
+
+= test test and assert
+test "name"                       a block that TCT /T runs
+assert condition                  an error when it is not yes
+
+Without /T nothing of the tests is in the program.
+
+# Example
+fun half(n: int) = n // 2
+test "half of an odd number"
+    assert half(9) = 4
+end test
+assert half(4) = 2
+
+{index|All words}   {tide|Using TIDE}
+
+= trusted trusted and port
+trusted                           the first line of a program for ports
+port[n]                           reads and sets a port of the machine
+
+# Example
+trusted
+say port[101] >= 0
+
+{index|All words}   {pin|pin}
+
+= try try, catch, always and fail
+try                               a block whose errors are caught
+catch e                           runs after an error; e is its text
+always                            runs at the end in every case
+fail "text"                       makes an error
+
+Without a catch the program ends with the line of the error. The kinds are
+in {error|on error}.
+
+# Example
+fun pay(amount: decimal)
+    if amount > 50.00d then fail "too much"
+    say "paid", amount
+end fun
+try
+    pay(70.00d)
+catch e
+    say "No:", e
+always
+    say "done"
+end try
+
+{index|All words}   {error|on error}   {defer|defer}
+
+= defer defer
+defer statement                   runs when its block is left
+
+Whatever ends the block; the last one comes first. defer ... end defer has
+several lines.
+
+# Example
+fun visit()
+    defer say "closed"
+    say "open"
+end fun
+visit()
+
+{index|All words}   {try|try}
+
+= error on error and retry
+on error(e)                       takes the errors behind it in the block
+error.text                        e.text: what is wrong
+error.line                        e.line: where it happened
+error.kind                        e.kind: which kind of error
+retry                             in on error: runs the block again
+
+The block is over then. e has text, line and kind: own, number, place,
+nothing, memory, file, network, serial, unfit or damaged.
+
+# Example
+fun careful()
+    var tries = 0
+    on error(e)
+        tries += 1
+        if tries < 3 then retry
+        say "line", e.line, e.text
+    end on
+    let list = [1, 2]
+    say list[5]
+end fun
+careful()
+
+{index|All words}   {try|try}
+
+= say say and write
+say a, b                          writes the values and a new line
+write a, b                        the same without the new line
+
+# Example
+write "one", ""
+say "two", 3, [4, 5]
+
+{index|All words}   {ask|ask}   {text|text}
+
+= ask ask
+ask "Name? "                      waits for a line and gives it as a text
+
+Watches go on meanwhile.
+
+# Example
+let name = ask "Your name? "
+say "Hello, {name}!"
+
+{index|All words}   {toint|to_int}
+
+= screen screen, clear_screen, move_to and colour
+clear_screen()                    empties the screen
+move_to(column, line)             where the next text goes, from 0
+colour(letters, ground)           the colours of what is written next
+screen.cols                       how many columns there are
+screen.rows                       how many lines there are
+
+A colour is 9 * red + 3 * green + blue, each from -1 to 1.
+
+# Example
+clear_screen()
+colour(0t++-, 0t--+)
+move_to(screen.cols // 2 - 3, 5)
+say "middle"
+
+{index|All words}   {say|say}   {graphics|graphics}
+
+= graphics graphics: drawing on the whole screen
+graphics                          a picture of 243 by 162 points
+graphics double                   the same, drawn hidden until show()
+graphics fine                     648 by 486 points in 27 colours
+screen.clear(colour)              fills all of it; without a colour black
+screen.pixel(x, y, colour)        one point; screen.at(x, y) reads it
+screen.at(x, y)                   the colour of a point
+screen.line(x, y, x2, y2, colour)   a line
+screen.box(x, y, w, h, colour)    a frame
+screen.fill(x, y, w, h, colour)   a full box
+screen.circle(x, y, r, colour)    a ring; disc is a full one
+screen.disc(x, y, r, colour)      a full circle
+screen.draw(x, y, text, colour)   letters, 8 points high
+screen.rgb(red, green, blue)      a colour; each part from -13 to 13
+screen.palette(colour, r, g, b)   changes a colour, only when fine
+screen.show()                     shows the hidden picture, waits for a frame
+screen.width                      points in a line; 0 without a picture
+screen.height                     lines of points
+every frame do ...                60 times in a second
+
+The text screen comes back at end graphics, and after a mistake. mouse.x
+and mouse.y count points while a picture is there.
+
+# Example
+graphics
+    screen.disc(121, 80, 30, screen.rgb(13, 9, -13))
+    sleep(300)
+end graphics
+
+{index|All words}   {screen|screen}   {key|key}   {every|every}
+
+= beep beep
+beep(hertz, milliseconds)         a tone
+
+# Example
+beep(440, 100)
+beep(660, 200)
+
+{index|All words}
+
+= on on change
+on change(x)                      runs each time x gets another value
+on change(x) from old             and knows the value before
+on change(x) where x > 20         only when the condition holds, too
+on change(x) as w                 gives the watch a name
+
+It runs directly behind the statement that did it. x is a variable, a field,
+a place in a list, or worked out from them. It lives as long as its block.
+Others: {kinds|read, write, created}  {data|data}  {key|key}  {input|input}  {error|error}  {idle|idle}
+
+# Example
+var price = 10
+on change(price) from old do say "{old} -> {price}"
+on change(price) where price > 20 as large
+    say "a high price"
+end on
+price = 30
+erase large
+price = 40
+
+{index|All words}   {when|when}   {together|together}
+
+= when when and once
+when condition                    runs each time it becomes yes
+once condition                    runs the first time it is yes
+
+when can have parts maybe and else. The value at the beginning runs nothing;
+once also runs when it is yes already.
+
+# Example
+var total = 0
+when total > 50
+    say "a large order"
+else
+    say "a small one again"
+end when
+once total > 90 do say "very large"
+total = 60
+total = 100
+total = 5
+
+{index|All words}   {on|on}
+
+= kinds read, write, access, created, erased, ref, added, removed
+on read(x)                        somebody has read x
+on write(x)                       x was assigned to, also an equal value
+on access(x)                      x was read or assigned to
+on created(x)                     x has a value and had none
+on erased(x)                      x has no value any more
+on ref change(x)                  x holds another object, list or map
+on added(x)                       an item came into a list or map
+on removed(x)                     an item went
+event.how                         what happened, as a text
+event.line                        the line of the program that did it
+event.value                       the value now
+event.old                         the value before
+event.place                       added and removed: where
+
+# Example
+var jar = 20
+var guests = ["Ann"]
+on write(jar) do say "line {event.line}: {event.old} -> {event.value}"
+once read(jar) do say "somebody looks"
+on access(jar) do say event.how
+on created, erased(guests[1]) do say event.how
+on ref change(guests) do say "another list"
+on added, removed(guests) do say event.how, event.value
+jar = 17
+guests.add("Bert")
+guests.remove(0)
+
+{index|All words}   {on|on}
+
+= data on data and named
+on data(o) as Order               an object is made, or a field changes
+on data(n) as int named a         for numbers and texts: these variables
+
+on created(o) as Order is only that kind; also read, write and erased.
+o.value is the object, o.how what happened, o.member the field, o.old and
+o.new its values, o.line the line that did it.
+
+# Example
+class Order
+    let id: int
+    var paid = no
+    new(id)
+end class
+on data(o) as Order do say o.value.id, o.how, o.member
+var width = 3
+on data(n) as int named width do say "width", n.value
+let order = Order(1)
+order.paid = yes
+width = 4
+
+{index|All words}   {kinds|kinds of events}
+
+= erase erase, pause and resume
+erase w                           ends the watch; alone: the present one
+w.pause()                         the watch does not look any more
+w.resume()                        it looks again
+w.active                          is it still there?
+
+# Example
+var x = 1
+on change(x) as w
+    say x
+    if x = 5 then erase
+end on
+w.pause()
+x = 2
+w.resume()
+x = 5
+say w.active
+
+{index|All words}   {on|on}
+
+= together together
+together                          several changes become one
+
+The reactions run at its end, each once.
+
+# Example
+var a = 1
+var b = 2
+on change(a + b) do say "sum", a + b
+together
+    a = 5
+    b = 7
+end together
+
+{index|All words}   {on|on}
+
+= every every, after and at
+every 500 ms                      again and again; ms, s, min or h
+after 2 s                         once, later
+at "12:30"                        each day at this time
+
+The program goes on behind its last line while one of them lives.
+
+# Example
+var n = 0
+every 100 ms as beat
+    n += 1
+    write n, ""
+    if n = 3 then erase beat
+end every
+after 400 ms do say "over"
+
+{index|All words}   {wait|wait}   {clock|clock}
+
+= wait wait, until and sleep
+wait 2 s                          waits, and reactions go on
+wait until x > 5                  waits for a condition
+sleep(ms)                         waits so many milliseconds
+
+wait until x > 5 or 2 s gives yes, or no when the time was over.
+
+# Example
+var n = 0
+every 50 ms do n += 1
+wait until n > 3
+say n
+sleep(20)
+stop
+
+{index|All words}   {every|every}
+
+= clock clock, time and cycles
+clock.hour                        0 to 23
+clock.minute                      0 to 59
+clock.second                      0 to 59
+clock.day                         the day of the month, from 1
+clock.month                       1 to 12
+clock.year                        the year with four digits
+clock.weekday                     the day of the week
+time()                            milliseconds since the machine began
+cycles()                          cycles of the processor, for short times
+
+All of clock can be watched.
+
+# Example
+let start = time()
+say clock.hour, clock.minute, time() - start < 1000, cycles() <> 0
+
+{index|All words}   {every|at}
+
+= dates dates: the module for date and time
+use dates                         brings all of this
+now()                             date and time of the clock
+today()                           the date, at 0:00
+Date(2026, 12, 26)                hour, minute, second may follow
+date_of("2026-12-26 13:45")       a date from a text, or nothing
+d.plus(days: 3)                   another one; also hours, minutes, seconds
+d.plus_months(1)                  the same day of another month
+a.days_since(b)                   days between two dates
+a.seconds_since(b)                seconds between them
+d.format("%d.%m.%Y")              a text; also %H %M %S %A %B %j %V
+
+d.year, d.month, d.day, d.hour, d.minute, d.second, d.weekday (0 is Sunday),
+d.day_of_year and d.week are ints. a < b asks what is earlier.
+
+# Example
+use dates
+let d = Date(2026, 1, 31)
+say d, d.weekday, d.plus(days: 1), d.plus_months(1)
+say d.format("%A, %d %B %Y"), Date(2026, 12, 25).days_since(d)
+
+{index|All words}   {clock|clock}   {use|use}
+
+= key on key
+on key(k)                         runs for each key; k is "a", "esc", "up"
+
+Other names: down left right enter tab home end pgup pgdn ins del f1 ctrl+s
+alt+x.
+
+# Example
+on key(k)
+    if k = "esc" then stop
+    say "you pressed", k
+end on
+
+{index|All words}   {input|input}
+
+= input on input, on output and send
+on input(x) from keyboard         a line came; x.text has it
+input.text                        x.text: what came
+input.device                      x.device: from where
+input.station                     x.station: from which computer
+on output(t) to screen            this program has written something
+send(text, station, port)         a message; station 0 is everybody
+
+Other devices: input, mouse, network(5), serial, file("LOG.TXT"), pin[3]
+and any.
+
+# Example
+on input(x) from network(5) do say x.station, x.text
+on output(t) to screen do append("SCREEN.LOG", t)
+send("hello", 0, 5)
+stop
+
+{index|All words}   {key|key}   {serial|serial}
+
+= serial serial and send_serial
+on input(x) from serial           a line came over the cable: x.text
+send_serial(text)                 sends it; a line ends with \n
+serial.plugged                    is there a cable?
+serial.errors                     how many characters were damaged or lost
+
+A cable joins two computers. Without one, sending is an error of the kind
+serial.
+
+# Example
+on input(x) from serial do say "the other one says", x.text
+on error(e) where e.kind = "serial" do say e.text
+if serial.plugged then send_serial("hello\n")
+say serial.errors
+stop
+
+{index|All words}   {input|input}
+
+= interrupt on interrupt, times and interruptible
+on interrupt(break)               runs for Ctrl+C
+on interrupt(timer) times 10      every 10 ticks of 10 ms, none missed
+on key(k) interruptible           others may run while this one does
+
+# Example
+var ticks = 0
+on interrupt(break) do stop
+on interrupt(timer) times 10 do ticks += 1
+on change(ticks) interruptible
+    if ticks = 3 then stop
+end on
+
+{index|All words}   {every|every}
+
+= idle on idle and on exit
+on idle                           while the program waits, every 50 ms
+on exit                           once at the end, whatever ends it
+
+# Example
+var n = 0
+on exit do say "goodbye"
+on idle
+    n += 1
+    if n = 3 then stop
+end on
+
+{index|All words}   {stop|stop}
+
+= pin pin
+pin[n]                            -1, 0 or 1; can be watched
+pin[n] = 1                        makes it an output and sets it
+
+# Example
+on change(pin[1]) do pin[4] = pin[1]
+pin[4] = 1
+say pin[4]
+stop
+
+{index|All words}   {counter|counter}
+
+= counter counter, start_counter, count_pulses and stop_counter
+counter[n]                        how often it came to its end; n -1 to 1
+start_counter(n, period, high)    counts cycles
+count_pulses(n, count)            counts pulses at its pin
+stop_counter(n)                   stops it
+
+The pin of a counter with a period is + for `high` cycles of it.
+
+# Example
+on change(counter[1]) do say "another 100 parts"
+count_pulses(1, 100)
+start_counter(0, 50000, 0)
+stop_counter(0)
+stop_counter(1)
+stop
+
+{index|All words}   {pin|pin}
+
+= machine mouse, memory, disk, network, program, programs and args
+mouse.x                           the column of the mouse
+mouse.y                           its line
+mouse.button                      which button is down; 0 is none
+memory.free                       free trytes
+disk("C:").free                   free trytes there, or nothing
+network.plugged                   is there a cable?
+program("EDIT").running           does it run now?
+programs.count                    how many run
+args()                            the words behind the program's name
+collect()                         gives unused memory back now
+
+All but the last two can be watched.
+
+# Example
+when memory.free < 50_000 do say "memory is getting short"
+say mouse.x, disk("C:").free ?? 0, network.plugged
+say program("EDIT").running, programs.count, args(), collect() > 0
+stop
+
+{index|All words}   {file|file}   {clock|clock}
+
+= run run
+run(command)                      (exit code, what it has written)
+run(command, input)               input is what the program reads
+
+The line goes to the shell, as if it was typed. Reactions wait until the
+program is over. A command that does not exist has a code that is not 0.
+
+# Example
+let (code, output) = run("DIR C:\\")
+if code = 0 then say output
+say run("SORT", "pear\napple\n")[1]
+
+{index|All words}   {machine|program}   {file|file}
+
+= file file, folder, save, append and delete
+file(name).text                   what is in it, or nothing
+file(name).size                   its characters, or nothing
+file(name).exists                 is it there?
+file(name).time                   when it was written, as a text
+file(name).bytes                  what is in it, as a list of int
+folder(name).files                the names of the files there
+save(name, text)                  writes a file anew
+append(name, text)                adds to its end
+delete(name)                      deletes it
+
+on change(file(name)) runs when somebody has written it.
+
+# Example
+save("A.TXT", "one\n")
+append("A.TXT", "two\n")
+say file("A.TXT").text ?? "nothing", file("A.TXT").size
+say "A.TXT" in folder(".").files
+delete("A.TXT")
+
+{index|All words}   {bytes|bytes}
+
+= csv from_csv and to_csv
+t.from_csv()                      rows of a table, each a list of texts
+l.to_csv()                        the text of such a table
+
+Columns are separated by commas; (";") takes another character. A column
+with a comma or a quote in it stands in quotes.
+
+# Example
+let rows = "name,size\n\"Ada, the first\",3\n".from_csv()
+for row in rows
+    say row[0], row[1]
+end for
+write rows.to_csv(";")
+
+{index|All words}   {file|file}   {split|split}
+
+= bytes bytes, int_at, real_at, big_at and check
+bytes(number, form)               the bytes of a number, as a list
+l.int_at(place, form)             reads a whole number there
+l.real_at(place, form)            reads a real
+l.big_at(place, form)             reads a whole number of any size
+l.check("crc32")                  a check sum; also "sum16", "sha256"
+
+Forms: u1 to u8, s1 to s8 with a sign, r2 r4 r8 reals; "u4 big" begins
+with the highest byte.
+
+# Example
+let data = bytes(4660, "u2") + bytes(2.0, "r4 big")
+say data, data.int_at(0, "u2"), data.real_at(2, "r4 big")
+say data.check("crc32"), data.big_at(0, "u5")
+
+{index|All words}   {file|file}
+
+= window window, size, show and menu
+window Name "Title"               a window; size 30 by 8 may follow
+size 30 by 8                      columns and lines of a window or control
+show Name()                       opens it
+menu "&File\n &Quit\n"            its menu; on menu(m) tells the entry
+
+{controls|Controls}: label button check choice field list bar canvas, each with
+name at x, y. Their events: clicked, changed, entered, taken.
+
+# Example
+window Counter "Counter" size 30 by 8
+    var n = 0
+    menu "&File\n &Quit\n"
+    label shown at 2, 1 "Count: {n}"
+    button more at 2, 3 "&More"
+    on more.clicked do n += 1
+    on menu(m) do close()
+end window
+show Counter()
+
+{index|All words}   {class|class}
+
+= controls Controls of a window
+control.text                      what stands on it
+control.enabled                   no: it is grey and does nothing
+control.x                         its column in the window; .y is the line
+control.cols                      its width; .rows is the height
+control.checked                   check and choice: is it marked?
+control.items                     list: the texts in it
+control.row                       list: the chosen line, or -1
+control.chosen                    list: the chosen text, or nothing
+control.value                     bar: 0 to 100
+control.clear()                   canvas: empties it
+control.line(x1, y1, x2, y2)      canvas: draws a line; pixels
+control.fill(x, y, w, h)          canvas: a full rectangle
+control.circle(x, y, radius)      canvas: also disc for a full one
+control.draw(x, y, words)         canvas: writes a text
+
+# Example
+window Ask "Name"
+    field name at 2, 1 size 20 by 1 ""
+    button ok at 2, 3 "OK"
+    on ok.clicked do ok.text = name.text
+end window
+show Ask()
+
+{index|All words}   {window|window}
+
+= abs abs, sign, min, max and random
+abs(x)                            the number without its sign
+sign(x)                           -1, 0 or 1
+min(a, b)                         the smaller one
+max(a, b)                         the larger one
+random(from, to)                  a whole number; both ends can come
+
+# Example
+say abs(-5), sign(-2.5), min(3, 7), max(2.5, 1.0)
+let die = random(1, 6)
+say die >= 1 and die <= 6
+
+{index|All words}   {round|round}
+
+= round round, floor and ceil
+round(x)                          the nearest whole number
+floor(x)                          the whole number below
+ceil(x)                           the whole number above
+
+# Example
+say round(2.7), floor(-2.5), ceil(2.1), int(2.7)
+
+{index|All words}   {int|int}
+
+= sqrt sqrt, exp and log
+sqrt(x)                           the square root
+exp(x)                            e to the power x
+log(x)                            the logarithm to the base e
+
+# Example
+say sqrt(2.0), exp(1.0), log(10.0) / log(3.0)
+
+{index|All words}   {sin|sin}
+
+= sin sin, cos, tan, atan, atan2 and pi
+sin(angle)                        the sine; angles are in radians
+cos(angle)                        the cosine
+tan(angle)                        the tangent
+atan(x)                           the angle with this tangent
+atan2(y, x)                       the angle of a point, from -pi to pi
+pi                                180 degrees
+
+# Example
+let angle = pi / 6.0
+say sin(angle), cos(angle), tan(angle), atan2(1.0, -1.0) / pi
+
+{index|All words}   {sqrt|sqrt}
+
+= upper upper, lower and trim
+t.upper()                         in capitals
+t.lower()                         in small letters
+t.trim()                          without blanks at both ends
+
+# Example
+say "Ada".upper(), "Ada".lower(), "  Ada ".trim()
+
+{index|All words}   {text|text}
+
+= split split, join and replace
+t.split(",")                      a list of the parts
+l.join(", ")                      one text of a list
+t.replace(old, new)               at all places
+
+# Example
+let parts = "a,b,c".split(",")
+say parts, parts.join(" - "), "banana".replace("an", "AN")
+
+{index|All words}   {find|find}
+
+= find find, index, starts and ends
+t.find("nan")                     its place, or nothing
+l.find(x)                         the place of an item, or nothing
+t.index("nan")                    its place; an error when there is none
+l.index(x)                        the place of an item, or an error
+t.starts("ba")                    does it begin like that?
+t.ends("na")                      does it end like that?
+
+# Example
+say "banana".find("nan"), "banana".starts("ba"), "banana".ends("x")
+say [5, 7].find(7), [5, 7].index(7)
+
+{index|All words}   {split|split}
+
+= code code, char and repeat
+t.code()                          the number of the first letter
+char(65)                          the letter with this number
+t.repeat(3)                       the text three times
+
+# Example
+say "A".code(), char(66), "ab".repeat(3)
+
+{index|All words}   {text|text}
+
+= pad pad and pad_left
+t.pad(8)                          blanks behind it, up to 8 characters
+t.pad_left(8)                     blanks in front of it
+
+A second argument is the character to take instead. A longer text stays.
+
+# Example
+say "Ada".pad(6) + "|", "7".pad_left(3, "0")
+
+{index|All words}   {text|text}
+
+= toint to_int and to_real
+t.to_int()                        a whole number, or nothing
+t.to_real()                       a real, or nothing
+
+# Example
+let n = "42".to_int()
+say n ?? 0, "x".to_int() ?? -1, "2.5".to_real() ?? 0.0
+
+{index|All words}   {nothing|nothing}
+
+= length length
+x.length                          of a text, list, map or set
+
+# Example
+say "banana".length, [1, 2].length, {"a": 1}.length
+
+{index|All words}
+
+= add add, insert, remove, pop and clear
+l.add(x)                          puts x at the end
+l.insert(place, x)                puts x at this place
+l.remove(place)                   takes the item there out
+m.remove(key)                     takes an entry out
+l.pop()                           takes the last item and gives it
+l.clear()                         empties it
+m.clear()                         empties it
+
+# Example
+var l = [5, 3]
+l.add(9)
+l.insert(0, 1)
+l.remove(1)
+say l.pop(), l
+l.clear()
+say l.length
+
+{index|All words}   {list|list}
+
+= sort sort, by, sort_by, reverse, shuffle, copy and fill
+l.sort()                          in rising order
+l.sort_by(fn(x) -> x.age)         in the order of a key
+l.reverse()                       turns the list round
+l.shuffle()                       into an order by chance
+l.copy()                          a new one; b = a makes none
+m.copy()                          a new map
+l.fill(x)                         puts x at every place
+sort by x                         behind for x in l: in this order
+
+# Example
+var l = [5, 3, 9]
+let before = l.copy()
+l.sort()
+l.reverse()
+say l, before, [x for x in before sort by -x]
+let names = ["Cleo", "Ada"]
+names.sort_by(fn(x) -> x.length)
+l.shuffle()
+l.fill(0)
+say l, names
+
+{index|All words}   {list|list}
+
+= first first and last
+first(l)                          the first item
+l.last()                          the last item
+
+# Example
+let l = [5, 3, 9]
+say first(l), l.last(), l[0], l[-1]
+
+{index|All words}   {list|list}
+
+= numbered numbered
+l.numbered()                      [(0, a), (1, b)]: with their places
+
+# Example
+for (i, name) in ["Ada", "Bert"].numbered()
+    say i, name
+end for
+
+{index|All words}   {for|for}   {list|list}
+
+= sum sum, count, least, most, any and all
+sum(l)                            all together
+count(l)                          how many
+least(l)                          the smallest item
+most(l)                           the largest item
+any(l)                            yes when one is yes
+all(l)                            yes when all are yes
+
+They work on every list, also on [x for ...].
+
+# Example
+let l = [5, 3, 9]
+say sum(l), count([x for x in l where x > 4]), least(l), most(l)
+say any([x > 8 for x in l]), all([x > 8 for x in l])
+
+{index|All words}   {list|list}
+
+= errors Usual mistakes
+F1 on a message of the compiler or on a marked word opens the page about it.
+
+{e_unknown|A name that is not known}              {e_noend|A block without its end}
+{e_wrongend|The wrong end}                         {e_elseif|else if}
+{e_toomany|An end too many}                       {e_equal|Comparing}
+{e_different|Different}                             {e_let|A value that does not change}
+{e_plus|A text and a number}                   {e_quotes|Single quotes}
+{e_opentext|A text without an end}                 {e_truth|A condition that is none}
+{e_bracket|A blank in front of a bracket}         {e_semicolon|A semicolon}
+{e_arguments|Too many or too few arguments}         {e_then|A block that does not begin}
+{e_nothing|A value that may be nothing}           {e_compare|A text and a number compared}
+{e_numbers|Working with what is no number}        {e_keyword|A word of the language as a name}
+{e_return|A function without an answer}          {e_member|Something that a thing does not have}
+{e_twice|The same name twice}                   {e_value|A variable without a value}
+{e_loop|A loop over a number}                  {e_items|Different things in one list}
+{e_type|The wrong type}                        {e_line|Something behind the end}
+
+{index|All words}   {tide|Using TIDE}
+
+= e_unknown A name that is not known
+Message: ... is not known here
+
+Usually it is spelt differently somewhere. Large and small letters are two
+different things. A name is also unknown above the line that makes it, and
+outside of its block. There is no true or null: write yes and nothing.
+
+# Wrong
+let count = 3
+say cuont
+
+# Right
+let count = 3
+say count
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_noend A block without its end
+Message: this '...' has no 'end'
+
+if, for, while, fun, class and others go on until a line with end. Only
+with a statement behind then or do is there none.
+
+# Wrong
+let rain = yes
+if rain
+    say "wet"
+
+# Right
+let rain = yes
+if rain
+    say "wet"
+end if
+if rain then say "wet"
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_wrongend The wrong end
+Message: 'end ...' does not close the '...' of line
+
+The block that was opened last ends first. Look whether an end is missing
+in between.
+
+# Wrong
+for i in 1..3
+    say i
+end if
+
+# Right
+for i in 1..3
+    say i
+end for
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_elseif else if
+Message: write 'elif' for 'else if'
+
+One word asks the next question in the same block, with one end for all.
+
+# Wrong
+let n = 2
+if n = 1
+    say "one"
+else if n = 2
+    say "two"
+end if
+
+# Right
+let n = 2
+if n = 1
+    say "one"
+elif n = 2
+    say "two"
+end if
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_toomany An end too many
+Message: 'end' without an open block
+
+Nothing is open here. Either an end is too many, or a line above it was
+meant to open a block: with a statement behind then it opens none.
+
+# Wrong
+let rain = yes
+if rain then say "wet"
+end if
+
+# Right
+let rain = yes
+if rain
+    say "wet"
+end if
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_equal Comparing
+Message: to compare, write one =
+
+The sign = compares in a condition and sets a value in a statement.
+
+# Wrong
+let a = 1
+if a == 1 then say "one"
+
+# Right
+let a = 1
+if a = 1 then say "one"
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_different Different
+Message: ! has no meaning here
+
+Different is written <>. The opposite of a truth is not.
+
+# Wrong
+let a = 1
+if a != 2 then say "no"
+
+# Right
+let a = 1
+if a <> 2 then say "no"
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_let A value that does not change
+Message: was made with 'let' ... and does not change
+
+let is for what stays, var for what changes.
+
+# Wrong
+let count = 1
+count = 2
+
+# Right
+var count = 1
+count = 2
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_plus A text and a number
+Message: '+' needs two texts
+
++ puts texts together. A number goes into a text with braces, and say
+writes several values with commas between them.
+
+# Wrong
+let age = 12
+say "I am " + age
+
+# Right
+let age = 12
+say "I am {age}"
+say "I am", age
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_quotes Single quotes
+Message: a text stands in double quotes
+
+Texts always have the sign " on both sides.
+
+# Wrong
+say 'hello'
+
+# Right
+say "hello"
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_opentext A text without an end
+Message: this text has no " at its end
+
+A text ends in the line in which it begins. For a new line in it write \n,
+for the sign itself \".
+
+# Wrong
+say "hello
+
+# Right
+say "hello"
+say "two\nlines and a \""
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_truth A condition that is none
+Message: needs truth, found
+
+A condition is yes or no. A number is not: say what you want to know.
+
+# Wrong
+let count = 5
+if count then say "some"
+
+# Right
+let count = 5
+if count > 0 then say "some"
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_bracket A blank in front of a bracket
+Message: found '('; a call has no blank
+
+The bracket of a call touches the name.
+
+# Wrong
+say max (1, 2)
+
+# Right
+say max(1, 2)
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_semicolon A semicolon
+Message: no ; is needed
+
+The end of the line ends a statement.
+
+# Wrong
+say 1;
+
+# Right
+say 1
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_arguments Too many or too few arguments
+Message: takes ... argument
+
+The message has the names in brackets. Behind the bracket of a call the
+last row of TIDE shows them while you write.
+
+# Wrong
+fun area(width: int, height: int) -> int = width * height
+say area(2)
+
+# Right
+fun area(width: int, height: int) -> int = width * height
+say area(2, 3)
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_then A block that does not begin
+Message: the block of '...' begins on the next line
+
+Either then is missing (do for the reactions), or the end of the line is.
+A loop over numbers is written 1..10.
+
+# Wrong
+let a = 2
+if a > 1 say "more"
+
+# Right
+let a = 2
+if a > 1 then say "more"
+for i in 1..10
+    write i
+end for
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_nothing A value that may be nothing
+Message: it may be nothing
+
+to_int(), find() and others give nothing when there is no answer. Say what
+to take then, with ??, or ask first.
+
+# Wrong
+let n = "5".to_int()
+say n + 1
+
+# Right
+let n = "5".to_int()
+say (n ?? 0) + 1
+if n is nothing then say "no number"
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_compare A text and a number compared
+Message: needs two values that can be compared
+
+ask gives a text, also when somebody types a number.
+
+# Wrong
+let answer = ask "How old? "
+if answer > 17 then say "come in"
+
+# Right
+let answer = (ask "How old? ").to_int() ?? 0
+if answer > 17 then say "come in"
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_numbers Working with what is no number
+Message: needs two numbers
+
+Make a number of the text first. ?? says what to take when it is none.
+
+# Wrong
+let answer = ask "How many? "
+say answer * 2
+
+# Right
+let answer = (ask "How many? ").to_int() ?? 0
+say answer * 2
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_keyword A word of the language as a name
+Message: is a word of the language and cannot be a name
+
+The words in colour are taken. Shift+F1 lists all of them.
+
+# Wrong
+let end = 10
+
+# Right
+let last_one = 10
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_return A function without an answer
+Message: has to give ..., but it can come to its end
+
+It says -> and a type, so every way through it needs a return.
+
+# Wrong
+fun sign_of(n: int) -> text
+    if n < 0 then return "-"
+end fun
+say sign_of(1)
+
+# Right
+fun sign_of(n: int) -> text
+    if n < 0 then return "-"
+    return "+"
+end fun
+say sign_of(1)
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_member Something that a thing does not have
+Message: has no 
+
+Behind the point stand its own fields and functions only. TIDE lists them
+when you write the point.
+
+# Wrong
+let list1 = [1, 2]
+say list1.size
+
+# Right
+let list1 = [1, 2]
+say list1.length
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_twice The same name twice
+Message: is there already, in line
+
+A name is made once in a block with let or var. After that only = is
+needed, and it has to be a var.
+
+# Wrong
+var a = 1
+var a = 2
+
+# Right
+var a = 1
+a = 2
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_value A variable without a value
+Message: '=' and a value are needed here
+
+Every variable begins with a value.
+
+# Wrong
+var count
+count = 1
+
+# Right
+var count = 0
+count = 1
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_loop A loop over a number
+Message: a loop goes over a range
+
+Write the first and the last number.
+
+# Wrong
+for i in 3
+    say i
+end for
+
+# Right
+for i in 1..3
+    say i
+end for
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_items Different things in one list
+Message: the items of a list have one type
+
+For things that belong together there are classes, and brackets make a
+group of several values.
+
+# Wrong
+let ann = ["Ann", 12]
+say ann
+
+# Right
+let ann = ("Ann", 12)
+say ann
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_type The wrong type
+Message: needs ..., found
+
+The message says which type is wanted. int(x), text(x) and the others
+change one into another.
+
+# Wrong
+var n = 1
+n = 2.5
+
+# Right
+var n = 1
+n = int(2.5)
+
+{errors|Usual mistakes}   {index|All words}
+
+= e_line Something behind the end
+Message: the end of the line is needed here
+
+Each statement has its own line. Often the first word is not one of the
+language: it is say and not print, fun and not function.
+
+# Wrong
+print "hello"
+
+# Right
+say "hello"
+
+{errors|Usual mistakes}   {index|All words}
+
+= lesson Your first program
+# Your first program: ten small steps, from the top to the bottom, in this
+# text itself. What stands behind a # is a remark; the machine skips it.
+
+# Step 1. Press F5. TIDE asks for a name: type FIRST and press Enter. Then
+# the program runs. Press a key to come back here.
+
+say "Hello!"
+
+# Step 2. Write another word in place of Hello and press F5 again.
+
+# Step 3. A name for a value. Take away the # and the blank in front of let.
+# let name = "Ada"
+
+# Step 4. Write below this line:  say "Good morning, {name}"
+
+# Step 5. Write below this line:  say nmae
+# Go to another line and wait a moment: the word is marked. Go back to it and
+# press F1, which explains the mistake. Then write it right.
+
+# Step 6. Write below this line:  say name.
+# With the point a list comes. Choose upper with the arrows and press Enter.
+
+# Step 7. Go to the empty line below this one and press Alt+I, then I. Write
+# name = "Ada" in place of condition, and below it  say "I know you".
+
+# Step 8. The same with Alt+I and U: a loop that counts from 1 to 10.
+
+# Step 9. Alt+I and N make a function. Behind its end write  say name(5)
+# with the name that you gave it. The last row shows what it wants.
+
+# Step 10. A program that watches its own variables. Take away the # signs.
+# var cakes = 3
+# on change(cakes) do say "cakes left:", cakes
+# cakes -= 1
+# cakes -= 1
+
+# That was it. Shift+F1 has all words of the language with an example each,
+# and Ctrl+O and C:\SAMPLES some longer programs.

@@ -1,0 +1,94 @@
+gate-full-adder.svg	Full adder (gate level); 5 parts; netlist of module FullAdder
+gate-ripple-adder-3.svg	Ripple adder of three trits (gate level); 3 parts; netlist of module RippleAdder3
+gate-word-register.svg	Word register: 18 trits (gate level); 4 parts; netlist of module WordRegister
+gate-port-decoder.svg	Port decoder of U2 (gate level); 39 parts; netlist of module PortDecoder
+gate-bus-unit.svg	Bus unit of U1 (gate level); 30 parts; netlist of module BusUnit
+gate-logic-unit.svg	Logic unit of the ALU (gate level); 15 parts; netlist of module LogicUnit
+gate-interrupt-line.svg	One interrupt line of U9 or U24 (gate level); 6 parts; netlist of module InterruptLine
+gate-hazard-unit.svg	Hazard unit of the T18 (gate level); 7 parts; netlist of module HazardUnit
+gate-condition-check.svg	Condition check of jumps (gate level); 6 parts; netlist of module ConditionCheck
+block-alu.svg	ALU (block level); 27 parts; netlist of module Alu, one level
+block-core.svg	T18 core: the five stages (block level); 38 parts; netlist of module Core, one level
+chip-u1-t18.svg	U1 T18 processor (block level); 6 parts; netlist of module T18, one level
+chip-u2-system-controller.svg	U2 system controller (block level); 8 parts; netlist of module SystemController, one level
+chip-u3-memory-controller.svg	U3 memory controller (block level); 19 parts; netlist of module MemoryController, one level
+chip-u4-u6-ram-bank.svg	U4, U5, U6 RAM bank (macro); 0 parts; netlist of module RamBank, one level
+chip-u20-u22-upper-ram-bank.svg	U20, U21, U22 upper RAM bank (macro); 0 parts; netlist of module UpperRamBank, one level
+chip-u7-rom.svg	U7 ROM (macro); 0 parts; netlist of module Rom, one level
+chip-u8-video.svg	U8 video controller (macro); 0 parts; netlist of module VideoController, one level
+chip-u9-interrupt-controller.svg	U9 and U24, interrupt controller (block level); 24 parts; netlist of module InterruptController, one level
+chip-u10-timer.svg	U10 timer (block level); 30 parts; netlist of module Timer, one level
+chip-u11-keyboard-mouse.svg	U11 keyboard and mouse (macro); 19 parts; netlist of module InputController, one level
+chip-u12-disk.svg	U12 disk (macro); 20 parts; netlist of module DiskController, one level
+chip-u13-host-bridge.svg	U13 host bridge (block level); 9 parts; netlist of module HostBridge, one level
+chip-u14-system-port.svg	U14 sound, system (macro); 16 parts; netlist of module SystemPort, one level
+chip-u15-serial.svg	U15 serial port (block level); 19 parts; netlist of module SerialPort, one level
+chip-u16-network.svg	U16 network controller (block level); 29 parts; netlist of module NetworkPort, one level
+chip-u17-counters.svg	U17 counters (block level); 19 parts; netlist of module Counters, one level
+chip-u18-pins.svg	U18 general-purpose pins (block level); 14 parts; netlist of module GeneralPins, one level
+chip-u19-block-mover.svg	U19 block mover (block level); 26 parts; netlist of module BlockMover, one level
+chip-u23-clock.svg	U23 clock and calendar (block level); 23 parts; netlist of module RealTimeClock, one level
+chip-u25-math.svg	U25 math chip (block level); 33 parts; netlist of module MathChip, one level
+board.svg	Board overview with buses; taps from the netlist of TERN1, boxes placed by hand
+board-wires.svg	Wire table of the board: 72 shared wires
+transistors/AND2.svg	AND2: transistor level, from tern export transistors
+transistors/AND2-states.svg	AND2: conduction states from the switch solver (4 input combinations)
+transistors/AND3.svg	AND3: transistor level, from tern export transistors
+transistors/ANY.svg	ANY: transistor level, from tern export transistors
+transistors/ANY-states.svg	ANY: conduction states from the switch solver (9 input combinations)
+transistors/BUF.svg	BUF: transistor level, from tern export transistors
+transistors/BUF-states.svg	BUF: conduction states from the switch solver (3 input combinations)
+transistors/CONS.svg	CONS: transistor level, from tern export transistors
+transistors/CONS-states.svg	CONS: conduction states from the switch solver (9 input combinations)
+transistors/DFF.svg	DFF: transistor level, from tern export transistors
+transistors/DFFERZ.svg	DFFERZ: transistor level, from tern export transistors
+transistors/GATE0.svg	GATE0: transistor level, from tern export transistors
+transistors/GATE0-states.svg	GATE0: conduction states from the switch solver (9 input combinations)
+transistors/INV.svg	INV: transistor level, from tern export transistors
+transistors/INV-states.svg	INV: conduction states from the switch solver (2 input combinations)
+transistors/ISP.svg	ISP: transistor level, from tern export transistors
+transistors/ISP-states.svg	ISP: conduction states from the switch solver (3 input combinations)
+transistors/ISZ.svg	ISZ: transistor level, from tern export transistors
+transistors/ISZ-states.svg	ISZ: conduction states from the switch solver (3 input combinations)
+transistors/LEAD.svg	LEAD: transistor level, from tern export transistors
+transistors/LEAD-states.svg	LEAD: conduction states from the switch solver (9 input combinations)
+transistors/MAX.svg	MAX: transistor level, from tern export transistors
+transistors/MAX-states.svg	MAX: conduction states from the switch solver (9 input combinations)
+transistors/MIN.svg	MIN: transistor level, from tern export transistors
+transistors/MIN-states.svg	MIN: conduction states from the switch solver (9 input combinations)
+transistors/MUL.svg	MUL: transistor level, from tern export transistors
+transistors/MUL-states.svg	MUL: conduction states from the switch solver (9 input combinations)
+transistors/MUX2.svg	MUX2: transistor level, from tern export transistors
+transistors/MUX3.svg	MUX3: transistor level, from tern export transistors
+transistors/NAND2.svg	NAND2: transistor level, from tern export transistors
+transistors/NAND2-states.svg	NAND2: conduction states from the switch solver (4 input combinations)
+transistors/NMAX.svg	NMAX: transistor level, from tern export transistors
+transistors/NMAX-states.svg	NMAX: conduction states from the switch solver (9 input combinations)
+transistors/NMIN.svg	NMIN: transistor level, from tern export transistors
+transistors/NMIN-states.svg	NMIN: conduction states from the switch solver (9 input combinations)
+transistors/NOR2.svg	NOR2: transistor level, from tern export transistors
+transistors/NOR2-states.svg	NOR2: conduction states from the switch solver (4 input combinations)
+transistors/NTI.svg	NTI: transistor level, from tern export transistors
+transistors/NTI-states.svg	NTI: conduction states from the switch solver (3 input combinations)
+transistors/OR2.svg	OR2: transistor level, from tern export transistors
+transistors/OR2-states.svg	OR2: conduction states from the switch solver (4 input combinations)
+transistors/OR3.svg	OR3: transistor level, from tern export transistors
+transistors/PTI.svg	PTI: transistor level, from tern export transistors
+transistors/PTI-states.svg	PTI: conduction states from the switch solver (3 input combinations)
+transistors/SAME.svg	SAME: transistor level, from tern export transistors
+transistors/SAME-states.svg	SAME: conduction states from the switch solver (9 input combinations)
+transistors/STI.svg	STI: transistor level, from tern export transistors
+transistors/STI-states.svg	STI: conduction states from the switch solver (3 input combinations)
+transistors/SUM.svg	SUM: transistor level, from tern export transistors
+transistors/SUM-states.svg	SUM: conduction states from the switch solver (9 input combinations)
+transistors/TBUF.svg	TBUF: transistor level, from tern export transistors
+transistors/XNOR2.svg	XNOR2: transistor level, from tern export transistors
+transistors/XNOR2-states.svg	XNOR2: conduction states from the switch solver (4 input combinations)
+transistors/XOR2.svg	XOR2: transistor level, from tern export transistors
+transistors/XOR2-states.svg	XOR2: conduction states from the switch solver (4 input combinations)
+wave-clock.svg	clock and flip-flop waveforms, drawn from the rule of transistors.md
+wave-bus-cycle.svg	bus transactions, drawn from the rule of 02-machine.md (1 + W cycles)
+wave-serial-character.svg	serial characters computed from the rule of SerialCable.Frame
+wave-video-frame.svg	video timing, numbers of 02-machine.md "Beam"
+wave-bus-handover.svg	DMA hand-over, data captured by the author of block-mover.md
+diagram-network-check.svg	network check register, hand-drawn from NetworkPort.NextCheck

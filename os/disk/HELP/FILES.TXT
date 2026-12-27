@@ -1,0 +1,16 @@
+FILES [folder]
+
+Shows a folder and works with what is in it, on a whole screen or in a window
+of DESK.
+
+  Enter        opens: a folder, a program (.EXE, .BAT), or a text in EDIT
+  Backspace    one folder up             A letter  next name that begins so
+  F2           give a new name           F3        view a text
+  F4           edit                      F5        copy, also whole folders
+  F6           move                      F7        new folder
+  F8, Del      delete                    F9        drive C or H
+  Ctrl+R       read the folder again     Esc       end
+
+With the mouse: a click chooses, a double click opens, the wheel scrolls, and
+the keys in the last row are buttons.
+Nothing is deleted or replaced without a question.

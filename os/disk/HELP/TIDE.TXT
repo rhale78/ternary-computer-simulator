@@ -1,0 +1,17 @@
+TIDE [name] [+line] [second name]
+
+The editor for programs in Tercet. EDIT opens them, too; TIDE knows the
+language.
+
+  TIDE HELLO             opens or begins HELLO.TCT
+  TIDE HELLO.TCT +12     goes to line 12
+
+F1           explains the word or the mistake at the cursor
+Ctrl+Space   lists what could stand there; so does Ctrl+Enter
+F5           saves, translates and runs; F4 goes to the next message
+Shift+F7     runs the tests of the program
+F2           lists its functions, classes, watches and tests
+F9  F8  F10  stop the program at a line, go on step by step, see variables
+
+New to programming? Help, Your first program: ten small steps.
+The menus are on Alt. Alt+X leaves.

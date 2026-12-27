@@ -1,0 +1,31 @@
+# SHAPES.TCT - classes: what all shapes have in common stands in Shape.
+
+class Shape
+    let name: text
+    new(name)
+    fun area() -> real = 0.0
+    fun describe() = "{name} with an area of {area()}"
+end class
+
+class Circle is Shape
+    let radius: real
+    new(radius) do
+        super.new("a circle")
+    end new
+    fun area() -> real = 3.14159 * radius ** 2
+end class
+
+class Box is Shape
+    let width: real
+    let height: real
+    new(width, height) do
+        super.new(if width = height then "a square" else "a box")
+    end new
+    fun area() -> real = width * height
+end class
+
+let shapes: list of Shape = [Circle(2.0), Box(3.0, 4.0), Box(1.5, 1.5)]
+for s in shapes sort by s.area()
+    say s.describe()
+end for
+say "together:", sum([s.area() for s in shapes])

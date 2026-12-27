@@ -1,0 +1,11 @@
+FOR %X IN (set) DO command
+FOR /L %X IN (start,step,end) DO command
+
+Runs a command once for each thing in the set. %X stands for the thing.
+In a batch file write %%X instead of %X. The command stands on the same line;
+to run several, CALL another batch file. Ctrl+C ends the loop.
+
+  FOR %F IN (*.C *.H) DO TYPE %F
+  FOR %N IN (ANNA BOB CLEO) DO ECHO Hello %N
+  FOR /L %I IN (1,1,10) DO ECHO %I
+  FOR /L %I IN (9,-3,-9) DO CALC %I

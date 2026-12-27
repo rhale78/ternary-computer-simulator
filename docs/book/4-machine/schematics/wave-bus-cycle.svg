@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 796" width="820" height="796" role="img" aria-labelledby="t d">
+<title id="t">Bus transactions</title>
+<desc id="d">Three bus transactions with their READY wire: a read without wait states, a read with two wait states and a write with two wait states.</desc>
+<rect width="820" height="796" fill="#ffffff"/>
+<g font-family="ui-monospace, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" fill="#1d2430" stroke-linecap="round" stroke-linejoin="round">
+<line x1="120" y1="54" x2="120" y2="258" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="174" y1="54" x2="174" y2="258" stroke="#e3e7ee" stroke-width="1"/>
+<polyline points="120,62 174,62" fill="none" stroke="#1d2430" stroke-width="2"/>
+<polyline points="120,96 174,96" fill="none" stroke="#1d2430" stroke-width="2"/>
+<polyline points="120,130 174,130" fill="none" stroke="#1d2430" stroke-width="2"/>
+<path d="M 122 172 l 4 -9 H 168 l 4 9 l -4 9 H 126 z" fill="#f4f6fa" stroke="#1d2430" stroke-width="1"/>
+<path d="M 122 206 l 4 -9 H 168 l 4 9 l -4 9 H 126 z" fill="#f4f6fa" stroke="#1d2430" stroke-width="1"/>
+<polyline points="120,232 174,232" fill="none" stroke="#1d2430" stroke-width="2"/>
+<line x1="120" y1="298" x2="120" y2="502" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="174" y1="298" x2="174" y2="502" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="228" y1="298" x2="228" y2="502" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="282" y1="298" x2="282" y2="502" stroke="#e3e7ee" stroke-width="1"/>
+<polyline points="120,306 174,306 228,306 282,306" fill="none" stroke="#1d2430" stroke-width="2"/>
+<polyline points="120,340 174,340 228,340 282,340" fill="none" stroke="#1d2430" stroke-width="2"/>
+<polyline points="120,374 174,374 228,374 282,374" fill="none" stroke="#1d2430" stroke-width="2"/>
+<path d="M 122 416 l 4 -9 H 276 l 4 9 l -4 9 H 126 z" fill="#f4f6fa" stroke="#1d2430" stroke-width="1"/>
+<path d="M 122 450 l 4 -9 H 276 l 4 9 l -4 9 H 126 z" fill="#f4f6fa" stroke="#1d2430" stroke-width="1"/>
+<polyline points="120,496 174,496 228,496 228,476 282,476" fill="none" stroke="#1d2430" stroke-width="2"/>
+<line x1="120" y1="542" x2="120" y2="746" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="174" y1="542" x2="174" y2="746" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="228" y1="542" x2="228" y2="746" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="282" y1="542" x2="282" y2="746" stroke="#e3e7ee" stroke-width="1"/>
+<polyline points="120,570 174,570 228,570 282,570" fill="none" stroke="#1d2430" stroke-width="2"/>
+<polyline points="120,594 174,594 228,594 282,594" fill="none" stroke="#1d2430" stroke-width="2"/>
+<polyline points="120,618 174,618 228,618 282,618" fill="none" stroke="#1d2430" stroke-width="2"/>
+<path d="M 122 660 l 4 -9 H 276 l 4 9 l -4 9 H 126 z" fill="#f4f6fa" stroke="#1d2430" stroke-width="1"/>
+<path d="M 122 694 l 4 -9 H 276 l 4 9 l -4 9 H 126 z" fill="#f4f6fa" stroke="#1d2430" stroke-width="1"/>
+<polyline points="120,740 174,740 228,740 228,720 282,720" fill="none" stroke="#1d2430" stroke-width="2"/>
+<text x="14" y="20" text-anchor="start" font-size="13" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">One bus transaction: 1 + W cycles, READY is + in the last one</text>
+<text x="14" y="46" text-anchor="start" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Read three trytes, W = 0 wait states</text>
+<text x="102" y="74" text-anchor="end" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">RW</text>
+<text x="116" y="65" text-anchor="end" font-size="9" font-weight="normal" fill="#d8601a" stroke="#ffffff" stroke-width="3" paint-order="stroke">+</text>
+<text x="116" y="75" text-anchor="end" font-size="9" font-weight="normal" fill="#6b6f78" stroke="#ffffff" stroke-width="3" paint-order="stroke">0</text>
+<text x="116" y="85" text-anchor="end" font-size="9" font-weight="normal" fill="#1f5fbf" stroke="#ffffff" stroke-width="3" paint-order="stroke">-</text>
+<text x="102" y="108" text-anchor="end" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">SIZE</text>
+<text x="116" y="99" text-anchor="end" font-size="9" font-weight="normal" fill="#d8601a" stroke="#ffffff" stroke-width="3" paint-order="stroke">+</text>
+<text x="116" y="109" text-anchor="end" font-size="9" font-weight="normal" fill="#6b6f78" stroke="#ffffff" stroke-width="3" paint-order="stroke">0</text>
+<text x="116" y="119" text-anchor="end" font-size="9" font-weight="normal" fill="#1f5fbf" stroke="#ffffff" stroke-width="3" paint-order="stroke">-</text>
+<text x="102" y="142" text-anchor="end" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">SPACE</text>
+<text x="116" y="133" text-anchor="end" font-size="9" font-weight="normal" fill="#d8601a" stroke="#ffffff" stroke-width="3" paint-order="stroke">+</text>
+<text x="116" y="143" text-anchor="end" font-size="9" font-weight="normal" fill="#6b6f78" stroke="#ffffff" stroke-width="3" paint-order="stroke">0</text>
+<text x="116" y="153" text-anchor="end" font-size="9" font-weight="normal" fill="#1f5fbf" stroke="#ffffff" stroke-width="3" paint-order="stroke">-</text>
+<text x="110" y="176" text-anchor="end" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="147" y="176" text-anchor="middle" font-size="10" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">address</text>
+<text x="110" y="210" text-anchor="end" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">D</text>
+<text x="147" y="210" text-anchor="middle" font-size="10" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">data</text>
+<text x="102" y="244" text-anchor="end" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">READY</text>
+<text x="116" y="235" text-anchor="end" font-size="9" font-weight="normal" fill="#d8601a" stroke="#ffffff" stroke-width="3" paint-order="stroke">+</text>
+<text x="116" y="245" text-anchor="end" font-size="9" font-weight="normal" fill="#6b6f78" stroke="#ffffff" stroke-width="3" paint-order="stroke">0</text>
+<text x="116" y="255" text-anchor="end" font-size="9" font-weight="normal" fill="#1f5fbf" stroke="#ffffff" stroke-width="3" paint-order="stroke">-</text>
+<text x="14" y="290" text-anchor="start" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Read three trytes, W = 2 (the default)</text>
+<text x="102" y="318" text-anchor="end" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">RW</text>
+<text x="116" y="309" text-anchor="end" font-size="9" font-weight="normal" fill="#d8601a" stroke="#ffffff" stroke-width="3" paint-order="stroke">+</text>
+<text x="116" y="319" text-anchor="end" font-size="9" font-weight="normal" fill="#6b6f78" stroke="#ffffff" stroke-width="3" paint-order="stroke">0</text>
+<text x="116" y="329" text-anchor="end" font-size="9" font-weight="normal" fill="#1f5fbf" stroke="#ffffff" stroke-width="3" paint-order="stroke">-</text>
+<text x="102" y="352" text-anchor="end" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">SIZE</text>
+<text x="116" y="343" text-anchor="end" font-size="9" font-weight="normal" fill="#d8601a" stroke="#ffffff" stroke-width="3" paint-order="stroke">+</text>
+<text x="116" y="353" text-anchor="end" font-size="9" font-weight="normal" fill="#6b6f78" stroke="#ffffff" stroke-width="3" paint-order="stroke">0</text>
+<text x="116" y="363" text-anchor="end" font-size="9" font-weight="normal" fill="#1f5fbf" stroke="#ffffff" stroke-width="3" paint-order="stroke">-</text>
+<text x="102" y="386" text-anchor="end" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">SPACE</text>
+<text x="116" y="377" text-anchor="end" font-size="9" font-weight="normal" fill="#d8601a" stroke="#ffffff" stroke-width="3" paint-order="stroke">+</text>
+<text x="116" y="387" text-anchor="end" font-size="9" font-weight="normal" fill="#6b6f78" stroke="#ffffff" stroke-width="3" paint-order="stroke">0</text>
+<text x="116" y="397" text-anchor="end" font-size="9" font-weight="normal" fill="#1f5fbf" stroke="#ffffff" stroke-width="3" paint-order="stroke">-</text>
+<text x="110" y="420" text-anchor="end" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="201" y="420" text-anchor="middle" font-size="10" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">address</text>
+<text x="110" y="454" text-anchor="end" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">D</text>
+<text x="201" y="454" text-anchor="middle" font-size="10" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">data from memory</text>
+<text x="102" y="488" text-anchor="end" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">READY</text>
+<text x="116" y="479" text-anchor="end" font-size="9" font-weight="normal" fill="#d8601a" stroke="#ffffff" stroke-width="3" paint-order="stroke">+</text>
+<text x="116" y="489" text-anchor="end" font-size="9" font-weight="normal" fill="#6b6f78" stroke="#ffffff" stroke-width="3" paint-order="stroke">0</text>
+<text x="116" y="499" text-anchor="end" font-size="9" font-weight="normal" fill="#1f5fbf" stroke="#ffffff" stroke-width="3" paint-order="stroke">-</text>
+<text x="14" y="534" text-anchor="start" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Write one word, W = 2</text>
+<text x="102" y="562" text-anchor="end" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">RW</text>
+<text x="116" y="553" text-anchor="end" font-size="9" font-weight="normal" fill="#d8601a" stroke="#ffffff" stroke-width="3" paint-order="stroke">+</text>
+<text x="116" y="563" text-anchor="end" font-size="9" font-weight="normal" fill="#6b6f78" stroke="#ffffff" stroke-width="3" paint-order="stroke">0</text>
+<text x="116" y="573" text-anchor="end" font-size="9" font-weight="normal" fill="#1f5fbf" stroke="#ffffff" stroke-width="3" paint-order="stroke">-</text>
+<text x="102" y="596" text-anchor="end" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">SIZE</text>
+<text x="116" y="587" text-anchor="end" font-size="9" font-weight="normal" fill="#d8601a" stroke="#ffffff" stroke-width="3" paint-order="stroke">+</text>
+<text x="116" y="597" text-anchor="end" font-size="9" font-weight="normal" fill="#6b6f78" stroke="#ffffff" stroke-width="3" paint-order="stroke">0</text>
+<text x="116" y="607" text-anchor="end" font-size="9" font-weight="normal" fill="#1f5fbf" stroke="#ffffff" stroke-width="3" paint-order="stroke">-</text>
+<text x="102" y="630" text-anchor="end" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">SPACE</text>
+<text x="116" y="621" text-anchor="end" font-size="9" font-weight="normal" fill="#d8601a" stroke="#ffffff" stroke-width="3" paint-order="stroke">+</text>
+<text x="116" y="631" text-anchor="end" font-size="9" font-weight="normal" fill="#6b6f78" stroke="#ffffff" stroke-width="3" paint-order="stroke">0</text>
+<text x="116" y="641" text-anchor="end" font-size="9" font-weight="normal" fill="#1f5fbf" stroke="#ffffff" stroke-width="3" paint-order="stroke">-</text>
+<text x="110" y="664" text-anchor="end" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="201" y="664" text-anchor="middle" font-size="10" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">address</text>
+<text x="110" y="698" text-anchor="end" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">D</text>
+<text x="201" y="698" text-anchor="middle" font-size="10" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">data from U1</text>
+<text x="102" y="732" text-anchor="end" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">READY</text>
+<text x="116" y="723" text-anchor="end" font-size="9" font-weight="normal" fill="#d8601a" stroke="#ffffff" stroke-width="3" paint-order="stroke">+</text>
+<text x="116" y="733" text-anchor="end" font-size="9" font-weight="normal" fill="#6b6f78" stroke="#ffffff" stroke-width="3" paint-order="stroke">0</text>
+<text x="116" y="743" text-anchor="end" font-size="9" font-weight="normal" fill="#1f5fbf" stroke="#ffffff" stroke-width="3" paint-order="stroke">-</text>
+<text x="14" y="772" text-anchor="start" font-size="10" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">SIZE: - one tryte, 0 one word, + three trytes. RW: + read, 0 idle, - write. SPACE + is memory, - is ports. U1 holds A, RW, SIZE</text>
+<text x="14" y="786" text-anchor="start" font-size="10" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">until READY. In a read the memory drives D.</text>
+</g>
+</svg>

@@ -1,0 +1,8 @@
+# writes one place too many
+var t[4], i;
+i = 0;
+while (i <= 4) {
+    t[i] = i * 10;
+    i = i + 1;
+}
+print t[3];

@@ -1,0 +1,20 @@
+IMAGE in [out] [what to do ...]
+
+Changes a picture. in: a .PNG, .GIF, .BMP or .PIC. out: a .BMP, or a .PIC for
+Paint. Without out it only says how large the picture is. The words are done
+in their order:  IMAGE H:SEA.PNG SEA.PIC FIT 432 288 SHARPEN CONTRAST 120
+
+  BRIGHT n  CONTRAST n   -26 to 26 steps; in percent, 100 changes nothing
+  GREY  INVERT           no colours; each colour the other way round
+  BLUR  SHARPEN  EDGES   each pixel with the eight around it
+  LEFT  RIGHT  HALF      a quarter turn to the left, to the right, half a turn
+  MIRROR  FLIP           left and right, top and bottom change places
+  SIZE w h  FIT w h      this size; or the largest one inside it, same shape
+  CROP x y w h           only this part. 0 0 is the upper left corner
+  COLORS n               only the n colours that suit it best, 1 to 27
+  SPREAD PATTERN NEAREST for COLORS: how to mix, or not to mix. SPREAD if none
+  SHOW                   on the whole screen. S: more pixels or more colours
+
+The machine knows 27 steps of red, green and blue. So a .BMP from here has
+fewer colours than the file it came from. JPG pictures cannot be read.
+Exit code: 0 done, 1 a file or the memory was no good, 2 a word was wrong.

@@ -1,0 +1,25 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TernarySim.Circuits/TernarySim.Circuits.csproj" />
+    <Project Path="src/TernarySim.Cli/TernarySim.Cli.csproj" />
+    <Project Path="src/TernarySim.Core/TernarySim.Core.csproj" />
+    <Project Path="src/TernarySim.Hardware/TernarySim.Hardware.csproj" />
+    <Project Path="src/TernarySim.Isa/TernarySim.Isa.csproj" />
+    <Project Path="src/TernarySim.Machine/TernarySim.Machine.csproj" />
+    <Project Path="src/TernarySim.Server/TernarySim.Server.csproj" />
+    <Project Path="src/TernarySim.Storage/TernarySim.Storage.csproj" />
+    <Project Path="src/TernarySim.SystemImage/TernarySim.SystemImage.csproj" />
+    <Project Path="src/TernarySim.Toolchain/TernarySim.Toolchain.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TernarySim.Circuits.Tests/TernarySim.Circuits.Tests.csproj" />
+    <Project Path="tests/TernarySim.Core.Tests/TernarySim.Core.Tests.csproj" />
+    <Project Path="tests/TernarySim.Hardware.Tests/TernarySim.Hardware.Tests.csproj" />
+    <Project Path="tests/TernarySim.Isa.Tests/TernarySim.Isa.Tests.csproj" />
+    <Project Path="tests/TernarySim.Machine.Tests/TernarySim.Machine.Tests.csproj" />
+    <Project Path="tests/TernarySim.Server.Tests/TernarySim.Server.Tests.csproj" />
+    <Project Path="tests/TernarySim.Storage.Tests/TernarySim.Storage.Tests.csproj" />
+    <Project Path="tests/TernarySim.SystemImage.Tests/TernarySim.SystemImage.Tests.csproj" />
+    <Project Path="tests/TernarySim.Toolchain.Tests/TernarySim.Toolchain.Tests.csproj" />
+  </Folder>
+</Solution>

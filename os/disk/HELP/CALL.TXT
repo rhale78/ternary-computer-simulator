@@ -1,0 +1,10 @@
+CALL name [arguments]
+
+Runs another batch file and then goes on with this one.
+
+  CALL SETUP.BAT C:\WORK
+
+CALL cannot jump to a :label in the same file, as newer systems do.
+
+Without CALL the other batch file takes the place of this one, and the lines
+after it are never reached.

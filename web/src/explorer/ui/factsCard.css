@@ -1,0 +1,111 @@
+.facts-card {
+  /* Not as wide as its text, because the text changes. */
+  width: min(316px, 86vw);
+  padding: 9px 12px 10px;
+  color: var(--silk);
+  font-size: var(--text-s);
+  line-height: 1.35;
+  background: var(--mask-deep);
+  border: 1px solid color-mix(in srgb, var(--silk-dim) 55%, transparent);
+  border-radius: var(--key);
+}
+.facts-card p,
+.facts-card dl {
+  margin: 0;
+}
+.facts-card > * + * {
+  margin-top: 6px;
+}
+.facts-name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  align-items: baseline;
+}
+.facts-card small,
+.facts-card dt,
+.facts-card .dim {
+  color: var(--silk-dim);
+}
+/* Room for the number, or for two lines about why there is none */
+.facts-number {
+  display: flex;
+  flex-direction: column;
+  height: 3em;
+  line-height: 1.35;
+}
+.facts-number output {
+  font-size: 1.25em;
+  font-weight: 600;
+}
+.facts-trit {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trit-lines {
+  display: block;
+}
+.trit-lines .trits {
+  display: block;
+  min-height: 1.35em;
+  white-space: pre;
+}
+.facts-value > .dim {
+  display: block;
+}
+.facts-value .one-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.facts-value .two-lines {
+  height: 2.7em;
+  overflow: hidden;
+}
+.live-item {
+  display: inline-block;
+  margin-right: 8px;
+  white-space: nowrap;
+}
+.facts-card dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1px 10px;
+}
+.facts-card dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.facts-card > .facts-order {
+  height: 2.7em;
+  overflow: hidden;
+}
+.facts-order {
+  color: var(--gold, #e0a92e);
+}
+.card-float {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+/* On the sheet about a wire it is plain text */
+.inspector .facts-card {
+  width: auto;
+  max-width: none;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+}
+.inspector .facts-card small,
+.inspector .facts-card dt,
+.inspector .facts-card .dim {
+  color: var(--text-dim);
+}
+.inspector .facts-order {
+  color: inherit;
+  font-weight: 600;
+}

@@ -1,0 +1,11 @@
+DU [path ...] [/R]
+
+Shows how much is in each directory, with everything below it: trytes, sectors
+of 729 trytes and the number of files. The last line is the path itself.
+
+  /R  shows all directories below, not only the first level
+
+  DU \
+  DU C:\ /R | SORT /R /N     the largest first
+
+On H there are no sectors.

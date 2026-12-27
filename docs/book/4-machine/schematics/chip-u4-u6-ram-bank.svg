@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 737 266" width="737" height="266" role="img" aria-labelledby="t d">
+<title id="t">U4, U5, U6 RAM bank (macro)</title>
+<desc id="d">RAM bank, 531,441 trytes. Generated from the netlist of module RamBank: 0 parts.</desc>
+<rect width="737" height="266" fill="#ffffff"/>
+<g font-family="ui-monospace, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" fill="#1d2430" stroke-linecap="round" stroke-linejoin="round">
+<rect x="94.0" y="36" width="36.1" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<rect x="84" y="72" width="56.2" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<rect x="90.7" y="108" width="42.8" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<rect x="87.3" y="144" width="49.5" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<rect x="100.8" y="180" width="22.7" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<rect x="94.0" y="216" width="36.1" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<rect x="306.8" y="36" width="150.9" height="104" rx="3" fill="#efe6f7" stroke="#1d2430" stroke-width="1"/>
+<rect x="596.9" y="36" width="22.7" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<polyline points="130.2,46 136.2,46 242.5,46 242.5,68.5 306.8,68.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<polyline points="140.2,82 146.2,82 239,82 239,81.5 306.8,81.5" fill="none" stroke="#1d2430" stroke-width="1"/>
+<polyline points="133.5,118 139.5,118 235.5,118 235.5,94.5 306.8,94.5" fill="none" stroke="#1d2430" stroke-width="1"/>
+<polyline points="136.8,154 142.8,154 232,154 232,107.5 306.8,107.5" fill="none" stroke="#1d2430" stroke-width="1"/>
+<polyline points="123.5,190 129.4,190 228.5,190 228.5,120.5 306.8,120.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<polyline points="130.2,226 136.2,226 225,226 225,133.5 306.8,133.5" fill="none" stroke="#1d2430" stroke-width="1"/>
+<polyline points="457.7,68.5 463.7,68.5 560.0,68.5 560.0,46 596.9,46" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<text x="14" y="16" text-anchor="start" font-size="13" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">U4, U5, U6 RAM bank (macro)</text>
+<text x="722.5" y="16" text-anchor="end" font-size="11" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">(RamBank)</text>
+<text x="112.1" y="50" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">ROW</text>
+<text x="112.1" y="86" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">SELECT</text>
+<text x="112.1" y="122" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">READ</text>
+<text x="112.1" y="158" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">WRITE</text>
+<text x="112.1" y="194" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">D</text>
+<text x="112.1" y="230" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">CLK</text>
+<text x="382.2" y="48" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">U4, U5, U6 RAM bank</text>
+<text x="382.2" y="58" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">RamBank</text>
+<text x="310.8" y="72" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">ROW</text>
+<text x="310.8" y="85" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">SELECT</text>
+<text x="310.8" y="98" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">READ</text>
+<text x="310.8" y="111" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">WRITE</text>
+<text x="310.8" y="124" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">D</text>
+<text x="310.8" y="137" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">CLK</text>
+<text x="453.7" y="72" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Q</text>
+<text x="608.2" y="50" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Q</text>
+<text x="218.5" y="43" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">ROW [12]</text>
+<text x="215.1" y="117.5" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">D [9]</text>
+<text x="527.3" y="43" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">Q [9]</text>
+</g>
+</svg>

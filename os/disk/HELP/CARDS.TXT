@@ -1,0 +1,14 @@
+CARDS [file]
+
+A box of cards in a window: addresses, books, records, anything. All cards of
+a box have the same fields, up to eight.
+
+  Ctrl+N   a new card, then type into its fields
+  Ctrl+D   deletes the chosen card, after a question
+  Find     shows only the cards that have this text in any field
+  Sort     puts the cards in the order of a field, numbers by their value
+  File     New asks for the names of the fields; Open, Save, Save as
+
+Without a file it opens C:\CARDS.CSV. The file is a table as text: the names
+of the fields in the first line, then a line for each card, with commas. CHART
+draws such a table when it has numbers. At most 600 cards.

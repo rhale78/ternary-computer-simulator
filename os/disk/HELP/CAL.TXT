@@ -1,0 +1,10 @@
+CAL [month] [year] [/S]
+
+Shows a calendar. The week begins on Monday, with /S on Sunday.
+
+  CAL                this month
+  CAL 3              March of this year
+  CAL MAR 2027       a month by number or name (three letters are enough)
+  CAL 2027 | MORE    a whole year is longer than the screen
+
+Years from 1583 to 9999.

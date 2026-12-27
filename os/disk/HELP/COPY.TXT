@@ -1,0 +1,24 @@
+COPY from [to] [/A] [/B] [/T]
+COPY from + from [+ ...] [to]
+
+Copies files. Without "to" the copy goes into the current directory.
+
+  COPY A.TXT B.TXT             a copy with another name
+  COPY *.C C:\OLD              all C files into a directory
+  COPY C:\OLD                  all files of a directory to this one
+  COPY *.C *.BAK               every copy gets the ending BAK
+  COPY A.TXT+B.TXT C.TXT       joins two files
+  COPY A.TXT+B.TXT             adds B.TXT to the end of A.TXT
+  COPY HELLO.C H:              to the shared folder of the real computer
+  COPY CON NOTE.TXT            from the keyboard; Ctrl+Z on an empty line ends
+
+Drive H stores bytes. By itself COPY sees by the name and by the content
+what a file is. You can also say it:
+
+  /A  text (UTF-8)
+  /B  bytes: one byte in each tryte, whatever the name
+  /T  every tryte, five trits in a byte, with a check sum. On H the name
+      gets .TRB behind it; on the way back COPY unpacks it again
+
+  COPY /T MODEL.DAT H:         makes H:\MODEL.DAT.TRB
+  COPY H:\MODEL.DAT.TRB C:\    and this is MODEL.DAT again

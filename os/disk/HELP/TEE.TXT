@@ -1,0 +1,10 @@
+command | TEE name [name ...] [/A]
+
+Shows what it reads and writes it into files, too.
+
+  /A  adds to the end of the files
+
+  DIR | TEE LIST.TXT
+  CC BIG.C | TEE ERRORS.TXT | FIND "error"
+
+A file that gets no more room keeps its old content, and the output goes on.

@@ -1,0 +1,18 @@
+LOGIC [file.lgc]
+
+A laboratory for ternary gates in a window: three switches A, B, C and four
+gates G1 to G4. The wires show their value: + red, 0 grey, - blue.
+
+  Click a switch to turn it: -, 0, +. With the keys on the picture: A, B, C.
+  Click a gate, or choose it above, then its kind in the list.
+  The buttons 1 and 2, or a click on the end of a wire: where the input comes
+  from. A gate can take the switches and the gates before it.
+  The table shows the chosen gate in all 27 cases. Click a case to set the
+  switches to it.
+
+  MIN MAX   the smaller, the larger one     NMIN NMAX  the same, turned around
+  SUM CONS  the sum without carry, the carry      ANY  the sign of the sum
+  MUL SAME  the product, + when equal
+  STI PTI NTI  turn one trit around; PTI and NTI make + or - of every 0
+
+Examples has a half adder and others. File saves a circuit as a short text.

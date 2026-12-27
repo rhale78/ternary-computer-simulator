@@ -1,0 +1,2 @@
+var n, total;
+while (n >= 10) { total = total + n; }   # add up

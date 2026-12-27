@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 260" width="540" height="260" role="img" aria-labelledby="t d">
+<title id="t">Three levels on a wire</title>
+<desc id="d">A wire has three levels: plus at +5 volts, zero at 0 volts and minus at -5 volts. Dashed lines at +2.5 and -2.5 volts are the thresholds that tell the levels apart.</desc>
+<rect width="540" height="260" fill="#ffffff"/>
+<g font-family="sans-serif" font-size="16" fill="#1d2430" stroke-linecap="round" stroke-linejoin="round">
+<line x1="90" y1="40" x2="430" y2="40" stroke="#1d2430" stroke-width="3"/><text x="60" y="46" text-anchor="middle" font-size="26" font-weight="bold">+</text><text x="450" y="46">+5 V</text><line x1="90" y1="130" x2="430" y2="130" stroke="#1d2430" stroke-width="3"/><text x="60" y="136" text-anchor="middle" font-size="26" font-weight="bold">0</text><text x="450" y="136">0 V</text><line x1="90" y1="220" x2="430" y2="220" stroke="#1d2430" stroke-width="3"/><text x="60" y="226" text-anchor="middle" font-size="26" font-weight="bold">-</text><text x="450" y="226">-5 V</text><line x1="90" y1="85" x2="430" y2="85" stroke="#888" stroke-dasharray="6 5"/><text x="240" y="79" text-anchor="middle" font-size="14">threshold +2.5 V</text><line x1="90" y1="175" x2="430" y2="175" stroke="#888" stroke-dasharray="6 5"/><text x="240" y="195" text-anchor="middle" font-size="14">threshold -2.5 V</text>
+</g>
+</svg>

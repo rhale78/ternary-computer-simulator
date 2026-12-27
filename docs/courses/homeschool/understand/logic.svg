@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 230" width="560" height="230" role="img" aria-labelledby="t d">
+<title id="t">Yes, maybe, no on a line</title>
+<desc id="d">Three points on a line from smaller to bigger: no (T), maybe (0), yes (1). AND takes the smaller of two values, OR takes the bigger.</desc>
+<rect width="560" height="230" fill="#ffffff"/>
+<g font-family="sans-serif" font-size="16" fill="#1d2430" stroke-linecap="round" stroke-linejoin="round">
+<line x1="40" y1="110" x2="520" y2="110" stroke="#1d2430" stroke-width="4"/><circle cx="80" cy="110" r="22" fill="#fff" stroke="#1d2430" stroke-width="3"/><text x="80" y="117" text-anchor="middle" font-size="22" font-weight="bold">T</text><text x="80" y="160" text-anchor="middle">no</text><circle cx="280" cy="110" r="22" fill="#fff" stroke="#1d2430" stroke-width="3"/><text x="280" y="117" text-anchor="middle" font-size="22" font-weight="bold">0</text><text x="280" y="160" text-anchor="middle">maybe</text><circle cx="480" cy="110" r="22" fill="#fff" stroke="#1d2430" stroke-width="3"/><text x="480" y="117" text-anchor="middle" font-size="22" font-weight="bold">1</text><text x="480" y="160" text-anchor="middle">yes</text><text x="40" y="60" font-size="15">smaller</text><text x="520" y="60" text-anchor="end" font-size="15">bigger</text><text x="280" y="200" text-anchor="middle">AND takes the smaller (MIN). OR takes the bigger (MAX).</text>
+</g>
+</svg>

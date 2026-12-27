@@ -1,0 +1,13 @@
+TELNETD [port]
+
+Gives other computers a prompt on this one. As long as it runs, EVERYBODY ON
+THE NETWORK CAN COME IN WITHOUT A PASSWORD and do all that you can do here:
+read, change and delete files, start and end programs.
+
+  TELNETD                at port 23, where TELNET looks for it
+
+A program that draws on the whole screen, such as EDIT, cannot be used from
+there: it appears on this screen and hears no keys.
+One visitor at a time; the others wait. Ctrl+C ends the server and the programs
+the visitor has in the foreground. What he has started with & goes on: PS shows
+it, KILL ends it. See also HELP TELNET.

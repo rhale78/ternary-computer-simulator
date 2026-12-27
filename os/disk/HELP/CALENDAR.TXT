@@ -1,0 +1,15 @@
+CALENDAR [file]
+
+A month at a time in a window, with notes for each day.
+
+  Click a day, or go there with the arrow keys. PgUp and PgDn change the
+  month, with Ctrl the year. Ctrl+T: today. Ctrl+G: any date, 1583 to 9999.
+  Type a note into the field and press Enter: it is for the chosen day.
+  A green bar marks days with notes, [ ] is today.
+  On the right are the notes that follow. A double click goes to the day.
+  Ctrl+F finds a word in the notes.
+
+The grey numbers are the weeks of the year (ISO 8601). Weeks begin on Sunday
+or Monday, see the menu.
+The notes are saved after every change in C:\CALENDAR.TXT, or in the file
+that was given. A line for each note, for example  2026-12-31 Fireworks

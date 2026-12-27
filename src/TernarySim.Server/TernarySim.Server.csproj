@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="TernarySim.Server.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Serilog.Sinks.File" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TernarySim.Core\TernarySim.Core.csproj" />
+    <ProjectReference Include="..\TernarySim.Isa\TernarySim.Isa.csproj" />
+    <ProjectReference Include="..\TernarySim.Circuits\TernarySim.Circuits.csproj" />
+    <ProjectReference Include="..\TernarySim.Hardware\TernarySim.Hardware.csproj" />
+    <ProjectReference Include="..\TernarySim.Machine\TernarySim.Machine.csproj" />
+    <ProjectReference Include="..\TernarySim.Toolchain\TernarySim.Toolchain.csproj" />
+    <ProjectReference Include="..\TernarySim.Storage\TernarySim.Storage.csproj" />
+    <ProjectReference Include="..\TernarySim.SystemImage\TernarySim.SystemImage.csproj" />
+  </ItemGroup>
+</Project>

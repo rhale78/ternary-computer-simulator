@@ -1,0 +1,400 @@
+### write
+WRITE 1, -2.5, "a b"; "c"
+WRITE
+WRITE "one"
+OPEN "W.TXT" FOR OUTPUT AS #1
+WRITE #1, "Smith, John", 42, 1.5
+WRITE #1, "second"; -7; 0
+CLOSE
+OPEN "W.TXT" FOR INPUT AS #2
+LINE INPUT #2, l$: PRINT l$
+CLOSE
+OPEN "W.TXT" FOR INPUT AS #2
+INPUT #2, a$, b, c: PRINT a$; b; c
+INPUT #2, a$, b, c: PRINT a$; b; c
+KILL "NOTHERE.TXT"
+---
+1,-2.5,"a b","c"
+
+"one"
+"Smith, John",42,1.5
+Smith, John 42  1.5
+second-7  0
+@Line 14: I cannot delete NOTHERE.TXT: File not found
+KILL "NOTHERE.TXT"
+### directories
+MKDIR "SUB1"
+CHDIR "SUB1"
+OPEN "A.TXT" FOR OUTPUT AS #1: PRINT #1, "x": CLOSE
+NAME "A.TXT" AS "B.TXT"
+OPEN "B.TXT" FOR INPUT AS #1: LINE INPUT #1, a$: CLOSE : PRINT a$
+KILL "B.TXT"
+CHDIR ".."
+RMDIR "SUB1"
+ON ERROR RESUME NEXT
+CHDIR "SUB1"
+PRINT ERR
+RMDIR "SUB1"
+PRINT ERR
+MKDIR "SUB1": MKDIR "SUB1"
+PRINT ERR
+RMDIR "SUB1"
+NAME "NO.TXT" AS "YES.TXT"
+PRINT ERR
+---
+x
+ 76
+ 76
+ 58
+ 53
+### shell
+SHELL "ECHO from the shell"
+PRINT "back"
+ENVIRON "FRUIT=plum"
+PRINT ENVIRON$("FRUIT"); ENVIRON$("NOFRUIT"); "."
+SHELL "SET FRUIT"
+ENVIRON "FRUIT="
+PRINT "["; ENVIRON$("FRUIT"); "]"
+n = 1: found = -1
+DO WHILE ENVIRON$(n) <> ""
+  IF LEFT$(ENVIRON$(n), 5) = "PATH=" THEN found = 1
+  n = n + 1
+LOOP
+PRINT found
+PRINT SHELL("EXIT 7"); SHELL("ECHO again")
+PRINT "["; COMMAND$; "]"
+---
+from the shell
+back
+plum.
+FRUIT=plum
+[]
+ 1
+ 7 again
+ 0
+[]
+### conversions
+PRINT OCT$(8); " "; OCT$(100); " "; OCT$(-9)
+PRINT CSNG(1 / 4); CDBL(3); CLNG(2.5); CLNG(-7)
+PRINT FREEFILE
+OPEN "W.TXT" FOR OUTPUT AS #1
+PRINT FREEFILE
+CLOSE
+PRINT FREEFILE; FRE(0) > 1000; CSRLIN > 0
+---
+10 144 -11
+ 0.25  3  3 -7
+ 1
+ 2
+ 1  1  1
+### set in text
+a$ = "abcdefgh"
+MID$(a$, 3, 2) = "XYZ": PRINT a$
+MID$(a$, 7) = "123": PRINT a$
+b$ = a$
+MID$(b$, 1) = "-": PRINT a$; " "; b$
+DIM f AS STRING * 6, n$(3)
+LSET f = "ab": PRINT "["; f; "]"
+RSET f = "ab": PRINT "["; f; "]"
+RSET f = "abcdefgh": PRINT "["; f; "]"
+n$(2) = SPACE$(4)
+RSET n$(2) = STR$(5): PRINT "["; n$(2); "]"
+MID$(n$(2), 1, 1) = "*": PRINT "["; n$(2); "]"
+MID$(f, 9) = "x"
+---
+abXYefgh
+abXYef12
+abXYef12 -bXYef12
+[ab    ]
+[    ab]
+[abcdef]
+[   5]
+[*  5]
+@Line 13: This text has only 6 characters
+MID$(f, 9) = "x"
+### constant length
+CONST WIDE = 5, OTHER% = 3
+TYPE Thing
+  who AS STRING * WIDE
+  n AS INTEGER
+END TYPE
+DIM a AS STRING * WIDE, b(2) AS STRING * OTHER, t AS Thing
+a = "abcdefgh": b(1) = "x": t.who = "Al"
+PRINT "["; a; b(1); t.who; "]"; LEN(t)
+Show "abcdefgh"
+SUB Show (x$)
+  CONST OWN = 2
+  DIM c AS STRING * OWN
+  c = x$
+  PRINT c
+END SUB
+---
+[abcdex  Al   ] 7
+ab
+### chance
+a = RND: b = RND(0): c = RND(1)
+PRINT a = b; a = c
+x = RND(-5): y = RND: z = RND(-5): w = RND(1)
+PRINT x = z; y = w; x = y
+RANDOMIZE 9: a = RND: RANDOMIZE 9: PRINT a = RND
+v = RND(-5.5): PRINT v = x
+---
+ 1 -1
+ 1  1 -1
+ 1
+-1
+### using
+PRINT USING "**###.##"; 12.5
+PRINT USING "$$###.##"; 12.5
+PRINT USING "$$###.##"; -12.5
+PRINT USING "**$##.##"; 12.5
+PRINT USING "**####"; -3
+PRINT USING "##.##^^^^"; 1234
+PRINT USING "##.##^^^^^"; 1234
+PRINT USING "a_#b ##"; 7
+PRINT USING "* $ ## *"; 7
+PRINT USING "$$##"; 12345
+---
+***12.50
+  $12.50
+ -$12.50
+**$12.50
+****-3
+ 1.23E+03
+ 1.23E+003
+a#b  7
+* $  7 *
+%$12345
+### tab and spc
+PRINT TAB(0); "a"; TAB(1); "b"; TAB(4); "c"; SPC(0); "d"; SPC(-3); "e"
+PRINT "abc"; TAB(2); "x"
+---
+a
+b  cde
+abc
+ x
+### old open
+OPEN "O", #1, "OLD.TXT"
+PRINT #1, "old"
+CLOSE #1
+OPEN "A", 1, "OLD.TXT": PRINT #1, "more": CLOSE
+OPEN "I", #2, "OLD.TXT"
+LINE INPUT #2, a$: LINE INPUT #2, b$: PRINT a$; b$: CLOSE
+OPEN "R", #3, "OLD.DAT", 4
+n% = 77: PUT #3, 2, n%: GET #3, 2, m%: PRINT m%; LOF(3)
+RESET
+OPEN "Z", #1, "OLD.TXT"
+---
+oldmore
+ 77  8
+@Line 10: The first word of this OPEN is "I", "O", "A", "R" or "B"
+OPEN "Z", #1, "OLD.TXT"
+### timer events
+ON TIMER(.05) GOSUB Tick
+TIMER ON
+DO: LOOP UNTIL n = 3
+TIMER OFF
+PRINT "three"
+t = TIMER: DO: LOOP UNTIL TIMER > t + .15
+PRINT n
+TIMER STOP
+t = TIMER: DO: LOOP UNTIL TIMER > t + .2
+PRINT n
+TIMER ON
+PRINT n
+END
+Tick:
+n = n + 1
+RETURN
+---
+three
+ 3
+ 3
+ 4
+### events in a sub
+DIM SHARED n
+ON TIMER(.03) GOSUB 100
+TIMER ON
+Wait3
+PRINT "main"; n
+END
+100 n = n + 1
+x = 5: FOR i = 1 TO 2: x = x + i: NEXT
+RETURN
+SUB Wait3
+  x = 1
+  DO
+    x = x + 0
+  LOOP UNTIL n >= 3
+  TIMER OFF
+  PRINT "sub"; x
+END SUB
+---
+sub 1
+main 3
+### sleep wakes
+ON TIMER(.1) GOSUB T
+TIMER ON
+a = TIMER
+SLEEP 5
+IF TIMER - a < 2 THEN PRINT "woken" ELSE PRINT "slept"
+TIMER OFF
+END
+T: PRINT "tick": RETURN
+---
+tick
+woken
+### no event inside itself
+ON TIMER(.02) GOSUB T
+TIMER ON
+DO: LOOP UNTIL done = 2
+END
+T:
+IF inside THEN PRINT "twice"
+inside = 1
+a = TIMER: DO: LOOP UNTIL TIMER > a + .1
+inside = 0
+done = done + 1
+PRINT "done"; done
+IF done = 2 THEN TIMER OFF
+RETURN
+---
+done 1
+done 2
+### return to a line
+ON TIMER(.02) GOSUB T
+TIMER ON
+Endless
+PRINT "never"
+T: TIMER OFF: RETURN Out2
+Out2:
+PRINT "out"
+GOSUB A
+PRINT "not here"
+A: RETURN B
+B: PRINT "b"
+SUB Endless
+  DO: LOOP
+END SUB
+---
+out
+b
+### music events
+ON PLAY(2) GOSUB More
+PLAY ON
+PLAY "MB T255 L64 C D E"
+DO: LOOP UNTIL k = 2
+PLAY OFF
+PLAY "MF"
+PRINT "end"; k
+END
+More:
+k = k + 1
+IF k < 2 THEN PLAY "C D E"
+RETURN
+---
+end 2
+### local errors
+ON ERROR GOTO Main
+Trouble 0
+Trouble 2
+Outer
+PRINT "main goes on"
+ERROR 50
+PRINT "end"
+END
+Main: PRINT "main handler"; ERR: RESUME NEXT
+SUB Trouble (d)
+  ON LOCAL ERROR GOTO Mine
+  PRINT 10 / d
+  PRINT "after"
+  EXIT SUB
+Mine:
+  PRINT "mine"; ERR
+  RESUME NEXT
+END SUB
+SUB Outer
+  ON LOCAL ERROR GOTO Here
+  Inner
+  PRINT "behind inner"
+  ON LOCAL ERROR GOTO 0
+  Inner
+  PRINT "never"
+  EXIT SUB
+Here:
+  PRINT "outer handles"; ERR
+  RESUME NEXT
+END SUB
+SUB Inner
+  ERROR 7
+END SUB
+---
+mine 11
+after
+ 5
+after
+outer handles 7
+behind inner
+main handler 7
+never
+main goes on
+main handler 50
+end
+### varptr
+a$ = "R5": b$ = "C"
+SCREEN 1
+PSET (100, 100)
+DRAW "X" + VARPTR$(a$) + "D5"
+DRAW "BM100,100 TA90 R10": x = POINT(100, 95): DRAW "TA0"
+y = POINT(105, 103)
+PLAY "MB T255 L64 X" + VARPTR$(b$): PLAY "MF"
+SCREEN 0
+PRINT x <> RGB(-13, -13, -13); y <> RGB(-13, -13, -13)
+---
+ 1  1
+### put modes
+DIM a%(200), k%(200)
+black = RGB(-13, -13, -13)
+SCREEN 1
+PSET (10, 10), 5: PSET (11, 10), 0
+GET (10, 10)-(12, 10), a%
+PSET (50, 10), 9: PSET (51, 10), 0
+PUT (50, 10), a%, XOR
+PUT (50, 10), a%, XOR
+p = POINT(50, 10): q = POINT(51, 10): r = POINT(52, 10)
+PUT (60, 10), a%, XOR
+s = POINT(60, 10): t = POINT(61, 10): u = POINT(62, 10)
+PUT (70, 10), a%, PRESET
+v = POINT(70, 10): w = POINT(72, 10)
+PSET (80, 10), 9: PUT (80, 10), a%, AND: a = POINT(80, 10)
+PSET (80, 10), 9: PUT (80, 10), a%, OR: b = POINT(80, 10)
+SCREEN 0
+PRINT p; q; r = black
+PRINT s; t; u = black
+PRINT v; w = -black
+PRINT a = (5 AND 9); b = (5 OR 9)
+---
+ 9  0  1
+ 5  0  1
+-5  1
+ 1  1
+### locate
+SCREEN 1
+LOCATE 3: LOCATE , 4: PRINT POS(0); : LOCATE 5, 7, 1: x = POS(0)
+COLOR , 3
+SCREEN 0
+PRINT x
+---
+ 7
+### names stay free
+shell = 1: fre = 0: write = 2: mkdir = 3: name = 4: lset = 5: key = 6: com = 7
+PRINT shell; fre; write; mkdir; name; lset; key; com
+DIM key$(3): key$(1) = "k": PRINT key$(1)
+CALL Shell2
+SUB Shell2
+  PRINT "sub"
+END SUB
+---
+ 1  0  2  3  4  5  6  7
+k
+sub

@@ -1,0 +1,11 @@
+# the choice at the end of a loop, with a comparison and with a value
+var n;
+n = 3;
+while (n) {
+    if (n > 1) {
+        print n;
+    } else {
+        print 0 - n;
+    }
+    n = n - 1;
+}

@@ -1,0 +1,287 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3856 371" width="3856" height="371" role="img" aria-labelledby="t d">
+<title id="t">U14 sound, system (macro)</title>
+<desc id="d">Sound and system port. Generated from the netlist of module SystemPort: 16 parts.</desc>
+<rect width="3856" height="371" fill="#ffffff"/>
+<g font-family="ui-monospace, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" fill="#1d2430" stroke-linecap="round" stroke-linejoin="round">
+<rect x="107.5" y="36" width="36.1" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<rect x="107.5" y="72" width="36.1" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<rect x="87.3" y="108" width="76.3" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<rect x="84" y="144" width="83" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<rect x="110.8" y="180" width="29.4" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<rect x="100.8" y="216" width="49.5" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<rect x="107.5" y="252" width="36.1" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<rect x="114.2" y="288" width="22.7" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<rect x="421.7" y="36" width="77.8" height="39" rx="3" fill="#eaf1fb" stroke="#1d2430" stroke-width="1"/>
+<rect x="405.2" y="91" width="110.7" height="39" rx="3" fill="#eaf1fb" stroke="#1d2430" stroke-width="1"/>
+<rect x="410.7" y="146" width="99.7" height="39" rx="3" fill="#eaf1fb" stroke="#1d2430" stroke-width="1"/>
+<rect x="2529.1" y="36" width="88.7" height="39" rx="3" fill="#eaf1fb" stroke="#1d2430" stroke-width="1"/>
+<rect x="781.9" y="91" width="176.1" height="130" rx="3" fill="#f4f6fa" stroke="#1d2430" stroke-width="1"/>
+<rect x="1224" y="36" width="102.4" height="91" rx="3" fill="#f4f6fa" stroke="#1d2430" stroke-width="1"/>
+<rect x="2915.9" y="36" width="85.1" height="78" rx="3" fill="#fbf0dc" stroke="#1d2430" stroke-width="1"/>
+<rect x="2907.3" y="130" width="102.4" height="78" rx="3" fill="#f4f6fa" stroke="#1d2430" stroke-width="1"/>
+<rect x="2883.8" y="224" width="149.3" height="117" rx="3" fill="#efe6f7" stroke="#1d2430" stroke-width="1"/>
+<rect x="3299.1" y="36" width="121.6" height="156" rx="3" fill="#f4f6fa" stroke="#1d2430" stroke-width="1"/>
+<rect x="1248.2" y="143" width="54" height="52" rx="3" fill="#eaf1fb" stroke="#1d2430" stroke-width="1"/>
+<rect x="1592.4" y="36" width="72.3" height="65" rx="3" fill="#eaf1fb" stroke="#1d2430" stroke-width="1"/>
+<rect x="1919.4" y="36" width="63.2" height="39" rx="3" fill="#eaf1fb" stroke="#1d2430" stroke-width="1"/>
+<rect x="2214.9" y="36" width="70.5" height="52" rx="3" fill="#eaf1fb" stroke="#1d2430" stroke-width="1"/>
+<rect x="424.4" y="201" width="72.3" height="39" rx="3" fill="#eaf1fb" stroke="#1d2430" stroke-width="1"/>
+<rect x="828.3" y="36" width="83.3" height="39" rx="3" fill="#eaf1fb" stroke="#1d2430" stroke-width="1"/>
+<rect x="3642.6" y="36" width="62.9" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<polyline points="143.6,46 149.6,46 291.2,46 291.2,68.5 421.7,68.5" fill="none" stroke="#1d2430" stroke-width="1"/>
+<polyline points="143.6,82 149.6,82 287.7,82 287.7,123.5 405.2,123.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<circle cx="287.7" cy="82" r="2" fill="#1d2430" stroke="none"/>
+<polyline points="143.6,82 149.6,82 284.2,82 284.2,178.5 410.7,178.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<circle cx="284.2" cy="82" r="2" fill="#1d2430" stroke="none"/>
+<polyline points="143.6,262 149.6,262 280.7,262 280.7,233.5 424.4,233.5" fill="none" stroke="#1d2430" stroke-width="1"/>
+<polyline points="510.4,178.5 516.4,178.5 667.9,178.5 667.9,123.5 781.9,123.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<polyline points="958.0,123.5 964.0,123.5 1110,123.5 1110,175.5 1248.2,175.5" fill="none" stroke="#1d2430" stroke-width="1"/>
+<polyline points="1326.4,68.5 1332.4,68.5 1478.4,68.5 1478.4,81.5 1592.4,81.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<polyline points="3001.0,68.5 3007.0,68.5 3185.1,68.5 3185.1,146.5 3299.1,146.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<polyline points="3009.7,162.5 3015.7,162.5 3181.6,162.5 3181.6,172.5 3299.1,172.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<polyline points="3033.1,256.5 3039.1,256.5 3178.1,256.5 3178.1,107.5 3299.1,107.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<circle cx="3178.1" cy="256.5" r="2" fill="#1d2430" stroke="none"/>
+<polyline points="3033.1,256.5 3039.1,256.5 3174.6,256.5 3174.6,159.5 3299.1,159.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<circle cx="3174.6" cy="256.5" r="2" fill="#1d2430" stroke="none"/>
+<polyline points="3033.1,269.5 3039.1,269.5 3171.1,269.5 3171.1,185.5 3299.1,185.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<polyline points="1664.7,68.5 1670.7,68.5 1816.7,68.5 1919.4,68.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<polyline points="1982.5,68.5 1988.5,68.5 2123.2,68.5 2123.2,81.5 2214.9,81.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<polyline points="2285.4,68.5 2291.4,68.5 2415.1,68.5 2529.1,68.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<polyline points="496.7,233.5 502.7,233.5 664.4,233.5 664.4,68.5 828.3,68.5" fill="none" stroke="#1d2430" stroke-width="1"/>
+<line x1="163.7" y1="118" x2="173.7" y2="118" stroke="#1d2430" stroke-width="1"/>
+<line x1="781.9" y1="136.5" x2="771.9" y2="136.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="167" y1="154" x2="177" y2="154" stroke="#1d2430" stroke-width="1"/>
+<line x1="781.9" y1="149.5" x2="771.9" y2="149.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="140.2" y1="190" x2="150.2" y2="190" stroke="#1d2430" stroke-width="1"/>
+<line x1="781.9" y1="162.5" x2="771.9" y2="162.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="150.3" y1="226" x2="160.3" y2="226" stroke="#1d2430" stroke-width="1"/>
+<line x1="781.9" y1="175.5" x2="771.9" y2="175.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="2883.8" y1="334.5" x2="2873.8" y2="334.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="499.5" y1="68.5" x2="509.5" y2="68.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="1224" y1="68.5" x2="1214" y2="68.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="2915.9" y1="94.5" x2="2905.9" y2="94.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="2907.3" y1="162.5" x2="2897.3" y2="162.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="515.9" y1="123.5" x2="525.9" y2="123.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="1224" y1="81.5" x2="1214" y2="81.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="2883.8" y1="256.5" x2="2873.8" y2="256.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="3299.1" y1="68.5" x2="3289.1" y2="68.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="2617.8" y1="68.5" x2="2627.8" y2="68.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="1224" y1="94.5" x2="1214" y2="94.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="2915.9" y1="68.5" x2="2905.9" y2="68.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="2907.3" y1="175.5" x2="2897.3" y2="175.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="2883.8" y1="269.5" x2="2873.8" y2="269.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="958.0" y1="136.5" x2="968.0" y2="136.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="1248.2" y1="188.5" x2="1238.2" y2="188.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="1592.4" y1="68.5" x2="1582.4" y2="68.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="958.0" y1="149.5" x2="968.0" y2="149.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="1224" y1="107.5" x2="1214" y2="107.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="2883.8" y1="282.5" x2="2873.8" y2="282.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="958.0" y1="162.5" x2="968.0" y2="162.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="2883.8" y1="295.5" x2="2873.8" y2="295.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="958.0" y1="175.5" x2="968.0" y2="175.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="2883.8" y1="308.5" x2="2873.8" y2="308.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="958.0" y1="188.5" x2="968.0" y2="188.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="2883.8" y1="321.5" x2="2873.8" y2="321.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="958.0" y1="201.5" x2="968.0" y2="201.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="2915.9" y1="81.5" x2="2905.9" y2="81.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="958.0" y1="214.5" x2="968.0" y2="214.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="2907.3" y1="188.5" x2="2897.3" y2="188.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="1326.4" y1="81.5" x2="1336.4" y2="81.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="3642.6" y1="46" x2="3632.6" y2="46" stroke="#1d2430" stroke-width="1"/>
+<line x1="3420.8" y1="68.5" x2="3430.8" y2="68.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="1592.4" y1="94.5" x2="1582.4" y2="94.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="1302.2" y1="175.5" x2="1312.2" y2="175.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="2214.9" y1="68.5" x2="2204.9" y2="68.5" stroke="#1d2430" stroke-width="1"/>
+<line x1="911.6" y1="68.5" x2="921.6" y2="68.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="1224" y1="120.5" x2="1214" y2="120.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="2915.9" y1="107.5" x2="2905.9" y2="107.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="2907.3" y1="201.5" x2="2897.3" y2="201.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="136.8" y1="298" x2="146.8" y2="298" stroke="#2b3a55" stroke-width="2"/>
+<line x1="3299.1" y1="81.5" x2="3289.1" y2="81.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="3299.1" y1="94.5" x2="3289.1" y2="94.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="3299.1" y1="120.5" x2="3289.1" y2="120.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="3299.1" y1="133.5" x2="3289.1" y2="133.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="3299.1" y1="172.5" x2="3289.1" y2="172.5" stroke="#2b3a55" stroke-width="2"/>
+<text x="14" y="16" text-anchor="start" font-size="13" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">U14 sound, system (macro)</text>
+<text x="3841.2" y="16" text-anchor="end" font-size="11" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">(SystemPort)</text>
+<text x="125.5" y="50" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">RST</text>
+<text x="125.5" y="86" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">REG</text>
+<text x="125.5" y="122" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">SEL_SOUND</text>
+<text x="125.5" y="158" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">SEL_SYSTEM</text>
+<text x="125.5" y="194" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">RW</text>
+<text x="125.5" y="230" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">READY</text>
+<text x="125.5" y="266" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">CLK</text>
+<text x="125.5" y="302" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">D</text>
+<text x="460.6" y="48" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">BUF</text>
+<text x="460.6" y="58" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">reset_buffer</text>
+<text x="425.7" y="72" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="495.5" y="72" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="460.6" y="103" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">BUF x2</text>
+<text x="460.6" y="113" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">register_amplifier</text>
+<text x="409.2" y="127" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="511.9" y="127" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="460.6" y="158" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">BUF x2</text>
+<text x="460.6" y="168" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">access_amplifier</text>
+<text x="414.7" y="182" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="506.4" y="182" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="2573.5" y="48" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">BUF x18</text>
+<text x="2573.5" y="58" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">data_amplifier</text>
+<text x="2533.1" y="72" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="2613.8" y="72" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="870.0" y="103" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">access</text>
+<text x="870.0" y="113" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">SystemAccess</text>
+<text x="785.9" y="127" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">REG</text>
+<text x="785.9" y="140" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">SEL_SOUND</text>
+<text x="785.9" y="153" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">SEL_SYSTEM</text>
+<text x="785.9" y="166" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">RW</text>
+<text x="785.9" y="179" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">READY</text>
+<text x="954.0" y="127" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">READS_SOUND</text>
+<text x="954.0" y="140" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">READS_SYSTEM</text>
+<text x="954.0" y="153" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">WRITES_SOUND</text>
+<text x="954.0" y="166" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">WRITES_SYSTEM</text>
+<text x="954.0" y="179" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">READS_RANDOM</text>
+<text x="954.0" y="192" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">READS_SECRET</text>
+<text x="954.0" y="205" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">WRITE_POST</text>
+<text x="954.0" y="218" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">WRITE_POWER</text>
+<text x="1275.2" y="48" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">sound</text>
+<text x="1275.2" y="58" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">SoundVoices</text>
+<text x="1228" y="72" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">RST</text>
+<text x="1228" y="85" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">REG</text>
+<text x="1228" y="98" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">D</text>
+<text x="1228" y="111" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">WRITE</text>
+<text x="1228" y="124" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">CLK</text>
+<text x="1322.4" y="72" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Q</text>
+<text x="1322.4" y="85" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">SPEAKER</text>
+<text x="2958.5" y="48" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">DFFERZ x18</text>
+<text x="2958.5" y="58" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">post</text>
+<text x="2919.9" y="72" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">D</text>
+<text x="2919.9" y="85" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">EN</text>
+<text x="2919.9" y="98" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">RST</text>
+<text x="2919.9" y="111" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">CLK</text>
+<text x="2997.0" y="72" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Q</text>
+<text x="2958.5" y="142" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">power</text>
+<text x="2958.5" y="152" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">PowerSwitch</text>
+<text x="2911.3" y="166" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">RST</text>
+<text x="2911.3" y="179" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">D</text>
+<text x="2911.3" y="192" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">WRITE</text>
+<text x="2911.3" y="205" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">CLK</text>
+<text x="3005.7" y="166" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">REQUEST</text>
+<text x="2958.5" y="236" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">outside</text>
+<text x="2958.5" y="246" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">SystemOutside</text>
+<text x="2887.8" y="260" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">REG</text>
+<text x="2887.8" y="273" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">D</text>
+<text x="2887.8" y="286" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">WRITES_SOUND</text>
+<text x="2887.8" y="299" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">WRITES_SYSTEM</text>
+<text x="2887.8" y="312" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">RANDOM</text>
+<text x="2887.8" y="325" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">SECRET</text>
+<text x="2887.8" y="338" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">READY</text>
+<text x="3029.1" y="260" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">NUMBER</text>
+<text x="3029.1" y="273" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">SPEED</text>
+<text x="3360.0" y="48" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">system_register</text>
+<text x="3360.0" y="58" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">RegisterSelector18</text>
+<text x="3303.1" y="72" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">REG</text>
+<text x="3303.1" y="85" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">MINUS4</text>
+<text x="3303.1" y="98" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">MINUS3</text>
+<text x="3303.1" y="111" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">MINUS2</text>
+<text x="3303.1" y="124" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">MINUS1</text>
+<text x="3303.1" y="137" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">ZERO</text>
+<text x="3303.1" y="150" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">PLUS1</text>
+<text x="3303.1" y="163" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">PLUS2</text>
+<text x="3303.1" y="176" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">PLUS3</text>
+<text x="3303.1" y="189" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">PLUS4</text>
+<text x="3416.8" y="72" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Q</text>
+<text x="1275.2" y="155" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">OR2</text>
+<text x="1275.2" y="165" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">reads</text>
+<text x="1252.2" y="179" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="1252.2" y="192" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">B</text>
+<text x="1298.2" y="179" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="1628.6" y="48" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">MUX2 x18</text>
+<text x="1628.6" y="58" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">chosen_half</text>
+<text x="1596.4" y="72" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">S</text>
+<text x="1596.4" y="85" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="1596.4" y="98" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">B</text>
+<text x="1660.7" y="72" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="1951.0" y="48" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">BUF x18</text>
+<text x="1951.0" y="58" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">amplifier</text>
+<text x="1923.4" y="72" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="1978.5" y="72" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="2250.2" y="48" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">TBUF x18</text>
+<text x="2250.2" y="58" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">drive_data</text>
+<text x="2218.9" y="72" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">EN</text>
+<text x="2218.9" y="85" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="2281.4" y="72" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="460.6" y="213" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">BUF</text>
+<text x="460.6" y="223" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">clock_input</text>
+<text x="428.4" y="237" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="492.7" y="237" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="870.0" y="48" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">BUF x2</text>
+<text x="870.0" y="58" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">clock_buffers</text>
+<text x="832.3" y="72" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="907.6" y="72" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="3674.0" y="50" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">SPEAKER</text>
+<text x="175.7" y="121.5" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">SEL_SOUND [1]</text>
+<text x="769.9" y="140" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">SEL_SOUND [1]</text>
+<text x="179" y="157.5" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">SEL_SYSTEM [1]</text>
+<text x="769.9" y="153" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">SEL_SYSTEM [1]</text>
+<text x="152.2" y="193.5" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">RW [1]</text>
+<text x="769.9" y="166" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">RW [1]</text>
+<text x="162.3" y="229.5" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">READY [1]</text>
+<text x="769.9" y="179" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">READY [1]</text>
+<text x="2871.8" y="338" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">READY [1]</text>
+<text x="511.5" y="72" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">reset_buffer_w [1]</text>
+<text x="1212" y="72" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">reset_buffer_w [1]</text>
+<text x="2903.9" y="98" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">reset_buffer_w [1]</text>
+<text x="2895.3" y="166" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">reset_buffer_w [1]</text>
+<text x="527.9" y="127" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">register_amplifier_w [2]</text>
+<text x="1212" y="85" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">register_amplifier_w [2]</text>
+<text x="2871.8" y="260" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">register_amplifier_w [2]</text>
+<text x="3287.1" y="72" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">register_amplifier_w [2]</text>
+<text x="2629.8" y="72" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">data_amplifier_w [18]</text>
+<text x="1212" y="98" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">data_amplifier_w [18]</text>
+<text x="2903.9" y="72" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">data_amplifier_w [18]</text>
+<text x="2895.3" y="179" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">data_amplifier_w [18]</text>
+<text x="2871.8" y="273" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">data_amplifier_w [18]</text>
+<text x="970.0" y="140" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">access_READS_SYSTEM [1]</text>
+<text x="1236.2" y="192" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">access_READS_SYSTEM [1]</text>
+<text x="1580.4" y="72" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">access_READS_SYSTEM [1]</text>
+<text x="970.0" y="153" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">access_WRITES_SOUND [1]</text>
+<text x="1212" y="111" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">access_WRITES_SOUND [1]</text>
+<text x="2871.8" y="286" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">access_WRITES_SOUND [1]</text>
+<text x="970.0" y="166" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">access_WRITES_SYSTEM [1]</text>
+<text x="2871.8" y="299" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">access_WRITES_SYSTEM [1]</text>
+<text x="970.0" y="179" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">access_READS_RANDOM [1]</text>
+<text x="2871.8" y="312" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">access_READS_RANDOM [1]</text>
+<text x="970.0" y="192" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">access_READS_SECRET [1]</text>
+<text x="2871.8" y="325" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">access_READS_SECRET [1]</text>
+<text x="970.0" y="205" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">access_WRITE_POST [1]</text>
+<text x="2903.9" y="85" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">access_WRITE_POST [1]</text>
+<text x="970.0" y="218" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">access_WRITE_POWER [1]</text>
+<text x="2895.3" y="192" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">access_WRITE_POWER [1]</text>
+<text x="1338.4" y="85" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">SPEAKER [1]</text>
+<text x="3630.6" y="49.5" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">SPEAKER [1]</text>
+<text x="3432.8" y="72" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">system_register_w [18]</text>
+<text x="1580.4" y="98" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">system_register_w [18]</text>
+<text x="1314.2" y="179" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">reads_w [1]</text>
+<text x="2202.9" y="72" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">reads_w [1]</text>
+<text x="923.6" y="72" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">near_clock [2]</text>
+<text x="1212" y="124" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">near_clock [2]</text>
+<text x="2903.9" y="111" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">near_clock [2]</text>
+<text x="2895.3" y="205" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">near_clock [2]</text>
+<text x="148.8" y="301.5" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">D [18]</text>
+<text x="3287.1" y="85" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">const0_w [18]</text>
+<text x="3287.1" y="98" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">const0_w [18]</text>
+<text x="3287.1" y="124" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">const0_w [18]</text>
+<text x="3287.1" y="137" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">const0_w [18]</text>
+<text x="3287.1" y="176" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">const1_w [16]</text>
+<text x="274.4" y="79" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">REG [2]</text>
+<text x="646.2" y="187.5" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">access_amplifier_w [2]</text>
+<text x="1459.4" y="65.5" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">sound_Q [18]</text>
+<text x="3150.1" y="155.5" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">post_w [18]</text>
+<text x="3154.4" y="181.5" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">power_w [2]</text>
+<text x="3166.1" y="265.5" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">outside_NUMBER [18]</text>
+<text x="3166.1" y="278.5" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">outside_SPEED [18]</text>
+<text x="1792.0" y="65.5" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">chosen_half_w [18]</text>
+<text x="2098.7" y="65.5" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">amplifier_w [18]</text>
+<text x="2407.2" y="65.5" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">D [18]</text>
+</g>
+</svg>

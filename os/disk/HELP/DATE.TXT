@@ -1,0 +1,10 @@
+DATE [month-day-year]
+
+Shows the date, or sets it: DATE 12-26-2026, also 12/26/26 or 2026-12-26.
+It holds for all programs and for the dates of files. The clock has a battery:
+it goes on from there, also when the computer is off and on again.
+
+DATE /HOST takes date and time from the computer that runs this simulation
+again.
+
+AT waits for a date and a time and then runs a command.

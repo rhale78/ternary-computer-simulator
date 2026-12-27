@@ -1,0 +1,10 @@
+SORT [name] [/R] [/N] [/U] [/+column]
+command | SORT
+
+Sorts lines. Capitals and small letters count as the same.
+
+  /R   from Z to A             /N   by numbers instead of letters
+  /U   equal lines only once   /+9  looks at each line from column 9 on
+
+  DIR /B | SORT /R
+  PS | SORT /R /N /+40         the largest programs first

@@ -1,0 +1,23 @@
+CONVERT from to [/FROM:form] [/TO:form] [/E:CRLF] [/E:LF] [/R]
+
+Writes the content of a file in another form. Forms:
+
+  TEXT     one character in each tryte, as EDIT writes it
+  TRYTES   as they are, any value
+  UTF8  UTF16  UTF16BE  LATIN1  CP437    texts of other computers, in bytes
+  BYTES    one byte in each tryte, 0 to 255
+  PACKED   seven bytes in four trytes
+  TRITS    a .TRB file: trytes in bytes, with a check sum
+  HEX  BASE64    bytes written with letters and digits
+
+Without /FROM the content decides, and CONVERT says what it took it for.
+Without /TO the new name decides: .TRB .HEX .B64 .TXT, and .EXE .PIC .PAK
+for TRYTES. Everything else is BYTES.
+
+  /E:CRLF  /E:LF   the lines end as in Windows, or as here
+  /R               writes a ? for characters that the other side does not have
+
+What does not fit is refused, and the old file stays.
+
+  CONVERT H:OLD.TXT NEW.TXT /FROM:CP437
+  CONVERT GAME.EXE GAME.TRB

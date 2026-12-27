@@ -1,0 +1,315 @@
+Sizes that do not fit: each one is refused before anything is multiplied or added, and the message has the line.
+
+#### a list with too many items
+say "a"
+let l = list(100_000_000, 1)
+say l.length
+----
+a
+A.TCT(2): error: a list cannot have 100000000 items
+[exit 1]
+
+#### a size that wraps around to a small one
+let l = list(193_710_244, 1)
+----
+A.TCT(1): error: a list cannot have 193710244 items
+[exit 1]
+
+#### one more than the limit
+let l = list(500_001, 1)
+----
+A.TCT(1): error: a list cannot have 500001 items
+[exit 1]
+
+#### the limit itself is more than the memory
+let l = list(500_000, 1)
+----
+A.TCT(1): error: there is no memory left
+[exit 1]
+
+#### a large list
+let l = list(100_000, 7)
+l[99_999] = 1
+say l.length, l[0], l[-1], sum(l)
+----
+100000 7 1 699994
+
+#### a negative number of items
+var n = -1
+let l = list(n, 1)
+----
+A.TCT(2): error: a list cannot have -1 items
+[exit 1]
+
+#### ranges as lists
+fun try_it(from: int, to: int)
+    try
+        let l: list of int = from..to
+        say l.length
+    catch e
+        say e
+    end try
+end fun
+try_it(-190_000_000, 190_000_000)
+try_it(1, 100_000_000)
+try_it(-193_710_244, 193_710_244)
+try_it(193_710_242, 193_710_244)
+try_it(-193_710_244, -193_710_243)
+try_it(5, 1)
+let top = 193_710_244
+say [top - 1..top], [top - 5..top by 3], [-top + 1..-top by -1], [-top..top by top]
+let l = [-190_000_000..190_000_000]
+----
+a list cannot have so many items
+a list cannot have so many items
+a list cannot have so many items
+3
+2
+0
+[193710243, 193710244] [193710239, 193710242] [-193710243, -193710244] [-193710244, 0, 193710244]
+A.TCT(17): error: a list cannot have so many items
+[exit 1]
+
+#### a range with steps as a list
+let l = [-190_000_000..190_000_000 by 7]
+----
+A.TCT(1): error: a list cannot have so many items
+[exit 1]
+
+#### loops up to the largest int
+let top = 193_710_244
+var n = 0
+for i in top - 2..top
+    n += 1
+    if i = top - 1 then continue
+    write i, ""
+end for
+for i in top - 5..top by 3
+    write i, ""
+end for
+for i in -top + 2..-top by -1
+    write i, ""
+end for
+for i in -top + 2..-top by -5
+    write i, ""
+end for
+var by = 100_000_000
+for i in -top..top by by
+    write i, ""
+end for
+by = -by
+for i in top..-top by by
+    write i, ""
+end for
+for i in 3..2
+    say "never"
+end for
+for i in 3..2 by 5
+    say "never"
+end for
+say n
+----
+193710242 193710244 193710239 193710242 -193710242 -193710243 -193710244 -193710242 -193710244 -93710244 6289756 106289756 193710244 93710244 -6289756 -106289756 3
+
+#### a long loop needs no list
+var n = 0
+for i in -190_000_000..190_000_000
+    n += 1
+    if n = 1000 then break
+end for
+say n, 5 in -190_000_000..190_000_000
+----
+1000 yes
+
+#### a list that grows
+let l: list of int = []
+fun more()
+    l.add(1)
+end fun
+while yes
+    more()
+end while
+----
+A.TCT(3): error: there is no memory left
+[exit 1]
+
+#### two lists in one
+let l = list(100_000, 1)
+let k = l + l + l + l + l + l
+----
+A.TCT(2): error: there is no memory left
+[exit 1]
+
+#### a text that is repeated
+say "ab".repeat(0) + "." + "".repeat(193_710_244) + ".", "ab".repeat(-5) + "."
+say "ab".repeat(100_000).length
+try
+    say "ab".repeat(100_000_000).length
+catch e
+    say e
+end try
+try
+    say "abc".repeat(129_140_163).length
+catch e
+    say e
+end try
+say "a".repeat(999_998)
+----
+.. .
+200000
+a text cannot have so many characters
+a text cannot have so many characters
+A.TCT(13): error: a text cannot have so many characters
+[exit 1]
+
+#### a text just below the limit
+let t = "a".repeat(999_000)
+----
+A.TCT(1): error: there is no memory left
+[exit 1]
+
+#### a text that doubles
+var t = "0123456789"
+while yes
+    t = t + t
+end while
+----
+A.TCT(3): error: there is no memory left
+[exit 1]
+
+#### a text with a value that doubles
+var t = "0123456789"
+while yes
+    t = "{t}{t}"
+end while
+----
+A.TCT(3): error: there is no memory left
+[exit 1]
+
+#### a wide value
+let x = 5
+say "{x:243}".length
+let s = "{x:100000000}"
+----
+A.TCT(3): error: a width goes up to 243, and up to 12 places can stand behind the point
+
+#### a width that wraps around to a small one
+let x = 5
+let s = "{x:387420490}"
+let t = "{2.5:0.387420490}"
+----
+A.TCT(2): error: a width goes up to 243, and up to 12 places can stand behind the point
+A.TCT(3): error: a width goes up to 243, and up to 12 places can stand behind the point
+
+#### a map that grows
+let m: map of int to int = {}
+var i = 0
+while yes
+    i += 1
+    m[i] = i
+end while
+----
+A.TCT(5): error: there is no memory left
+[exit 1]
+
+#### objects until the memory is full
+class Node
+    let next: Node?
+    let filling: int
+    new(next, filling)
+end class
+var first: Node? = nothing
+var n = 0
+try
+    while yes
+        first = Node(first, n)
+        n += 1
+    end while
+catch e
+    first = nothing
+    say e, n > 10_000
+end try
+say collect() < 5000
+var second: Node? = nothing
+while yes
+    second = Node(second, 1)
+end while
+----
+there is no memory left yes
+yes
+A.TCT(20): error: there is no memory left
+[exit 1]
+
+#### everything is as it was after the memory was full
+let m: map of int to int = {}
+let l: list of int = []
+var i = 0
+var ballast: list of list of int = []
+fun check_all(entries: int, items: int) -> truth
+    if m.length <> entries or l.length <> items then return no
+    for k in 1..entries
+        if m[k] <> 3 * k then return no
+    end for
+    for k in 0..items - 1
+        if l[k] <> k then return no
+    end for
+    return yes
+end fun
+try
+    while yes
+        ballast.add(list(2000, 1))
+    end while
+catch e
+    say e
+end try
+for turn in 1..3
+    try
+        while yes
+            i = m.length + 1
+            m[i] = 3 * i
+        end while
+    catch e
+        say "map:", e
+    end try
+    try
+        while yes
+            l.add(l.length)
+        end while
+    catch e
+        say "list:", e
+    end try
+    say check_all(m.length, l.length), m.length > 5
+    ballast.pop()
+    ballast.pop()
+end for
+ballast.clear()
+let entries = m.length
+let items = l.length
+for k in 1..50
+    m.remove(k)
+    l.pop()
+end for
+for k in 1..entries // 2 where k > 50
+    m.remove(k)
+end for
+say m.length < entries, l.length = items - 50
+for k in 1..entries // 2
+    m[k] = 3 * k
+end for
+for k in items - 50..items - 1
+    l.add(k)
+end for
+say check_all(entries, items)
+----
+there is no memory left
+map: there is no memory left
+list: there is no memory left
+yes yes
+map: there is no memory left
+list: there is no memory left
+yes yes
+map: there is no memory left
+list: there is no memory left
+yes yes
+yes yes
+yes

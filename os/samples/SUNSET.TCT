@@ -1,0 +1,31 @@
+# SUNSET.TCT - a drawing. A colour has three trits: red, green, blue. A click plants a tree.
+
+window Sunset "Sunset" size 60 by 18
+    canvas sky at 0, 0 size 60 by 17
+    label at 1, 17 "{trees} trees. Click on the ground to plant one."
+    var trees = 0
+
+    fun opened()
+        let bands = [0t--0, 0t--+, 0t0-0, 0t+--, 0t+0-, 0t++-]
+        let high = sky.height // 2 // bands.length
+        for i in 0..bands.length - 1
+            sky.fill(0, i * high, sky.width, high, bands[i])
+        end for
+        sky.disc(sky.width // 2, sky.height // 2, 40, 0t++0)
+        sky.fill(0, sky.height // 2, sky.width, sky.height // 2 + 1, 0t-0-)
+        for i in 1..8
+            tree(random(10, sky.width - 10), random(sky.height // 2 + 20, sky.height - 5))
+        end for
+    end fun
+
+    fun tree(x: int, y: int)
+        let size = (y - sky.height // 2) // 4 + 4          # what is near is large
+        sky.fill(x - size // 6, y - size, size // 3 + 1, size, 0t0--)
+        sky.disc(x, y - size - size // 2, size, 0t-+-)
+        trees += 1
+    end fun
+
+    on sky.mouse(m) where m.button = 1 and m.y > sky.height // 2 do tree(m.x, m.y)
+end window
+
+show Sunset()

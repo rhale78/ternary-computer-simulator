@@ -1,0 +1,8 @@
+CD [path]          also: CHDIR
+
+Changes the current directory. Without a path it shows where you are.
+
+  CD \LIB        a directory at the top of the drive
+  CD SAMPLES     one below the current directory
+  CD ..          one up
+  H:             changes to the shared folder,  C:  back to the disk

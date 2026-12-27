@@ -1,0 +1,17 @@
+LINK [TEST [CHIP] | ECHO | CHAT | SEND file | RECEIVE [folder]]
+
+Talks to another computer over the serial port. What is plugged into the socket
+is chosen in the settings of the web page: nothing, a loopback plug or a cable.
+
+  LINK                   the state of the line
+  LINK TEST              sends 729 trytes round and compares them. Needs the
+                         loopback plug, or LINK ECHO on the other side
+  LINK TEST CHIP         the same inside the chip, without the socket
+  LINK ECHO              sends back whatever arrives
+  LINK CHAT              above what you type, below what the other side types
+  LINK SEND A.TXT        sends a file to LINK RECEIVE on the other side
+  LINK RECEIVE C:\T      takes one file, into this directory or the one named.
+                         It replaces a file of that name when it is complete.
+                         Until then it is called LINKPART
+
+Esc or Ctrl+C ends each of them, and the other side is told.

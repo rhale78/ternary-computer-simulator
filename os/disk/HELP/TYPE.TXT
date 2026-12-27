@@ -1,0 +1,7 @@
+TYPE name [name ...]
+
+Shows text files. For long ones use MORE.
+
+  TYPE README.TXT
+  TYPE *.BAT
+  TYPE LONG.TXT | MORE

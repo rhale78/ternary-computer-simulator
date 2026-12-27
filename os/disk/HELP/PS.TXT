@@ -1,0 +1,19 @@
+PS
+
+Lists the running programs: number (pid), who started it, screen, state,
+address, size and the processor time it has used.
+
+  ready      could run, waits for its turn
+  running    has the processor right now
+  sleeping   waits for a key, the disk, a pipe or the clock
+  waiting    waits for a program it has started
+
+A program can have several threads. They are listed below it, with what
+they wait for. "waits for mutex of 7" means that thread 7 has to give the
+mutex back first. When threads wait for each other in a circle, PS says
+"Deadlock". Only the end of the program helps then.
+
+"mutex BACKUP of 7" is a mutex with a name, which several programs share.
+See HELP MUTEX.
+
+KILL ends a program.

@@ -1,0 +1,7 @@
+TERCET name.TCT [out.C]
+
+The first of the three programs that TCT starts one after the other: it
+translates Tercet into C, and CC and ASM make the program of that. Without
+the second name it only looks for mistakes.
+
+TCT is what you want: HELP TCT.

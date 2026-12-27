@@ -1,0 +1,9 @@
+WC [name ...] [/R]
+command | WC
+
+Counts lines, words and characters. A character is a tryte.
+
+  /R  also the files in all directories below
+
+  WC *.C
+  TYPE LETTER.TXT | WC

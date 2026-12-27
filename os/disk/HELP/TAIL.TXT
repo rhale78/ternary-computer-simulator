@@ -1,0 +1,11 @@
+TAIL [name ...] [/lines] [/+line]
+command | TAIL [/lines] [/+line]
+
+Shows the last lines of a text, 10 if you do not say how many.
+
+  /+5   everything from line 5 on
+
+  TAIL README.TXT /5
+  PS | TAIL /+2              without the headings
+
+HEAD shows the first ones.

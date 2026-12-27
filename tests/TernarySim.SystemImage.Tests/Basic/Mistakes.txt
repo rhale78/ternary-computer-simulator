@@ -1,0 +1,510 @@
+### words
+10 PRINT "start"
+20 a = 5
+30 PRNT a
+---
+Line 30: I do not know the statement PRNT
+30 PRNT a
+        ^
+### number expected
+10 a = 1
+40 a = "text"
+---
+Line 40: I expected a number here, not a text
+40 a = "text"
+       ^
+### zero
+10 PRINT "before"
+20 a = 0
+30 PRINT 1 / a
+---
+before
+Line 30: I cannot divide by zero
+30 PRINT 1 / a
+### unnumbered
+PRINT 1
+
+PRINT LOG(0)
+---
+ 1
+Line 3: There is a logarithm only for numbers above 0
+PRINT LOG(0)
+### nowhere
+10 GOTO 50
+---
+Line 10: There is no line 50
+10 GOTO 50
+### open for
+10 FOR i = 1 TO 3
+20 PRINT i
+---
+Line 10: This FOR has no NEXT
+10 FOR i = 1 TO 3
+### next
+10 NEXT
+---
+Line 10: This NEXT has no FOR before it
+10 NEXT
+### crossing
+10 FOR i = 1 TO 2
+20 IF i = 1 THEN
+30 NEXT
+---
+Line 30: I expected END IF before this NEXT
+30 NEXT
+### index
+10 DIM a(5)
+20 a(6) = 1
+---
+Line 20: The index 6 is outside of the array (0 to 5)
+20 a(6) = 1
+### overflow
+10 a% = 100000
+20 a% = a% * a%
+---
+Line 20: The result is too large for whole numbers (193710244 is the limit)
+20 a% = a% * a%
+### recursion
+10 Forever 1
+20 SUB Forever (n)
+30 Forever n + 1
+40 END SUB
+---
+Line 30: SUBs and FUNCTIONs call each other too often (1000 calls are the limit)
+30 Forever n + 1
+### deep frames
+10 PRINT F(1)
+20 FUNCTION F (n)
+30 a = 1: b = 2: c = 3: d = 4: e = 5
+40 F = F(n + 1) + a
+50 END FUNCTION
+---
+Line 20: The calls inside each other need too much memory
+20 FUNCTION F (n)
+### long text
+10 a$ = "abc"
+20 a$ = a$ + a$: GOTO 20
+---
+Line 20: The text is too long (19683 characters are the limit)
+20 a$ = a$ + a$: GOTO 20
+### many texts
+10 DIM a$(9000)
+20 FOR i% = 0 TO 9000: a$(i%) = STRING$(1000, "x"): NEXT
+---
+Line 20: There is not enough memory for this text
+20 FOR i% = 0 TO 9000: a$(i%) = STRING$(1000, "x"): NEXT
+### huge array
+10 DIM a(2000, 2000)
+---
+Line 10: There is not enough memory for an array of this size
+10 DIM a(2000, 2000)
+### gosub
+10 GOSUB 10
+---
+Line 10: There are too many GOSUBs without a RETURN
+10 GOSUB 10
+### return
+10 RETURN
+---
+Line 10: RETURN without GOSUB
+10 RETURN
+### file
+10 OPEN "NOTHING.DAT" FOR INPUT AS #1
+---
+Line 10: I cannot open NOTHING.DAT: File not found
+10 OPEN "NOTHING.DAT" FOR INPUT AS #1
+### data
+10 READ a, b
+20 DATA 1
+---
+Line 10: There are no more DATA to read
+10 READ a, b
+### data type
+10 READ a
+20 DATA one
+---
+Line 10: The next DATA item is "one", but I need a number
+10 READ a
+### bracket
+10 PRINT (1 + 2
+---
+Line 10: I expected ) here
+10 PRINT (1 + 2
+### arguments
+10 Draw 1
+20 SUB Draw (a, b)
+30 END SUB
+---
+Line 10: DRAW needs 2 values
+10 Draw 1
+### constant
+10 CONST a = 1
+20 a = 2
+---
+Line 20: A is a constant and cannot be changed
+20 a = 2
+     ^
+### function name
+10 len = 5
+---
+Line 10: LEN is a function of BASIC and cannot be a variable
+10 len = 5
+       ^
+### sub open
+10 SUB a
+20 PRINT
+---
+Line 10: This SUB or FUNCTION has no END SUB
+10 SUB a
+### picture
+10 PSET (1, 1)
+---
+Line 10: Drawing needs SCREEN 1 or SCREEN 2 first
+10 PSET (1, 1)
+### graphics error
+10 SCREEN 1
+20 PRINT "in the picture"
+30 PRINT SQR(-1)
+---
+Line 30: There is no square root of a negative number
+30 PRINT SQR(-1)
+### input end
+10 INPUT a
+### input end.in
+---
+? 
+Line 10: There is no more input
+10 INPUT a
+### brackets
+10 PRINT ((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))
+---
+Line 10: There are too many brackets inside each other
+10 PRINT ((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))
+                                       ^
+### functions inside
+10 PRINT ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(1
+---
+Line 10: There are too many brackets inside each other
+10 PRINT ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(ABS(1
+                                                                                                                                 ^
+### colour
+10 COLOR 99
+---
+Line 10: Colours go from -13 (black) to 13 (white)
+10 COLOR 99
+### jump into sub
+10 GOTO 30
+20 SUB a
+30 PRINT
+40 END SUB
+---
+Line 10: A jump cannot go into or out of a SUB or FUNCTION
+10 GOTO 30
+### twice
+10 a: PRINT 1
+20 a: PRINT 2
+---
+Line 20: The label A is there twice
+20 a: PRINT 2
+   ^
+### using
+10 PRINT USING "###"; "x"
+---
+Line 10: This field of USING is for a number, not for a text
+10 PRINT USING "###"; "x"
+### rest
+10 PRINT 5 6 : a = 1 2
+---
+Line 10: I do not understand the rest of this statement
+10 PRINT 5 6 : a = 1 2
+                     ^
+
+### loop entered from the side
+10 GOTO 30
+20 FOR I = 1 TO 3
+30 PRINT I;
+40 NEXT I
+---
+ 0
+Line 40: This NEXT was reached without its FOR
+40 NEXT I
+### whole loop entered from the side
+10 GOTO 30
+20 FOR I% = 1 TO 3
+30 PRINT I%;
+40 NEXT I%
+---
+ 0
+Line 40: This NEXT was reached without its FOR
+40 NEXT I%
+### loop to the largest number
+10 FOR I% = 193710240 TO 193710244
+20 NEXT
+---
+Line 10: The end of this FOR and its STEP are too large together for whole numbers (193710244 is the limit)
+10 FOR I% = 193710240 TO 193710244
+### array larger than all numbers
+10 DIM a(193710244)
+---
+Line 10: There is not enough memory for an array of this size
+10 DIM a(193710244)
+### array over the whole range
+10 DIM a(-193710244 TO 193710244)
+---
+Line 10: There is not enough memory for an array of this size
+10 DIM a(-193710244 TO 193710244)
+### printing into a file for input
+10 OPEN "Z.DAT" FOR OUTPUT AS #1: CLOSE
+20 OPEN "Z.DAT" FOR INPUT AS #1
+30 PRINT #1, "x"
+---
+Line 30: The file #1 is open for INPUT, not for OUTPUT
+30 PRINT #1, "x"
+### reading a file for output
+10 OPEN "Z.DAT" FOR OUTPUT AS #1
+20 INPUT #1, a
+---
+Line 20: The file #1 is open for OUTPUT, not for INPUT
+20 INPUT #1, a
+### tab too far
+10 PRINT TAB(193710244); "x"
+---
+Line 10: TAB and SPC go up to 19683
+10 PRINT TAB(193710244); "x"
+### mark under a tab
+10 	IF 1 THEN
+20 	 a$ = 1
+---
+Line 20: I expected a text here, not a number
+20 	 a$ = 1
+   	      ^
+### deep expression in a deep call
+10 PRINT F(1)
+20 FUNCTION F (n)
+30 F = n OR 1 AND 1 = 1 + 5 MOD 7 \ 2 * G(1,1,1,1,1,1,1,1,1 OR 1 AND 1 = 1 + 5 MOD 7 \ 2 * G(1,1,1,1,1,1,1,1,1 OR 1 AND 1 = 1 + 5 MOD 7 \ 2 * F(n + 1)))
+40 END FUNCTION
+50 FUNCTION G (a, b, c, d, e, f, g, h, i)
+60 END FUNCTION
+---
+Line 20: The calls inside each other need too much memory
+20 FUNCTION F (n)
+### a type twice
+10 DIM a% AS INTEGER
+---
+Line 10: The last character of A% tells its type already
+10 DIM a% AS INTEGER
+          ^
+### an unknown type
+10 DIM a AS NUMBER
+---
+Line 10: I expected a type here: INTEGER, LONG, SINGLE, DOUBLE, STRING, TRIT or a TYPE
+10 DIM a AS NUMBER
+            ^
+### a text of a fixed length
+10 DIM a AS STRING * b
+---
+Line 10: I expected the length of the text here: a number from 1 to 19683, or a CONST with such a number
+10 DIM a AS STRING * b
+                     ^
+### two types
+10 DIM a AS INTEGER
+20 DIM a AS STRING
+---
+Line 20: A has another type already
+20 DIM a AS STRING
+### a type after the first use
+10 a = 1.5
+20 DIM a AS INTEGER
+---
+Line 20: A was used before it got this type
+20 DIM a AS INTEGER
+### text in a declared number
+10 DIM a AS INTEGER
+20 a = "x"
+---
+Line 20: I expected a number here, not a text
+20 a = "x"
+       ^
+### letters of deftype
+10 DEFINT AB
+---
+Line 10: I expected letters here, as in DEFINT A-Z
+10 DEFINT AB
+          ^
+### deftype in the middle
+10 a = 1: DEFINT A
+---
+Line 10: DEFINT must be the first word of a line
+10 a = 1: DEFINT A
+          ^
+### static outside
+10 STATIC a
+---
+Line 10: STATIC belongs into a SUB or FUNCTION. The variables of the main program keep their values anyway
+10 STATIC a
+          ^
+### resume without error
+10 RESUME NEXT
+---
+Line 10: RESUME without an error
+10 RESUME NEXT
+### resume in a sub
+10 SUB A
+20 RESUME
+30 END SUB
+---
+Line 20: In a SUB, RESUME needs an ON LOCAL ERROR GOTO above it
+20 RESUME
+### handler in a sub
+10 ON ERROR GOTO 30
+20 SUB A
+30 PRINT
+40 END SUB
+---
+Line 10: ON ERROR and RESUME need a line of the main program, not one in a SUB
+10 ON ERROR GOTO 30
+### no such handler
+10 ON ERROR GOTO 99
+---
+Line 10: There is no line 99
+10 ON ERROR GOTO 99
+### error in the handler
+10 ON ERROR GOTO 40
+20 PRINT 1 / 0
+30 END
+40 PRINT "handler"
+50 PRINT SQR(-1)
+---
+handler
+Line 50: There is no square root of a negative number
+50 PRINT SQR(-1)
+### handler gives up
+10 ON ERROR GOTO 40
+20 PRINT 1 / 0
+30 END
+40 PRINT "handler"
+50 ON ERROR GOTO 0
+---
+handler
+Line 20: I cannot divide by zero
+20 PRINT 1 / 0
+### error with a number
+10 ERROR 77
+---
+Line 10: Error 77
+10 ERROR 77
+### error known
+10 ERROR 53
+---
+Line 10: File not found
+10 ERROR 53
+### clear in a sub
+10 CLEAR 5
+20 A
+30 SUB A
+40 CLEAR
+50 END SUB
+---
+Line 40: CLEAR belongs into the main program
+40 CLEAR
+### width too large
+10 WIDTH 40, 50
+---
+Line 10: The screen has 25 rows and 80 columns
+10 WIDTH 40, 50
+### hexadecimal without digits
+10 PRINT &HG
+---
+Line 10: I expected a value here: a number, a text or a name
+10 PRINT &HG
+         ^
+### hexadecimal too large
+10 PRINT &HFFFFFFFF
+---
+Line 10: The number is too large
+10 PRINT &HFFFFFFFF
+         ^
+### line number
+10 PRINT "x"
+99999999 PRINT "y"
+---
+Line numbers go from 1 to 9999999
+### record without a field
+TYPE T
+  a AS INTEGER
+END TYPE
+DIM r AS T
+PRINT r
+---
+Line 5: R is a whole record. Name one of its fields, as in R.A
+PRINT r
+      ^
+### unknown field
+TYPE T
+  a AS INTEGER
+END TYPE
+DIM r(3) AS T
+r(1).b = 3
+---
+Line 5: T has no field B
+r(1).b = 3
+     ^
+### records of two types
+TYPE T
+  a AS INTEGER
+END TYPE
+TYPE U
+  a AS INTEGER
+END TYPE
+DIM r AS T, s AS U
+r = s
+---
+Line 8: Both records must have the same TYPE
+r = s
+    ^
+### type without end
+TYPE T
+  a AS INTEGER
+---
+Line 1: There is no END TYPE for this TYPE
+TYPE T
+^
+### declare that lies
+DECLARE SUB A (x$)
+A 5
+SUB A (x)
+END SUB
+---
+Line 1: A looks different in its own first line
+DECLARE SUB A (x$)
+### declare of nothing
+DECLARE SUB A (x$)
+---
+Line 1: There is no SUB or FUNCTION A in this program
+DECLARE SUB A (x$)
+### record too long for the file
+TYPE T
+  a AS STRING * 20
+END TYPE
+DIM r AS T
+OPEN "R.DAT" FOR RANDOM AS #1 LEN = 10
+PUT #1, 1, r
+---
+Line 6: The record is longer than LEN in the OPEN of this file
+PUT #1, 1, r
+### a text without length in a random file
+OPEN "R.DAT" FOR RANDOM AS #1
+PUT #1, 1, a$
+---
+Line 2: A text in a RANDOM file needs a fixed length: DIM ... AS STRING * 20
+PUT #1, 1, a$
+### play
+PLAY "T200 L64 o2 Q"
+---
+Line 1: PLAY does not know Q
+PLAY "T200 L64 o2 Q"
+### draw
+SCREEN 1: DRAW "U5 Q"
+---
+Line 1: DRAW does not know Q
+SCREEN 1: DRAW "U5 Q"

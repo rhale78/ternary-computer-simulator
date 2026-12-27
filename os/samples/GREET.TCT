@@ -1,0 +1,9 @@
+# GREET.TCT - the first program: TCT /R GREET.TCT translates and runs it.
+
+let name = ask "What is your name? "
+
+if name = ""
+    say "Hello, whoever you are!"
+else
+    say "Hello, {name}! Your name has {name.length} letters."
+end if

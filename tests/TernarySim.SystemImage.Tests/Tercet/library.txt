@@ -1,0 +1,588 @@
+What is built in for every day: big numbers, sets, classes for any type, dates, CSV, check sums. See core.txt for the form.
+
+#### pi and atan2
+say pi, atan2(1.0, 1.0) * 4.0, atan2(-1, 0)
+fun f(pi: int) = pi + 1
+say f(4)
+----
+3.14159 3.14159 -1.5708
+5
+
+#### padding
+say "[" + "ab".pad(5) + "][" + "ab".pad_left(5) + "][" + "7".pad_left(3, "0") + "][" + "abc".pad(2) + "]"
+say "a".pad(4, ".")
+try
+    say "a".pad(4, "xy")
+catch e
+    say e
+end try
+----
+[ab   ][   ab][007][abc]
+a...
+one character is needed to fill a text, not "xy"
+
+#### the place of something that has to be there
+let l = [5, 6, 7]
+say l.index(6), "banana".index("nan")
+try
+    say l.index(9)
+catch e
+    say e
+end try
+on error(e) do say e.kind, e.text
+say "abc".index("x")
+----
+1 2
+9 is not in this list
+place "x" is not in this text
+[exit 1]
+
+#### sort by a key
+class Person
+    let name: text
+    let age: int
+    new(name, age)
+end class
+let l = [Person("Ann", 30), Person("Bob", 20), Person("Cid", 30), Person("Di", 5)]
+l.sort_by(fn(p) -> -p.age)
+say [p.name for p in l]
+l.sort_by(fn(p) -> p.name.length)
+say [p.name for p in l]
+var words = ["pear", "fig", "apple"]
+words.sort_by(fn(w) -> (w.length, w))
+say words
+words.sort_by(fn(w) do
+    return w
+end fn)
+say words
+on change(words) do say "sorted"
+words.sort_by(fn(w) -> -w.length)
+----
+["Ann", "Cid", "Bob", "Di"]
+["Di", "Ann", "Cid", "Bob"]
+["fig", "pear", "apple"]
+["apple", "fig", "pear"]
+sorted
+
+#### shuffle
+let l = [x for x in 1..50]
+let before = l.copy()
+l.shuffle()
+say l = before, l.length, sum(l)
+l.sort()
+say l = before
+let one = [7]
+one.shuffle()
+say one
+----
+no 50 1275
+yes
+[7]
+
+#### numbered and items
+for (i, name) in ["a", "b"].numbered()
+    say i, name
+end for
+let ages = {"Ann": 30, "Bob": 20}
+say ages.items()
+for (k, v) in ages.items()
+    say k, v
+end for
+let l = ages.items()
+l.sort_by(fn(p) -> p[1])
+say l[0]
+----
+0 a
+1 b
+[("Ann", 30), ("Bob", 20)]
+Ann 30
+Bob 20
+("Bob", 20)
+
+#### big numbers
+let a = big("123456789012345678901234567890")
+let b: big = 98765432
+say a + b, a - b, b - a
+say a * b
+say a // b, a % b, -a // b, -a % b
+say a // big("100000000000000000000"), a % big("100000000000000000000")
+say big(2) ** 100, big(-3) ** 3, big(5) ** 0
+say a > b, a = a + 0, b <=> a, a <> b, -a < b
+say abs(-a), sign(-a), sign(big(0)), min(a, b), max(a, 5)
+say int(b) + 1, real(b), big(2.6), big(7.9d), big("-42") + 1
+say sum([a, b, 1]), least([a, b]), most([a, b])
+var f: big = 1
+for i in 1..30
+    f *= i
+end for
+say f
+say "{f:40}|", text(f).length
+----
+123456789012345678901333333322 123456789012345678901135802458 -123456789012345678901135802458
+12193263100137174310013717430989178480
+1249999989999999988874 98764322 -1249999989999999988874 -98764322
+1234567890 12345678901234567890
+1267650600228229401496703205376 -27 1
+yes yes -1 yes yes
+123456789012345678901234567890 -1 0 98765432 123456789012345678901234567890
+98765433 9.87654e+07 2 7 -41
+123456789012345678901333333323 98765432 123456789012345678901234567890
+265252859812191058636308480000000
+       265252859812191058636308480000000| 33
+
+#### big numbers that go wrong
+fun tried(s: text)
+    try
+        say big(s)
+    catch e
+        say e
+    end try
+end fun
+tried("12x")
+tried("")
+tried("-")
+tried("  +0012 ")
+try
+    say int(big("193710245"))
+catch e
+    say e
+end try
+say int(big("-193710244"))
+try
+    say big(1) // big(0)
+catch e
+    say e
+end try
+on error(e) do say e.kind, e.text
+say big(2) ** -1
+----
+"12x" is no whole number
+"" is no whole number
+"-" is no whole number
+12
+193710245 does not fit into an int
+-193710244
+division by zero
+number a whole number to a negative power is not whole; write real(x) ** n
+[exit 1]
+
+#### division of large numbers
+var bad = 0
+var x: big = 7
+for i in 1..25
+    x = x * 99999989 + i
+    var y: big = 3
+    for j in 1..i
+        y = y * 10007 + 9999
+        if (x // y) * y + x % y <> x or x % y >= y then bad += 1
+        if x // y * y > x then bad += 1
+    end for
+end for
+say bad, text(x).length
+let ten = big(10) ** 40
+say (ten - 1) // (big(10) ** 20), (ten - 1) % (big(10) ** 20 + 1), ten // ten, (ten - 1) // ten
+----
+0 201
+99999999999999999999 0 1 0
+
+#### sets
+var s = {3, 1, 3, 2}
+say s, s.length, 3 in s, 4 in s
+s.add(4)
+s.add(1)
+s.remove(3)
+s.remove(77)
+say s, s.to_list()
+let t = [1, 9, 9].to_set()
+say s & t, s | t, s - t, t - s
+say {1, 2} = {2, 1}, {1, 2} = {1, 3}, {1} <> {1, 2}
+var words: set of text = {}
+for w in "the cat and the dog".split(" ")
+    words.add(w)
+end for
+say words
+for w in words where w.length = 3 sort by w
+    write w, " "
+end for
+say ""
+let c = words.copy()
+c.clear()
+say c, words.length, c = {}
+fun size(s: set of int = {}) = s.length
+say size(), size({5, 6})
+let many: map of text to set of int = {"a": {1}, "b": {}}
+many["b"].add(5)
+say many
+say [x * 2 for x in s sort by -x]
+----
+{3, 1, 2} 3 yes no
+{1, 2, 4} [1, 2, 4]
+{1} {1, 2, 4, 9} {2, 4} {9}
+yes no yes
+{"the", "cat", "and", "dog"}
+and  cat  dog  the  
+{} 4 yes
+0 2
+{"a": {1}, "b": {5}}
+[8, 4, 2]
+
+#### watches of sets
+var s: set of int = {}
+on change(s) do say "now", s
+on added(s) do say "in", event.value
+on removed(s) do say "out", event.value
+when 5 in s do say "five"
+s.add(5)
+s.add(5)
+s.add(6)
+s.remove(5)
+s = {6}
+----
+now {5}
+in 5
+five
+now {5, 6}
+in 6
+now {6}
+out 5
+
+#### a class for any type
+class Stack of T
+    let items: list of T = []
+    fun push(x: T)
+        items.add(x)
+    end fun
+    fun pop() -> T = items.pop()
+    prop empty = items.length = 0
+end class
+let s = Stack of int()
+s.push(3)
+s.push(4)
+say s.pop() + 1, s.empty
+let t: Stack of text = Stack()
+t.push("a")
+say t.pop() + "b", t.empty
+class Undo is Stack of text
+    fun last() -> text = items[-1]
+end class
+let u = Undo()
+u.push("typed")
+say u.last(), u is Undo
+fun top(s: Stack of int) = s.pop()
+say top(s)
+let nested = Stack of (Stack of int)()
+nested.push(s)
+say nested.pop().empty
+----
+5 no
+ab yes
+typed yes
+3
+yes
+
+#### a class for several types
+class Pair of (A, B)
+    let first: A
+    let second: B
+    new(first, second)
+    fun turned() -> Pair of (B, A) = Pair(second, first)
+    fun text() -> text = "<{first}|{second}>"
+end class
+let p = Pair("one", 1)
+say p.first + "!", p.second + 1
+say p, p.turned(), p.turned().first + 1
+let q: Pair of (int, list of int) = Pair(5, [])
+say q, q.second.length
+class Node of T
+    let value: T
+    var next: (Node of T)? = nothing
+    new(value)
+end class
+let n = Node(2.5)
+n.next = Node(3.5)
+say (n.next?.value ?? 0.0) + 1.0
+class Cache of (K, V)
+    let known: map of K to V = {}
+    let work: fn(K) -> V
+    new(work)
+    fun get(k: K) -> V
+        if not (k in known) then known[k] = work(k)
+        return known[k]
+    end fun
+end class
+let squares = Cache of (int, int)(fn(x) -> x * x)
+say squares.get(5), squares.get(5), squares.known
+----
+one! 2
+<one|1> <1|one> 2
+<5|[]> 0
+4.5
+25 25 {5: 25}
+
+#### watches in a class for any type
+class Box of T
+    var value: T
+    var told = 0
+    live twice = "{value}{value}"
+    new(value)
+    on change(value)
+        told += 1
+        say "changed to {value} ({told})"
+    end on
+end class
+let b = Box(5)
+b.value = 6
+b.value = 7
+say b.twice, b.told
+let c = Box("a")
+c.value = "b"
+on data(e) as Box of text do say e.member ?? "?", e.how
+on data(e) as Box of int do say "an int box", e.how
+c.value = "z"
+b.value = 1
+say c.twice
+----
+changed to 6 (1)
+changed to 7 (2)
+77 2
+changed to b (1)
+changed to z (2)
+value changed
+told changed
+changed to 1 (3)
+an int box changed
+an int box changed
+zz
+
+#### a class for any type with functions, operators and choices
+class Queue of T
+    hidden let items: list of T = []
+    fun put(x: T)
+        items.add(x)
+    end fun
+    fun each(what: fn(T))
+        for x in items
+            what(x)
+        end for
+    end fun
+    fun map_to(f: fn(T) -> text) -> list of text = [f(x) for x in items]
+    fun first() -> T? = if items.length = 0 then nothing else items[0]
+    fun [](i: int) -> T = items[i]
+    fun +(other: Queue of T) -> Queue of T
+        let q: Queue of T = Queue()
+        for x in items
+            q.put(x)
+        end for
+        for x in other.items
+            q.put(x)
+        end for
+        return q
+    end fun
+end class
+let q = Queue of int()
+q.put(4)
+q.put(5)
+q.each(fn(x) do
+    say x + 1
+end fn)
+say q.map_to(fn(x) -> "<{x}>"), q.first(), q[1]
+say (q + q).map_to(fn(x) -> "{x}")
+let r: Queue of list of int = Queue()
+r.put([1, 2])
+say r.first()?.length
+choice Tree
+    Leaf
+    Both(left: Tree, right: Tree)
+end choice
+let t = Queue of Tree()
+t.put(Both(Leaf, Leaf))
+say t[0]
+let d = Queue of decimal()
+d.put(1.5d)
+say d[0]
+let g = Queue of big()
+g.put(5)
+say g[0] * g[0]
+----
+5
+6
+["<4>", "<5>"] 4 5
+["4", "5", "4", "5"]
+2
+Both(Leaf, Leaf)
+1.50
+25
+
+#### long sets and maps of worked out values
+fun f(x: int) = x
+let big_set = {f(1), f(2), f(3), f(4), f(5), f(6), f(7), f(8), f(9), f(10), f(11), f(12), f(13), f(14), f(15), f(16), f(17), f(18), f(19), f(20), f(21),
+    f(22), f(23), f(24), f(25), f(26), f(27), f(28), f(29), f(30), f(31), f(32), f(33), f(34), f(35), f(36), f(37), f(38), f(39), f(40), f(41), f(42),
+    f(43), f(44), f(45), f(46), f(47), f(48), f(49), f(50), f(51), f(52), f(53), f(54), f(55), f(56), f(57), f(58), f(59), f(60), f(61), f(62), f(63),
+    f(64), f(65), f(66), f(67), f(68), f(69), f(70), f(71), f(72), f(73), f(74), f(75), f(76), f(77), f(78), f(79), f(80), f(81), f(82), f(83)}
+say big_set.length, 83 in big_set
+let m = {1: f(1), 2: f(2), 3: f(3), 4: f(4), 5: f(5), 6: f(6), 7: f(7), 8: f(8), 9: f(9), 10: f(10), 11: f(11), 12: f(12), 13: f(13), 14: f(14), 15: f(15), 16: f(16), 17: f(17), 18: f(18), 19: f(19), 20: f(20), 21: f(21),
+    22: f(22), 23: f(23), 24: f(24), 25: f(25), 26: f(26), 27: f(27), 28: f(28), 29: f(29), 30: f(30), 31: f(31), 32: f(32), 33: f(33), 34: f(34), 35: f(35), 36: f(36), 37: f(37), 38: f(38), 39: f(39), 40: f(40), 41: f(41), 42: f(42)}
+say m.length, m[42]
+----
+83 yes
+42 42
+
+#### big numbers in all places
+fun word(n: big) -> text = match n
+    0 "none"
+    - "less"
+    1..9 "few"
+    else "many"
+end match
+say word(0), word(-5), word(big(10) ** 30), word(7)
+var x: big = 5
+x += 1
+x *= x
+x -= 1
+x //= 2
+say x, x = 17, [x, 3], {"a": x}
+fun half(n) = n // 2
+say half(x), half(7)
+let y: big? = nothing
+say y ?? 3, y is nothing
+let z = if x > 3 then x else 1
+say z, "{x:6}|", x <=> 18, min(3, x)
+on change(x) do say "x is", x
+x += 1
+----
+none less many few
+17 yes [17, 3] {"a": 17}
+8 3
+3 yes
+17     17| -1 3
+x is 18
+
+#### a class for any type with roles and children
+role Named
+    fun name() -> text
+end role
+class Tagged of T with Named
+    let tag: text
+    let value: T
+    new(tag, value)
+    fun name() -> text = tag
+    fun <=>(other: Tagged of T) -> trit = tag <=> other.tag
+end class
+class More of (T, U) is Tagged of T
+    let more: U
+    new(tag: text, value: T, more) do
+        super.new(tag, value)
+    end new
+    fun name() -> text = "{super.name()}!"
+end class
+let l: list of Named = [Tagged("x", 1), Tagged("a", "s"), More("q", 1, [1, 2])]
+say [n.name() for n in l]
+let t = [Tagged("x", 1), Tagged("a", 2)]
+t.sort()
+say t[0].tag, t[0].value + 1
+let m = More("q", 1.5, 2)
+say m.value * 2.0, m.more + 1
+fun show(x) = "{x.value}"
+say show(m), show(t[0])
+let maps = {"a": Tagged("m", {1: 2})}
+say maps["a"].value[1]
+let opt = maps.get("a")
+say opt?.value.length
+----
+["x", "a", "q!"]
+a 3
+3 3
+1.5 2
+2
+1
+
+#### csv
+let rows = "name,size\r\n\"Ada, \"\"A\"\"\",3\n\nx".from_csv()
+say rows
+say rows.to_csv()
+say "a;b,c\n".from_csv(";"), [["1;2", "3,4"], ["", ""]].to_csv(";")
+say "".from_csv(), "\"open\nend".from_csv()
+----
+[["name", "size"], ["Ada, "A"", "3"], [""], ["x"]]
+name,size
+"Ada, ""A""",3
+
+x
+
+[["a", "b,c"]] "1;2";3,4
+;
+
+[] [["open
+end"]]
+
+#### wide numbers in bytes
+let data = [255, 255, 255, 255, 1, 0, 0, 0, 0, 0, 0, 128]
+say data.big_at(0, "u4"), data.big_at(4, "u8"), data.big_at(4, "s8"), data.big_at(0, "s4 big")
+say bytes(data.big_at(4, "u8"), "u8 big"), bytes(big(-2), "s4")
+on error(e) do say e.kind, e.text
+say bytes(big(2) ** 64, "u8")
+----
+4294967295 9223372036854775809 -9223372036854775807 -1
+[128, 0, 0, 0, 0, 0, 0, 1] [254, 255, 255, 255]
+number 18446744073709551616 does not fit u8
+[exit 1]
+
+#### check sums
+let data = [c.code() for c in "123456789"]
+say data.check("crc32"), data.check("sum16")
+say data.check("sha256")
+let none: list of int = []
+say none.check("crc32")
+try
+    say [300].check("crc32")
+catch e
+    say e
+end try
+say data.check("md5")
+----
+cbf43926 09d5
+15e2b0d3c33891ebb0f1ef609ec419420c20e320ce94c65fbc8c3312448eb225
+00000000
+300 is no byte
+A.TCT(11): error: a check sum is "crc32", "sum16" or "sha256", not "md5"
+[exit 1]
+
+#### dates
+use dates
+let d = Date(2026, 12, 26, 13, 45, 10)
+say d, d.weekday, d.day_of_year, d.week
+say d.plus(days: 6, hours: 12), d.plus(seconds: -10)
+say d.format("%a %A %d.%m.%y %H:%M:%S %b %B %j V%V %%")
+let e = Date(2024, 2, 29)
+say e, d.days_since(e), e.days_since(d), e < d, e = Date(2024, 2, 29), d <=> e
+say e.plus_months(12), e.plus_months(-1), Date(2026, 1, 31).plus_months(1), Date(2026, 11, 30).plus_months(2)
+say d.plus(days: 1).seconds_since(d), d.year, d.month, d.day, d.hour, d.minute, d.second
+say Date(1, 1, 1).weekday, Date(9999, 12, 31).weekday, Date(2000, 1, 1).week, Date(2025, 12, 29).week
+say date_of("2026-12-26 13:45"), date_of("2026-12-26"), date_of("2026-02-30"), date_of("nonsense"), date_of("1999-12-31 23:59:58")
+let l = [d, e]
+l.sort()
+say l[0], [d, e].index(e)
+try
+    say Date(2026, 2, 29)
+catch e
+    say e
+end try
+try
+    say d.seconds_since(Date(1, 1, 1))
+catch e
+    say e
+end try
+say d.plus(days: 1, hours: -1000000, minutes: 3000000, seconds: 193000000)
+----
+2026-12-26 13:45:10 6 360 52
+2027-01-02 01:45:10 2026-12-26 13:45:00
+Sat Saturday 26.12.%y 13:45:10 Dec December 360 V52 %
+2024-02-29 00:00:00 1031 -1031 yes yes 1
+2025-02-28 00:00:00 2024-01-29 00:00:00 2026-02-28 00:00:00 2027-01-30 00:00:00
+86400 2026 12 26 13 45 10
+1 5 52 1
+2026-12-26 13:45:00 2026-12-26 00:00:00 nothing nothing 1999-12-31 23:59:58
+2024-02-29 00:00:00 1
+there is no 29.2.2026
+so many seconds do not fit into an int; there is days_since
+1924-09-24 00:51:50

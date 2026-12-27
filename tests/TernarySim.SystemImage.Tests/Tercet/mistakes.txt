@@ -1,0 +1,1169 @@
+Programs with a mistake, and exactly what TCT says about it. See core.txt for the form.
+
+#### missing end
+say 1
+if yes
+    say 2
+----
+A.TCT(2): error: this 'if' has no 'end'
+
+#### missing end of the inner block
+fun f()
+    while yes
+        say 1
+end fun
+----
+A.TCT(4): error: 'end fun' does not close the 'while' of line 2
+
+#### wrong end
+while no
+    say 1
+end if
+----
+A.TCT(3): error: 'end if' does not close the 'while' of line 1
+
+#### surplus end
+say 1
+end if
+say 2
+----
+A.TCT(2): error: 'end' without an open block
+
+#### else without if
+say 1
+else
+----
+A.TCT(2): error: 'else' without an 'if' in front of it
+
+#### order of parts
+if yes
+    say 1
+else
+    say 2
+maybe
+    say 3
+end if
+----
+A.TCT(5): error: the parts of 'if' come in this order: elif, maybe, else
+
+#### short if in match
+match 1 <=> 2
+    - if yes then say 1
+    else say 2
+end match
+----
+A.TCT(3): error: this 'else' could belong to the 'if' above it; give that 'if' a block with 'end'
+
+#### arm in a loop
+match 1 <=> 2
+    -
+        while no
+            say 1
+    0 say 2
+end match
+----
+A.TCT(5): error: an arm of the 'match' of line 1 cannot begin here: the 'while' of line 3 is still open
+A.TCT(6): error: 'end match' does not close the 'while' of line 3
+
+#### name as arm
+let a = 1
+match a <=> 2
+    0 say 1
+    a say 2
+end match
+----
+A.TCT(4): error: a name cannot be an arm of match, because statements begin with names; write where x = a
+
+#### unknown name
+say hallo
+----
+A.TCT(1): error: hallo is not known here
+
+#### near name
+let counter = 1
+say conter
+----
+A.TCT(2): error: conter is not known here; is counter meant?
+
+#### text and number
+say "a" + 1
+----
+A.TCT(1): error: '+' needs two texts, found text and int; values go into a text with "{x}"
+
+#### let does not change
+let x = 1
+x = 2
+----
+A.TCT(2): error: x was made with 'let' in line 1 and does not change; 'var' makes one that does
+
+#### argument does not change
+fun f(x: int)
+    x = 2
+end fun
+f(1)
+----
+A.TCT(2): error: x is an argument and does not change; make a variable from it: var y = x
+
+#### wrong type of argument
+fun f(x: int) = x
+say f("a")
+----
+A.TCT(2): error: the argument x needs int, found text; write int(x)
+
+#### too few arguments
+fun f(x: int, y: int) = x
+say f(1)
+----
+A.TCT(2): error: f takes 2 arguments (x, y), and here is 1
+
+#### too many arguments
+fun f(x: int) = x
+say f(1, 2)
+----
+A.TCT(2): error: f takes 1 argument (x), and here are 2
+
+#### unknown named argument
+fun f(x: int) = x
+say f(z: 1)
+----
+A.TCT(2): error: f has no argument z
+
+#### no text end
+say "abc
+----
+A.TCT(1): error: this text has no " at its end
+
+#### empty braces
+say "a{}"
+----
+A.TCT(1): error: there is nothing between { and }; for a brace write {{
+
+#### tryte too large
+let a: tryte = 9842
+----
+A.TCT(1): error: 9842 does not fit into a tryte, which goes from -9841 to 9841
+
+#### nothing without type
+let a = nothing
+----
+A.TCT(1): error: nothing does not say what else a can be; write its type: a: text? = nothing
+
+#### compare with nothing
+let a: int? = 1
+if a = nothing then say 1
+----
+A.TCT(2): error: comparing with nothing always gives maybe; write x is nothing
+
+#### maybe nothing
+fun f() -> int? = nothing
+let a = f()
+say a + 1
+----
+A.TCT(3): error: '+' cannot work with int?: it may be nothing; ask 'is nothing' first, or write ?? and another value
+
+#### condition is a number
+let n = 1
+if n then say n
+----
+A.TCT(2): error: 'if' needs truth, found int; compare it with something, as in x <> 0
+
+#### no return
+fun f(n: int) -> int
+    if n > 0 then return 1
+end fun
+say f(1)
+----
+A.TCT(1): error: f has to give int, but it can come to its end without 'return'
+
+#### return without value
+fun f() -> int
+    return
+end fun
+say f()
+----
+A.TCT(2): error: 'return' needs a value of type int here
+
+#### return outside
+return 1
+----
+A.TCT(1): error: 'return' stands in a function; 'stop' ends the program
+
+#### break outside
+break
+----
+A.TCT(1): error: 'break' stands in a loop, and there is none around it
+
+#### unreachable
+fun f()
+    return
+    say 1
+end fun
+----
+A.TCT(3): error: nothing comes here: the line above leaves the block
+
+#### mixed list
+let l = [1, "a"]
+----
+A.TCT(1): error: the items of a list have one type: int and text do not fit together
+
+#### unknown list
+let l = []
+----
+A.TCT(1): error: the type of l is not known: nothing says what is in it; write l: list of int, or whatever it is
+
+#### loop over a number
+for i in 5
+end for
+----
+A.TCT(1): error: a loop goes over a range, a list, a map or a text, not over int; write 1..n
+
+#### loop variable does not change
+for i in 1..5
+    i = 2
+end for
+----
+A.TCT(2): error: i belongs to the loop or pattern in line 1 and does not change
+
+#### match without else
+let a = 5
+let b = match a
+    1 "x"
+end match
+----
+A.TCT(2): error: this match does not give a value in every case; add an arm 'else'
+
+#### arm twice
+let a = 5
+match a
+    1 say 1
+    1 say 2
+end match
+----
+A.TCT(4): error: this arm is there already, in line 3
+
+#### arm never reached
+let a = 5
+match a
+    else say 1
+    1 say 2
+end match
+----
+A.TCT(4): error: no value comes to this arm: the arms above take all of them
+
+#### empty arm
+let a = 5
+match a
+    1
+    2 say 2
+end match
+----
+A.TCT(3): error: this arm has nothing to do; values that share an arm stand on one line, as in 1, 2, 3, and 'pass' does nothing
+
+#### arms of a trit
+match 1 <=> 2
+    - say 1
+    0 say 2
+    + say 3
+    else say 4
+end match
+----
+A.TCT(5): error: no value comes to this arm: the arms above take all of them
+
+#### division by zero
+say 5 // 0
+----
+A.TCT(1): error: division by zero
+
+#### twice declared
+let a = 1
+let a = 2
+----
+A.TCT(2): error: a is there already, in line 1
+
+#### twice in a function
+fun f(a: int)
+    let a = 2
+end fun
+----
+A.TCT(2): error: a is there already, in line 1
+
+#### value not used
+let a = 1
+a + 1
+----
+A.TCT(2): error: nothing happens with this value; write say in front of it, or give it to a variable
+
+#### compares only
+let a = 1
+(a = 2)
+----
+A.TCT(2): error: this compares and does nothing with the answer
+
+#### two comparisons
+let a = 1
+say 1 < a < 3
+----
+A.TCT(2): error: compare two values at a time: a < b and b < c
+
+#### word of the language
+let end = 1
+----
+A.TCT(1): error: 'end' is a word of the language and cannot be a name
+
+#### missing bracket
+say (1 + 2
+----
+A.TCT(2): error: ',' or ')' is needed behind the value, found the end of the file
+
+#### no value behind =
+let a =
+----
+A.TCT(2): error: a value is needed here, found the end of the file
+
+#### text changes
+var s = "abc"
+s[0] = "x"
+----
+A.TCT(2): error: a text cannot be changed; make a new one
+
+#### no such method
+let l = [1]
+l.push(2)
+----
+A.TCT(2): error: list of int has no push
+
+#### length is no function
+say "a".length()
+----
+A.TCT(1): error: length is a number and no function: write .length
+
+#### wrong item
+var l = [1]
+l.add("x")
+----
+A.TCT(2): error: an item of this list needs int, found text; write int(x)
+
+#### wrong key
+let m = {"a": 1}
+say m[1]
+----
+A.TCT(2): error: the key needs text, found int; write text(x) or "{x}"
+
+#### function in a block
+if yes
+    fun f() = 1
+end if
+----
+A.TCT(2): error: a function stands outside of all blocks, and the 'if' of line 1 is still open; inside of it write let f = fn(x) do
+
+#### unknown type
+let a: strin = 1
+----
+A.TCT(1): error: there is no type strin
+
+#### type of other languages
+let a: string = ""
+----
+A.TCT(1): error: there is no type string; here it is called text
+
+#### called too early
+say f()
+let x = 5
+fun f() = x
+----
+A.TCT(1): error: f is called here and uses x, which gets its value only in line 2
+
+#### used too early
+say x
+let x = 5
+----
+A.TCT(1): error: x gets its value only in line 2
+
+#### no result in recursion
+fun f(n: int)
+    return f(n - 1) + 1
+end fun
+say f(3)
+----
+A.TCT(2): error: the result of f is not known yet when it calls itself; write its type: fun f(...) -> int
+
+#### mistake in a function without types
+fun f(x)
+    return x + 1
+end fun
+say f("a")
+----
+A.TCT(2): error: '+' needs two texts, found text and int; values go into a text with "{x}" (in f(text), as line 4 calls it)
+
+#### strange character
+say 1 ; 2
+----
+A.TCT(1): error: no ; is needed: each statement has its own line
+
+#### pattern with a range of texts
+let n = 5
+match n
+    "a" say 1
+end match
+----
+A.TCT(3): error: this arm needs int, found text; write int(x)
+
+#### two mistakes
+say a
+let b = 1
+say c
+----
+A.TCT(1): error: a is not known here
+A.TCT(3): error: c is not known here
+
+#### names and values
+let (a, b) = (1, 2, 3)
+----
+A.TCT(1): error: there are fewer names than values in (int, int, int)
+
+#### try alone
+try
+    say 1
+end try
+----
+A.TCT(1): error: this 'try' needs a part 'catch' or 'always'
+
+#### fail needs text
+fail 5
+----
+A.TCT(1): error: 'fail' needs text, found int; write text(x) or "{x}"
+
+#### ask in a number
+let n: int = ask "n"
+----
+A.TCT(1): error: n needs int, found text; write int(x)
+
+#### nothing in a list
+let l = [nothing]
+----
+A.TCT(1): error: the type of this list is not known: only nothing is in it
+
+#### missing case
+choice Shape
+    Circle(radius: real)
+    Box(width: real, height: real)
+    Dot
+end choice
+let s = Circle(1.0)
+fun f(s: Shape)
+    match s
+        is Circle c say 1
+    end match
+end fun
+f(s)
+----
+A.TCT(8): error: this match has no arm for Box, Dot; add one, or 'else'
+
+#### too few names
+choice Shape
+    Circle(radius: real)
+    Box(width: real, height: real)
+    Dot
+end choice
+fun f(s: Shape)
+    match s
+        is Box(w) say w
+        else pass
+    end match
+end fun
+f(Dot)
+----
+A.TCT(8): error: Box has more fields than there are names; _ stands for one that is not needed
+
+#### too many names
+choice Shape
+    Circle(radius: real)
+    Box(width: real, height: real)
+    Dot
+end choice
+fun f(s: Shape)
+    match s
+        is Dot(w) say 1
+        else pass
+    end match
+end fun
+f(Dot)
+----
+A.TCT(8): error: Dot has fewer fields than there are names
+
+#### a choice is not made
+choice Shape
+    Circle(radius: real)
+    Box(width: real, height: real)
+    Dot
+end choice
+let s = Shape()
+----
+A.TCT(6): error: Shape is a choice; one of its cases is made
+
+#### empty choice
+choice A
+end choice
+----
+A.TCT(1): error: a choice needs cases, as in Circle(radius: real)
+
+#### case with a value
+choice A
+    B(x: int = 1)
+end choice
+----
+A.TCT(2): error: the field x needs a type, and no value: x: int
+
+#### with on an int
+let a = 5
+let b = a with (x: 1)
+----
+A.TCT(2): error: 'with' makes a copy of an object of a class, and this is int
+
+#### with an unknown field
+class P
+    var x = 0
+end class
+let p = P()
+let q = p with (y: 1)
+----
+A.TCT(5): error: y is no field of P
+
+#### with without a name
+class P
+    var x = 0
+end class
+let p = P()
+let q = p with (1)
+----
+A.TCT(5): error: 'with' needs the names of the fields: p with (x: 5)
+
+#### safe on a value
+class P
+    var x = 0
+end class
+let p = P()
+say p?.x
+----
+A.TCT(5): error: P is never nothing: write . instead of ?.
+
+#### defer cannot leave
+fun f()
+    defer return
+    say 1
+end fun
+f()
+----
+A.TCT(2): error: 'defer' does something at the end of the block; it cannot leave it
+
+#### no such member
+class P
+    var x = 0
+end class
+say P().y
+----
+A.TCT(4): error: P has no y
+
+#### hidden member
+class P
+    hidden var x = 0
+end class
+say P().x
+----
+A.TCT(4): error: x is hidden inside of P
+
+#### promise not kept
+role R
+    fun draw()
+end role
+class P with R
+end class
+let p = P()
+----
+A.TCT(4): error: P has the role R, and so it needs fun draw
+
+#### other arguments than the parent
+class A
+    fun f(x: int) = x
+end class
+class B is A
+    fun f(x: text) = 1
+end class
+say B().f("")
+----
+A.TCT(5): error: f has other arguments in A, line 2
+
+#### field without a value
+class A
+    var x: int
+end class
+let a = A()
+----
+A.TCT(2): error: x has no value: write one behind =, or let new(x) set it
+
+#### field twice
+class A
+    var x = 1
+end class
+class B is A
+    var x = 2
+end class
+----
+A.TCT(5): error: A has a member x already, in line 2
+
+#### let field changes
+class A
+    let x = 1
+end class
+let a = A()
+a.x = 2
+----
+A.TCT(5): error: x was made with 'let' and gets its value only in 'new'
+
+#### class as its own parent
+class A is A
+end class
+----
+A.TCT(1): error: A is its own parent
+
+#### object where another is needed
+class A
+end class
+class B
+end class
+fun f(a: A)
+end fun
+f(B())
+----
+A.TCT(7): error: the argument a needs A, found B
+
+#### on without change
+var x = 1
+on x do say 1
+----
+A.TCT(2): error: behind 'on' stands change, read, write, access, created, erased, added, removed, ref change, data, error, key, input, output, interrupt, idle or exit; found 'x'
+
+#### erase alone outside of a reaction
+var x = 1
+on change(x) do say 1
+erase
+----
+A.TCT(3): error: 'erase' alone stands in a reaction and ends its own watch; elsewhere say which one: erase name
+
+#### erase something else
+var x = 1
+erase x
+----
+A.TCT(2): error: 'erase' ends a watch, and this is int; a watch gets a name with 'as': on change(x) as w
+
+#### a watch behind then
+var x = 1
+if x = 1 then on change(x) do say 1
+----
+A.TCT(2): error: a watch ends with its block, so this one would be gone at once; it needs a line of its own
+
+#### a value in return of a reaction
+var x = 1
+on change(x)
+    return 5
+end on
+----
+A.TCT(3): error: a reaction gives no value to anybody; 'return' alone ends it
+
+#### a condition that is none
+var x = 1
+when x do say 1
+once x + 1 do say 2
+----
+A.TCT(2): error: 'when' needs truth, found int; compare it with something, as in x <> 0
+A.TCT(3): error: 'once' needs truth, found int; compare it with something, as in x <> 0
+
+#### the parts of when in the wrong order
+var x = maybe
+when x
+    say 1
+else
+    say 2
+maybe
+    say 3
+end when
+----
+A.TCT(6): error: the parts of 'when' come in this order: maybe, else
+
+#### a live value changes
+var x = 1
+live y = x + 1
+y = 5
+----
+A.TCT(3): error: y is live: it follows other values, and nobody else can change it
+
+#### live values in a circle
+live a = b + 1
+live b = a + 1
+say a
+----
+A.TCT(2): error: the type of b depends on itself; write its type
+
+#### live read too early
+live a = b + 1
+say a
+var b = 1
+----
+A.TCT(2): error: a is called here and uses b, which gets its value only in line 3
+
+#### the wrong end of a watch
+var x = 1
+on change(x)
+    say 1
+end when
+----
+A.TCT(4): error: 'end when' does not close the 'on' of line 2
+
+#### break in a reaction
+var x = 1
+for i in 1..3
+    on change(x) do break
+end for
+----
+A.TCT(3): error: 'break' stands in a loop, and there is none around it
+
+#### the type of the value before
+var x = 1
+on change(x) from old do say old.length
+----
+A.TCT(2): error: int has no length
+
+#### more names before than values
+var a = 1
+var b = 2
+on change(a, b) from (x, y, z) do say x
+----
+A.TCT(3): error: there are more names than values in (int, int)
+
+#### a watch above a local variable
+fun f()
+    on change(x) do say 1
+    var x = 1
+    x = 2
+end fun
+f()
+----
+A.TCT(2): error: x gets its value only in line 3; in a function the watch stands below the variables that it names
+
+#### data of a simple type needs names
+on data(n) as int do say n.value
+----
+A.TCT(1): error: there are too many values of the type int to watch them all; name variables: on data(n) as int named x, y
+
+#### data of an unknown type
+on data(n) as Ordr do say n.value
+----
+A.TCT(1): error: there is no type Ordr
+
+#### data that has no such part
+class P
+    var x = 1
+end class
+on data(p) as P do say p.x
+----
+A.TCT(4): error: the event has no x; there is value, how, name, member, old, new, line
+
+#### data without as
+class P
+    var x = 1
+end class
+on data(p) do say p.x
+----
+A.TCT(4): error: 'as' and a type stand behind 'on data(p)', found 'do'
+
+#### when data needs a condition
+class P
+    var x = 1
+end class
+when data(p) as P do say 1
+----
+A.TCT(4): error: 'when data' needs a condition: when data(p) as P where ...
+
+#### a named variable of another type
+var a = "x"
+on data(n) as int named a do say n.value
+a = "y"
+----
+A.TCT(2): error: a is text, not int
+
+#### retry outside
+retry
+----
+A.TCT(1): error: 'retry' stands in the reaction of an 'on error' and runs its block again
+
+#### on error behind then
+if yes then on error(e) do say 1
+----
+A.TCT(1): error: a watch ends with its block, so this one would be gone at once; it needs a line of its own
+
+#### a part that errors do not have
+on error(e) do say e.message
+----
+A.TCT(1): error: the event has no message; there is text, line, kind, code
+
+#### an unknown event
+on click(e) do say 1
+----
+A.TCT(1): error: behind 'on' stands change, read, write, access, created, erased, added, removed, ref change, data, error, key, input, output, interrupt, idle or exit; found 'click'
+
+#### an unknown device
+on input(x) from mice do say 1
+----
+A.TCT(1): error: there is no input from 'mice'; there is keyboard, mouse, network(port), serial, file(name), input, pin[n] and any
+
+#### an unknown device for output
+on output(x) to printer do say 1
+----
+A.TCT(1): error: there is no output to 'printer'; there is screen, file(name), network(port), serial, pin[n] and any
+
+#### the serial port
+on interrupt(serial) do say 1
+----
+A.TCT(1): error: what comes over the serial line is heard with 'on input(x) from serial'; there is break, pin(n) and timer
+
+#### a part that this input does not have
+on input(x) from keyboard do say x.station
+----
+A.TCT(1): error: the event has no station; there is text, device
+
+#### a control that does not know this property
+window W
+    label a at 1, 1 checked yes
+end window
+----
+A.TCT(2): error: a label has no 'checked'
+
+#### a control without a place
+window W
+    button a "Go"
+end window
+----
+A.TCT(2): error: 'at' and the place are needed here: button name at 2, 1; found a text
+
+#### an event that this control does not have
+window W
+    label a at 1, 1 "x"
+    on a.clicked do pass
+end window
+----
+A.TCT(3): error: 'clicked' happens to a Button, and this is a Label
+
+#### no event of a control
+window W
+    button a at 1, 1 "x"
+    on a.pressed do pass
+end window
+----
+A.TCT(3): error: behind 'on' stands a control and what happens to it: clicked, changed, entered, taken, mouse(m), key(k), menu(m), closing or resized
+
+#### a click has no value
+window W
+    button a at 1, 1 "x"
+    on a.clicked(e) do pass
+end window
+----
+A.TCT(3): error: 'clicked' brings no value along
+
+#### something else in a window
+window W
+    picture a at 1, 1
+end window
+----
+A.TCT(2): error: a window has label, button, check, choice, field, list, bar, canvas, menu, and what a class has; found 'picture'
+
+
+#### kinds of events that do not go together
+var x = [1]
+on read, created(x) do say 1
+----
+A.TCT(2): error: these kinds of events need a line each: read, write, access / created, erased, ref change / added, removed
+
+#### read of a place
+var x = [1]
+on read(x[0]) do say 1
+----
+A.TCT(2): error: 'read', 'write' and 'access' take a variable or a field; for a place there is change, created and erased
+
+#### added to a number
+var x = 1
+on added(x) do say 1
+----
+A.TCT(2): error: 'added' and 'removed' need a list or a map, found int
+
+#### ref change of a text
+var x = ""
+on ref change(x) do say 1
+----
+A.TCT(2): error: 'ref change' needs an object, a list or a map, found text; there is change
+
+#### erased of a variable from outside
+fun f()
+    var x = 1
+    if yes
+        on erased(x) do say 1
+        x = 2
+    end if
+end fun
+f()
+----
+A.TCT(4): warning: x lives longer than this watch, so its end is never told; put the watch into the block of x
+
+#### created of numbers
+on created(o) as int do say 1
+----
+A.TCT(1): error: this needs a class or a role, found int
+
+#### yield outside of a function
+yield 5
+if yes
+    yield 6
+end if
+----
+A.TCT(1): error: 'yield' stands in a function, which gives a series then
+A.TCT(3): error: 'yield' stands in a function, which gives a series then
+
+#### yield in a function value and in a reaction
+var x = 0
+let f = fn(n: int) do
+    yield n
+end fn
+on change(x)
+    yield x
+end on
+class A
+    var n = 0
+    new() do
+        yield 1
+    end new
+    prop twice
+        yield 2
+        return 3
+    end prop
+end class
+say A().twice
+----
+A.TCT(3): error: 'yield' belongs into a 'fun'; a function value gives no series
+A.TCT(6): error: 'yield' belongs into a 'fun'; a reaction gives no series
+A.TCT(14): error: 'yield' belongs into a 'fun'; a property gives no series
+A.TCT(11): error: 'yield' belongs into a 'fun'; 'new' gives no series
+
+#### yield without a value
+fun f()
+    yield
+end fun
+----
+A.TCT(2): error: 'yield' needs a value
+
+#### yield of a wrong type
+fun f() -> series of int
+    yield 1
+    yield "two"
+end fun
+fun g()
+    yield 1
+    yield "two"
+end fun
+fun h() -> int
+    yield 1
+end fun
+for x in g()
+    say x
+end for
+----
+A.TCT(7): error: this function has given int before, and now it gives text
+A.TCT(9): error: a function with 'yield' gives a series; write its type: -> series of int
+A.TCT(3): error: 'yield' needs int, found text; write int(x)
+
+#### return in a series
+fun f()
+    yield 1
+    return 2
+end fun
+for x in f()
+    say x
+end for
+----
+A.TCT(3): error: this function gives a series: 'yield' gives a value, and 'return' alone ends it
+
+#### a series that is no loop
+fun f(n: int)
+    yield n
+end fun
+let s = f(1)
+say f(2)
+f(3)
+say sum(f(4)), f(5)[0]
+fun g() -> series of int = f(6)
+fun h(all: series of int) -> int
+    return 1
+end fun
+----
+A.TCT(4): error: a series stands behind 'in': for x in f(...); all its values together are [x for x in f(...)]
+A.TCT(5): error: a series stands behind 'in': for x in f(...); all its values together are [x for x in f(...)]
+A.TCT(6): error: a series stands behind 'in': for x in f(...); all its values together are [x for x in f(...)]
+A.TCT(7): error: a series stands behind 'in': for x in f(...); all its values together are [x for x in f(...)]
+A.TCT(9): error: 'series of' stands only behind the '->' of a function with 'yield'
+A.TCT(8): error: g has to give a series of int, and there is no 'yield' in it
+A.TCT(8): error: a series stands behind 'in': for x in f(...); all its values together are [x for x in f(...)]
+
+#### a series without yield
+fun f() -> series of int
+    say 1
+end fun
+----
+A.TCT(1): error: f has to give a series of int, and there is no 'yield' in it
+
+#### yield where a block must not wait
+var x = 0
+fun f()
+    together
+        x = 1
+        yield 1
+    end together
+    defer do
+        yield 2
+    end defer
+    try
+        x = 2
+    always
+        yield 3
+    end try
+end fun
+for y in f()
+    say y
+end for
+----
+A.TCT(5): error: 'yield' cannot stand in 'together': the reactions would wait for whoever uses the series
+A.TCT(13): error: 'yield' cannot stand in 'defer' or 'always': they also run when nobody wants another value
+A.TCT(8): error: 'yield' cannot stand in 'defer' or 'always': they also run when nobody wants another value
+
+#### a series that calls itself without its type
+fun down(n: int)
+    yield n
+    for m in down(n - 1)
+        yield m
+    end for
+end fun
+fun up(n: int)
+    for m in up(n - 1)
+        yield m
+    end for
+end fun
+for n in down(3)
+    say n
+end for
+----
+A.TCT(8): error: the result of up is not known yet when it calls itself; write its type: fun up(...) -> series of int
+
+#### graphics
+graphics wide
+    screen.clear()
+end graphics
+graphics
+    screen.lime(1, 2)
+    screen.line(1, 2)
+    screen.draw(1, 2, 3, 4)
+    screen.width = 7
+end window
+----
+A.TCT(1): error: behind 'graphics' stands nothing, 'fine' or 'double'; found 'wide'
+A.TCT(9): error: 'end window' does not close the 'graphics' of line 4
+
+#### the wrong orders for a picture
+graphics
+    screen.lime(1, 2)
+    screen.line(1, 2)
+    screen.draw(1, 2, 3, 4)
+    screen.width = 7
+end graphics
+----
+A.TCT(2): error: screen has no lime(); there are clear, pixel, at, line, box, fill, circle, disc, draw, rgb, palette and show
+A.TCT(3): error: screen.line takes 5 arguments, and here are 2
+A.TCT(4): error: screen.draw needs text, found int; write text(x) or "{x}"
+A.TCT(5): error: this belongs to the system and is only read
+
+#### classes for any type
+class Stack of T
+    var items: list of T = []
+    fun sorted() -> list of T
+        let l = items.copy()
+        l.sort()
+        return l
+    end fun
+end class
+class Person
+    let name = "x"
+end class
+let a = Stack of int()
+let b = Stack of Person()
+let c = Stack()
+let e: Stack = nothing
+say a is Stack
+class Pair of (A, B)
+    let x: A
+    let y: B
+    new(x, y)
+end class
+let f = Pair of int(1, 2)
+let g = Pair(1, nothing)
+let i: Pair of (int, text) = Pair(1, 2)
+let k = Person of int()
+class Next is Stack
+end class
+----
+A.TCT(26): error: Stack needs its types: Stack of int
+A.TCT(14): error: nothing says what T is here; write Stack of int(), or whatever it is
+A.TCT(15): error: Stack needs its types: Stack of int
+A.TCT(16): error: 'is' cannot ask for Stack, which is a class for any type; a child of it with a name of its own can be asked for
+A.TCT(22): error: Pair takes 2 types, and here is 1
+A.TCT(23): error: nothing says what B is here; write Pair of int(), or whatever it is
+A.TCT(24): error: the argument y needs text, found int; write text(x) or "{x}"
+A.TCT(25): error: Person has no types behind 'of'
+A.TCT(5): error: sort does not work with list of Person (in Stack of Person, as line 13 has it)
+
+#### sets and big numbers
+let s = {1, 2}
+say s[0]
+say s.values()
+s.add("x")
+for (a, b) in s
+    say a
+end for
+let t = {"a"} & s
+let w: set of real = {}
+let v = {1.5}
+let n = big(5) / 2
+let o = big(5) + 1.5
+let p: int = big(5)
+let q = big(5) & 3
+let r = 2 ** big(3)
+["a"].sort_by(fn(x) -> {1: 2})
+----
+A.TCT(2): error: a set has no places to look into with [ ]; ask with 'in'
+A.TCT(3): error: set of int has no values
+A.TCT(4): error: an item of this set needs int, found text; write int(x)
+A.TCT(5): error: a set gives one value each time, not several: int
+A.TCT(8): error: '&' needs whole numbers, trits, truths or sets, found set of text and set of int
+A.TCT(9): error: a set has int or text in it, not real
+A.TCT(10): error: a set has int or text in it, not real
+A.TCT(11): error: '/' does not work with big: write // for a whole number, or real(a) / real(b)
+A.TCT(12): error: '+' needs two numbers of one kind: real(x) or decimal(x) makes one of the other, found big and real
+A.TCT(13): error: p needs int, found big; write int(x)
+A.TCT(14): error: '&' needs whole numbers, trits, truths or sets, found big and int
+A.TCT(15): error: '**' needs a power that is an int or a real, found int and big
+A.TCT(16): error: sort_by needs a function that gives a key for each item, something that has an order: fn(x) -> x.age; found fn(text) -> map of int to int
+
+#### a type is no object
+class Stack of T
+    var items: list of T = []
+end class
+let m = Stack of int
+let u = 123456789012
+----
+A.TCT(4): error: this is a type; an object of it is made with ( ) behind it, found the end of the line
+A.TCT(5): error: this number is too large: an int goes to 193710244, and a big has no end: big("...")

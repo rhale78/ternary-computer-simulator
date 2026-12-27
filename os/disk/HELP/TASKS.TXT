@@ -1,0 +1,13 @@
+TASKS [file]
+
+A list of things to do, in a window. Each task has one of three states:
+to do, unsure, done. That is one trit.
+
+  Type a task into the field above and press Enter.
+  Enter or a double click in the list: the next state.
+  Buttons: To do, Unsure, Done, change the text, move up and down, delete.
+  Show: all tasks, or only those of one state.
+  Tasks, Remove all that are done: makes the list short again.
+
+The list is saved after every change in C:\TASKS.TXT, or in the file that was
+given. It is a text: a sign ( - to do, 0 unsure, + done ), a space, the task.

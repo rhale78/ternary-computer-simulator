@@ -1,0 +1,329 @@
+Classes, roles, choices, function values and the collector.
+
+#### shapes
+role Drawable
+    fun draw()
+end role
+
+class Shape
+    var x = 0
+    var y = 0
+    new(x, y)
+    fun area() -> real = 0.0
+    prop place = "{x}, {y}"
+    fun move(dx: int, dy: int)
+        x += dx
+        self.y += dy
+    end fun
+end class
+
+class Circle is Shape with Drawable
+    let radius: real
+    new(x, y, radius)
+    fun area() -> real = 3.0 * radius ** 2
+    fun draw()
+        say "circle at {place}"
+    end fun
+end class
+
+class Ring is Circle
+    var hole = 1.0
+    fun area() -> real = super.area() - 3.0 * hole ** 2
+    fun text() -> text = "ring of {radius}"
+end class
+
+let shapes: list of Shape = [Circle(1, 2, 2.0), Ring(3, 4, 3.0), Shape(5, 6)]
+for s in shapes
+    s.move(1, 1)
+    say s.area(), s.place, s
+    if s is Drawable then s.draw()
+    match s
+        is Ring r say "ring", r.hole
+        is Circle c
+            say "circle", c.radius
+        else say "shape"
+    end match
+end for
+let d: Drawable = Circle(0, 0, 1.0)
+d.draw()
+let s = shapes[0]
+if s is Circle and s.radius > 1.0 then say "large"
+----
+12 2, 3 Circle
+circle at 2, 3
+circle 2
+24 4, 5 ring of 3
+circle at 4, 5
+ring 1
+0 6, 7 Shape
+shape
+circle at 0, 0
+large
+
+#### new with a body
+class Account
+    let owner: text
+    var balance = 0
+    hidden var log: list of text = []
+    var next: Account? = nothing
+    new(owner, first: int = 0) do
+        balance = first
+        note("opened with {first}")
+    end new
+    hidden fun note(t: text)
+        log.add(t)
+    end fun
+    fun pay(n: int)
+        balance += n
+        note("paid {n}")
+    end fun
+    fun history() -> int = log.length
+end class
+class Savings is Account
+    var rate: real
+    new(owner: text, rate) do
+        super.new(owner, 100)
+    end new
+end class
+let a = Account("Ada")
+a.pay(5)
+a.balance += 1
+let b = Savings("Bob", 1.5)
+b.pay(7)
+b.next = a
+say a.balance, a.history(), b.balance, b.rate, b.owner
+let n = b.next
+if n is not nothing then say n.owner
+----
+6 2 107 1.5 Bob
+Ada
+
+#### operators
+class V
+    let x: int
+    let y: int
+    new(x, y)
+    fun +(o: V) -> V = V(x + o.x, y + o.y)
+    fun *(k: int) -> V = V(x * k, y * k)
+    fun negative() -> V = V(-x, -y)
+    fun <=>(o: V) -> trit = x * x + y * y <=> o.x * o.x + o.y * o.y
+    fun [](i: int) -> int = if i = 0 then x else y
+    fun text() -> text = "({x}, {y})"
+end class
+let a = V(1, 2)
+let b = V(3, 4)
+say a + b, a * 3, -a, a < b, a = V(2, 1), a <> b, b[1], [b, a]
+var l = [b, a]
+l.sort()
+say l, most(l)
+var c = a
+c += b
+say c, a <=> b
+----
+(4, 6) (3, 6) (-1, -2) yes yes yes 4 [(3, 4), (1, 2)]
+[(1, 2), (3, 4)] (3, 4)
+(4, 6) -1
+
+#### function values
+fun apply(f: fn(int) -> int, n: int) -> int = f(n)
+fun double(x: int) = 2 * x
+say apply(double, 4), apply(fn(x) -> x * x, 5)
+fun counter() -> fn() -> int
+    var n = 0
+    return fn() -> int do
+        n += 1
+        return n
+    end fn
+end fun
+let c = counter()
+let d = counter()
+say c(), c(), d(), c()
+let k = 10
+let add = fn(x: int) -> x + k
+say add(5)
+var fs: list of fn() -> int = []
+for i in 1..3
+    fs.add(fn() -> i * 10)
+end for
+for f in fs
+    write f(), ""
+end for
+say
+fun each(l, f)
+    for x in l
+        f(x)
+    end for
+end fun
+each(["a", "b"], fn(t: text) -> say_it(t))
+fun say_it(t: text)
+    say "<{t}>"
+end fun
+let words = [w.upper() for w in ["x", "yy", "zzz"] where w.length > 1]
+say words, [i * k for i in 1..3], [w for w in ["pear", "fig", "apple"] sort by w.length]
+say sum(i * i for i in 1..4), count(w for w in words where w.length = 2)
+----
+8 25
+1 2 1 3
+15
+10 20 30 
+<a>
+<b>
+["YY", "ZZZ"] [10, 20, 30] ["fig", "pear", "apple"]
+30 1
+
+#### choices
+choice Shape
+    Circle(radius: real)
+    Box(width: real, height: real)
+    Dot
+end choice
+fun area(s: Shape) -> real = match s
+    is Circle(r) 3.0 * r * r
+    is Box b b.width * b.height
+    is Dot 0.0
+end match
+for s in [Circle(2.0), Box(2.0, 3.0), Dot]
+    say s, area(s)
+end for
+say Circle(1.0) = Circle(1.0), Circle(1.0) = Circle(2.0), Dot = Dot
+choice Tree
+    Leaf(value: int)
+    Node(left: Tree, right: Tree)
+end choice
+fun total(t: Tree) -> int
+    match t
+        is Leaf(v) return v
+        is Node(l, r) return total(l) + total(r)
+    end match
+end fun
+let t = Node(Leaf(1), Node(Leaf(2), Leaf(3)))
+say total(t), t
+----
+Circle(2) 12
+Box(2, 3) 6
+Dot 0
+yes no yes
+6 Node(Leaf(1), Node(Leaf(2), Leaf(3)))
+
+#### nothing is checked first
+class User
+    var name: text
+    var boss: User?
+    new(name)
+end class
+fun boss_of(u: User) -> text
+    let b = u.boss
+    if set(b)
+        return b.name
+    end if
+    return "nobody"
+end fun
+let ada = User("Ada")
+let bob = User("Bob")
+bob.boss = ada
+say boss_of(bob), boss_of(ada), bob.boss?.name, ada.boss?.name, ada.boss?.name ?? "-"
+say bob.boss?.boss?.name, bob.boss?.name.length, bob.boss?.name.upper()
+----
+Ada nobody Ada nothing -
+nothing 3 ADA
+
+#### copies with a difference
+class P
+    let x: int
+    let y: int
+    new(x, y)
+end class
+let p = P(1, 2)
+let q = p with (x: 5)
+say p.x, p.y, q.x, q.y
+choice Card
+    Number(value: int, suit: text)
+    Joker
+end choice
+let c = Number(7, "hearts")
+say c with (suit: "clubs"), c
+----
+1 2 5 2
+Number(7, "clubs") Number(7, "hearts")
+
+#### defer
+fun work(n: int) -> int
+    say "open"
+    defer say "close {n}"
+    defer say "first this"
+    if n > 1 then fail "no"
+    return n * 2
+end fun
+say work(1)
+try
+    say work(2)
+catch e
+    say e
+end try
+for i in 1..2
+    defer say "round {i} is over"
+    if i = 1 then continue
+    say "two"
+end for
+defer say "end"
+let x = 5
+fun f() = x
+say f()
+----
+open
+first this
+close 1
+2
+open
+first this
+close 2
+no
+round 1 is over
+two
+round 2 is over
+5
+end
+
+#### the collector
+class Node
+    var value: int
+    var next: Node? = nothing
+    var other: Node? = nothing
+    let filling: list of int
+    new(value) do
+        self.filling = list(20, value)
+    end new
+end class
+var kept: list of Node = []
+for i in 1..3000
+    let a = Node(i)
+    let b = Node(-i)
+    a.next = b
+    b.next = a
+    a.other = a
+    if i % 1000 = 0 then kept.add(a)
+end for
+for k in kept
+    write k.value, k.filling[19], ""
+    let n = k.next
+    if set(n) then say n.value, sum(n.filling)
+end for
+let used = collect()
+say used < 20000
+var text = ""
+for i in 1..300
+    text = text + "{i},"
+end for
+say text.length
+var m: map of text to list of int = {}
+for i in 1..500
+    m["k{i % 50}"] = [i, i + 1]
+end for
+say m.length, m["k7"]
+----
+1000 1000 -1000 -20000
+2000 2000 -2000 -40000
+3000 3000 -3000 -60000
+yes
+1092
+50 [457, 458]

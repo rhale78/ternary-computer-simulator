@@ -1,0 +1,6 @@
+MD path [path ...]          also: MKDIR
+
+Makes a directory, and those on the way to it when they are missing.
+
+  MD WORK
+  MD C:\WORK\2026\JANUARY

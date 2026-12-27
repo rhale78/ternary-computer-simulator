@@ -1,0 +1,17 @@
+; sumw.asm - int sum_words(int *p, int n): the sum of n words, for a C program
+; The first argument is at [SP+2], the second at [SP+4]; after PUSH X they are two trytes further away.
+        .text
+        .func sum_words
+sum_words:
+        PUSH  X
+        LD    X, [SP+4]                 ; p
+        LD    B, [SP+6]                 ; n
+        MOV   A, 0
+        TST   B
+        JLE   .end                      ; nothing to add when n <= 0
+.loop:  LD    C, [X]+
+        ADD   A, C
+        DJNZ  B, .loop
+.end:   POP   X
+        RET
+        .endfunc

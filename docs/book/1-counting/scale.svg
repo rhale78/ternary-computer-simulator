@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" width="640" height="340" role="img" aria-labelledby="t d">
+<title id="t">A balance scale with an apple</title>
+<desc id="d">The apple and the 1-gram weight are on the left pan. The 3-gram weight is on the right pan. The beam is level. The 9-gram and 27-gram weights lie on a shelf.</desc>
+<rect width="640" height="340" fill="#ffffff"/>
+<g font-family="sans-serif" font-size="16" fill="#1d2430" stroke="#1d2430" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M290 270 L320 90 L350 270 Z" fill="#e9eef6"/>
+<rect x="250" y="268" width="140" height="14" rx="4" fill="#e9eef6"/>
+<line x1="90" y1="90" x2="550" y2="90" stroke-width="5"/>
+<circle cx="320" cy="90" r="9" fill="#ffffff"/>
+<line x1="90" y1="90" x2="40" y2="190"/><line x1="90" y1="90" x2="140" y2="190"/>
+<line x1="550" y1="90" x2="500" y2="190"/><line x1="550" y1="90" x2="600" y2="190"/>
+<path d="M30 190 L150 190 Q140 225 90 225 Q40 225 30 190 Z" fill="#dfeee3"/>
+<path d="M490 190 L610 190 Q600 225 550 225 Q500 225 490 190 Z" fill="#dfeee3"/>
+<circle cx="62" cy="168" r="20" fill="#e8756a"/>
+<path d="M62 148 Q66 136 76 134" fill="none" stroke="#3b7a3b"/>
+<rect x="100" y="170" width="28" height="20" rx="3" fill="#f4e3a6"/>
+<rect x="536" y="160" width="32" height="30" rx="3" fill="#f4e3a6"/>
+<g stroke="none" text-anchor="middle">
+<text x="114" y="185" font-size="14">1</text>
+<text x="552" y="181">3</text>
+<text x="90" y="252">left pan: T</text>
+<text x="550" y="252">right pan: 1</text>
+<text x="50" y="122" font-size="14">apple</text>
+<text x="320" y="306">The apple weighs 3 - 1 = 2 grams.</text><text x="320" y="326" font-size="14">The 9 and the 27 stay on the shelf.</text>
+</g>
+</g>
+</svg>

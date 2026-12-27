@@ -1,0 +1,654 @@
+/*
+ * A core sample through the computer. Each band is made of its own material; one gold plumb line runs through all of
+ * them, because all eight show the same moment.
+ */
+.rail {
+  /* Where the first line of text starts in a band; the bars of the listing paper follow it. */
+  --first-line: 8px;
+  position: relative;
+  display: flex;
+  width: var(--rail);
+  min-height: 0;
+  background: var(--mask-deep);
+}
+.rail ol {
+  display: grid;
+  flex: 1;
+  /* No row asks its content how high it wants to be, because the content changes all the time. */
+  grid-template-rows: minmax(0, 0.98fr) minmax(0, 0.82fr) minmax(0, 0.82fr) minmax(0, 1.3fr) minmax(0, 1.08fr) 24px minmax(0, 1.12fr) minmax(0, 1.08fr) minmax(0, 1.2fr);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.band {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+.band button {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.band button:focus-visible {
+  outline-offset: -3px;
+  z-index: 2;
+}
+
+/* The plumb line and its depth marks */
+.band button::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 18px;
+  width: 1px;
+  background: var(--gold);
+  z-index: 1;
+}
+.band-screen button::before {
+  top: 14px;
+}
+.band-transistors button::before {
+  bottom: auto;
+  height: 22px;
+}
+.depth {
+  position: absolute;
+  z-index: 2;
+  top: 9px;
+  left: 9px;
+  width: 19px;
+  height: 19px;
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+  background: var(--band-ground);
+  color: var(--band-text);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 17px;
+  text-align: center;
+}
+.band button[aria-current] .depth {
+  background: var(--gold);
+  color: var(--ink);
+}
+.band button[aria-current]::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 2;
+  width: 4px;
+  background: var(--gold);
+}
+
+.band-text {
+  position: relative;
+  display: block;
+  height: 100%;
+  padding: var(--first-line) 10px 0 38px;
+  font-size: var(--text-s);
+  font-stretch: 92%;
+  line-height: 1.32;
+}
+.band-text strong {
+  display: block;
+  margin-bottom: 1px;
+  font-size: var(--text-m);
+  font-weight: 650;
+  font-stretch: 100%;
+}
+.band button:hover strong {
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.band .line {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Lines of a fixed number, whatever is in them: what stands below them never moves. */
+.band .one {
+  min-height: 1.32em;
+  white-space: nowrap;
+}
+.band .two {
+  display: -webkit-box;
+  max-height: 2.64em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.band-text strong small {
+  margin-left: 8px;
+  color: var(--band-dim);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+/* Says what the three bands below speak of */
+.rail-source {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 0 10px 0 38px;
+  overflow: hidden;
+  background: linear-gradient(to right, transparent 18px, var(--gold) 18px 19px, transparent 19px) var(--mask-deep);
+  color: var(--silk);
+  --focus: var(--gold);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+.rail-source button {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--silk);
+  font-size: var(--text-xs);
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.rail-source button:focus-visible {
+  outline-offset: -2px;
+}
+.band .code-line {
+  font-family: var(--font-code);
+  font-size: var(--text-s);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.band .place {
+  color: var(--band-dim);
+  font-size: var(--text-xs);
+}
+
+.band-screen,
+.band-board,
+.band-cpu,
+.band-gates,
+.band-transistors {
+  --focus: var(--gold);
+}
+
+/* 1. Glass */
+.band-screen {
+  --band-ground: #08140f;
+  --band-text: var(--silk);
+  --band-dim: var(--silk-dim);
+  background: #08140f;
+  color: var(--silk);
+}
+.band-screen .glass {
+  position: absolute;
+  inset: 9px 9px 14px auto;
+  aspect-ratio: 1.75;
+  max-width: 132px;
+  overflow: hidden;
+  border: 1px solid #2d423a;
+  border-radius: 7px / 6px;
+  background: #020604;
+}
+.band-screen .glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(118deg, #ffffff24 0 16%, #ffffff0a 30%, transparent 31%);
+}
+.tiny-screen {
+  position: absolute;
+  inset: 5%;
+  width: 90%;
+  height: 90%;
+}
+.band-screen .band-text {
+  width: calc(100% - 136px);
+  padding-right: 0;
+}
+/* The rim of the tube, seen from the side */
+.band-screen::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  background: linear-gradient(#3a4a43, #1b2722 40%, #0d1512);
+  pointer-events: none;
+}
+
+/* 2 and 3. Two sheets of listing paper */
+.band-c,
+.band-assembly {
+  --band-ground: var(--film-raised);
+  --band-text: var(--ink);
+  --band-dim: var(--ink-dim);
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 253px 9px, #0a201a 3.2px, #12241f40 3.3px 3.9px, transparent 4px) 0 0 / 264px 18px,
+    linear-gradient(to left, var(--film-raised) 21px, #12241f26 21px 22px, transparent 22px),
+    linear-gradient(var(--film-raised) 18px, var(--bar) 18px) 0 var(--first-line) / 100% 36px;
+}
+.band-c .band-text,
+.band-assembly .band-text {
+  padding-right: 28px;
+}
+.band-c .band-text strong,
+.band-assembly .band-text strong {
+  line-height: 18px;
+  margin: 0;
+}
+.band-c .line,
+.band-assembly .line {
+  line-height: 18px;
+}
+/* The fold between the sheets */
+.band-assembly::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: 1px;
+  background: repeating-linear-gradient(to right, #12241f80 0 5px, transparent 5px 8px);
+}
+/* The torn end */
+.band-assembly::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: linear-gradient(-45deg, var(--film) 2.8px, transparent 0) 0 0 / 8px 4px, linear-gradient(45deg, var(--film) 2.8px, transparent 0) 0 0 / 8px 4px;
+}
+
+/* 4. Drafting film */
+.band-machine {
+  --band-ground: var(--film);
+  --band-text: var(--ink);
+  --band-dim: var(--ink-dim);
+  background:
+    linear-gradient(#12241f0d 1px, transparent 1px) 0 0 / 100% 11px,
+    linear-gradient(to right, #12241f0d 1px, transparent 1px) 5px 0 / 11px 100%,
+    var(--film);
+  color: var(--ink);
+}
+.register-cells {
+  display: block;
+  width: 100%;
+  max-width: 222px;
+  margin: 1px 0 2px -11px;
+}
+.register-cells .cell {
+  fill: #ffffffb0;
+  stroke: #12241f59;
+}
+.cell-plus {
+  fill: var(--plus-ink);
+}
+.cell-sign {
+  fill: none;
+  stroke: var(--zero-ink);
+  stroke-width: 1.6;
+}
+.cell-sign-plus {
+  stroke: var(--plus-ink);
+}
+.cell-sign-minus {
+  stroke: var(--minus-ink);
+}
+.cell-zero {
+  stroke: var(--zero-ink);
+  stroke-width: 1;
+}
+.cell-minus {
+  fill: var(--minus-ink);
+}
+.band .register-value {
+  font-family: var(--font-code);
+  font-weight: 600;
+}
+.band .flag-line .trits {
+  font-weight: 700;
+}
+
+/* 5. Solder mask over copper, with the laminate visible at the cut */
+.band-board {
+  --band-ground: var(--mask);
+  --band-text: var(--silk);
+  --band-dim: var(--silk-dim);
+  --t-plus: var(--plus);
+  --t-zero: var(--zero);
+  --t-minus: var(--minus);
+  border-top: 2px solid #c9963a;
+  background: var(--mask);
+  color: var(--silk);
+}
+.band-board::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 9px;
+  background: linear-gradient(#b98a35 0 2px, #7d8a5c 2px 5px, #b98a35 5px 6px, #69764c 6px 9px);
+}
+.bus {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bus path {
+  fill: none;
+}
+.bus .traces path {
+  stroke: #1b5b4f;
+  stroke-width: 1.6;
+}
+.bus .lanes path {
+  stroke: #2f7a6b;
+  stroke-width: 1.8;
+}
+.bus-busy .lanes path {
+  stroke: var(--gold);
+}
+.bus .chip path {
+  fill: #0b1c18;
+  stroke: #42665c;
+}
+.bus .legs path {
+  stroke: #a9bdb3;
+  stroke-width: 1.8;
+}
+/* The drawing begins at 147 px. */
+.band-board .band-text {
+  width: 145px;
+  padding-right: 0;
+}
+
+/* 6. The die in its package */
+.band-cpu {
+  --band-ground: #15211d;
+  --band-text: var(--silk);
+  --band-dim: #93a69c;
+  background: linear-gradient(#5d5647 0 4px, #2d2a22 4px 6px, transparent 6px), linear-gradient(160deg, #1a2923, #121c18 60%);
+  color: var(--silk);
+}
+.band-cpu .depth,
+.band-cpu .band-text {
+  margin-top: 3px;
+}
+.band-cpu .band-text {
+  width: calc(100% - 126px);
+  padding-right: 0;
+}
+.floor-plan {
+  position: absolute;
+  top: 12px;
+  right: 9px;
+  height: calc(100% - 20px);
+  max-width: 118px;
+}
+.floor-plan .die-edge {
+  fill: #0c1512;
+  stroke: #55685f;
+}
+.floor-plan .block rect {
+  fill: #1d2f28;
+  stroke: #3c5349;
+  stroke-width: 0.7;
+}
+.floor-plan .block path {
+  stroke: #35493f;
+  stroke-width: 1;
+}
+.floor-plan .block-on rect {
+  fill: #d8c48a;
+  stroke: #fff3cc;
+}
+.floor-plan .block-on path {
+  stroke: #8a7640;
+}
+
+/* 7. Rows of standard cells */
+.band-gates {
+  --band-ground: #0d1613;
+  --band-text: var(--silk);
+  --band-dim: #8b9e94;
+  background:
+    linear-gradient(to right, #0d1613 48%, #0d161366),
+    repeating-linear-gradient(transparent 0 11px, #34473d 11px 12px, transparent 12px 13px),
+    repeating-linear-gradient(to right, #1b2a24 0 7px, #101b17 7px 9px, #22342c 9px 13px, #101b17 13px 14px, #182620 14px 25px, #101b17 25px 27px),
+    #0d1613;
+  color: var(--silk);
+}
+.band .gate-name b {
+  font-weight: 650;
+}
+.band .pins,
+.band .passes {
+  display: flex;
+  gap: 9px;
+  align-items: baseline;
+}
+.band .pins > span,
+.band .passes > span {
+  color: var(--band-dim);
+}
+.band .pins .slot,
+.band .passes .slot {
+  color: var(--band-text);
+}
+
+/* 8. Silicon */
+.band-transistors {
+  --band-ground: #262b28;
+  --band-text: var(--silk);
+  --band-dim: #a3ada8;
+  background:
+    linear-gradient(#0d1613, transparent 5px),
+    radial-gradient(120% 90% at 80% 0, #4a504c66, transparent 60%),
+    repeating-linear-gradient(60deg, #ffffff07 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(-60deg, #ffffff07 0 1px, transparent 1px 7px),
+    #262b28;
+  color: var(--silk);
+}
+.band-gates,
+.band-transistors {
+  --t-plus: var(--plus);
+  --t-zero: var(--zero);
+  --t-minus: var(--minus);
+  --t-floating: var(--floating);
+  --t-conflict: var(--conflict);
+}
+.fingers {
+  display: block;
+  width: calc(100% + 11px);
+  height: 26px;
+  margin: 1px 0 1px -11px;
+}
+.band-transistors .cell-sign-plus,
+.finger-plus {
+  stroke: var(--plus);
+}
+.band-transistors .cell-sign-zero,
+.finger-zero {
+  stroke: var(--zero);
+}
+.band-transistors .cell-sign-minus,
+.finger-minus {
+  stroke: var(--minus);
+}
+.finger-plus {
+  fill: var(--plus);
+}
+.finger-zero {
+  fill: var(--zero);
+}
+.finger-minus {
+  fill: var(--minus);
+}
+.finger-plus,
+.finger-zero,
+.finger-minus {
+  stroke: none;
+}
+.diffusion {
+  fill: #5a625d;
+}
+.finger {
+  fill: #101412;
+  stroke: #7b867f;
+}
+.finger-on {
+  fill: #46534c;
+  stroke: #a9bdb3;
+}
+.finger-loose {
+  stroke: var(--floating);
+  stroke-dasharray: 2 2;
+}
+
+.rail-fold {
+  position: absolute !important;
+  z-index: 3;
+  right: 4px;
+  bottom: 4px;
+  color: var(--silk-dim);
+}
+
+/* Folded: the materials and the depth marks stay */
+.rail-closed {
+  width: var(--rail-small);
+}
+.rail-closed .band-text,
+.rail-closed .glass,
+.rail-closed .bus,
+.rail-closed .floor-plan,
+.rail-closed .rail-source > * {
+  display: none;
+}
+.rail-closed .depth {
+  left: 16px;
+}
+.rail-closed .band button::before {
+  left: 25px;
+}
+.rail-closed .rail-source {
+  padding: 0;
+  background-position: 7px 0;
+}
+.rail-closed .rail-fold {
+  right: 14px;
+}
+
+@media (max-height: 860px) {
+  .rail {
+    --first-line: 5px;
+  }
+  .depth {
+    top: 6px;
+  }
+  .band-text strong {
+    font-size: var(--text-s);
+  }
+  .band-board .line,
+  .band-cpu .band-text > .line:only-of-type {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+}
+
+/* Narrow windows: the core lies on its side */
+@media (max-width: 899px) {
+  .rail,
+  .rail-closed {
+    width: 100%;
+    height: 66px;
+    overflow-x: auto;
+  }
+  .rail ol {
+    grid-template-rows: none;
+    grid-template-columns: repeat(8, minmax(98px, 1fr));
+  }
+  .band button::before {
+    top: 15px !important;
+    right: 0;
+    bottom: auto !important;
+    left: 0 !important;
+    width: auto;
+    height: 1px !important;
+  }
+  .band button[aria-current]::after {
+    inset: auto 0 0;
+    width: auto;
+    height: 4px;
+  }
+  .rail .depth {
+    top: 6px;
+    left: 7px;
+    margin: 0;
+  }
+  .rail .band-text,
+  .rail-closed .band-text {
+    /* Names stand on the plumb line, so they cover it. */
+    z-index: 2;
+    display: block;
+    width: auto;
+    margin: 0;
+    padding: 5px 6px 0 7px;
+    font-size: var(--text-xs);
+  }
+  .rail .band-text strong {
+    width: max-content;
+    margin-left: 20px;
+    padding: 0 4px 0 3px;
+    background: var(--band-ground);
+    font-size: var(--text-s);
+    font-stretch: 82%;
+    line-height: 20px;
+  }
+  .rail .line {
+    font-size: var(--text-xs);
+    line-height: 16px;
+    white-space: nowrap;
+  }
+  .rail .code-line + .place,
+  .rail .register-cells,
+  .rail .fingers,
+  .rail .glass,
+  .rail .bus,
+  .rail .floor-plan,
+  .rail .band-gates .place,
+  .rail .wide-word,
+  .rail .band-machine .line:not(.register-line),
+  .rail .passes,
+  .rail .rail-source,
+  .rail .rail-fold {
+    display: none;
+  }
+  .rail .register-line .slot {
+    width: auto !important;
+  }
+  .rail .band-c,
+  .rail .band-assembly {
+    background: linear-gradient(var(--film-raised) 18px, var(--bar) 18px) 0 6px / 100% 36px;
+  }
+  .rail .band-assembly {
+    border-left: 1px dashed #12241f80;
+  }
+  .rail .band-assembly::before,
+  .rail .band-assembly::after {
+    display: none;
+  }
+}

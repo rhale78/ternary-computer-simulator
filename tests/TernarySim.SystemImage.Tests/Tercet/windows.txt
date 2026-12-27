@@ -1,0 +1,186 @@
+Windows made of characters: started behind the real prompt.
+
+#### a counter
+window Counter "Counter" size 30 by 8
+    var n = 0
+    label shown at 2, 1 "Count: {n}"
+    button less at 2, 3 "Less" enabled n > 0
+    button more at 12, 3 "More"
+    on more.clicked
+        n += 1
+    end on
+    on less.clicked do n -= 1
+    on key(k) do shown.text = "key " + k
+end window
+
+let c = Counter()
+show c
+on exit do say "over", c.n
+~~~~
+see Count: 0
+key 32
+see Count: 1
+key 32
+see Count: 2
+key 96
+see key f1
+key 99 alt
+----
+over 2
+
+#### every control
+window Shop "Shop: {name.text}" size 60 by 18
+    var log = ""
+    var people = ["Ada", "Bert"]
+    var ticks = 0
+    label at 1, 1 "&Name"
+    field name at 8, 1 size 15 by 1 "x"
+    check big at 30, 1 "&Big"
+    choice red at 30, 3 "&Red" checked yes
+    choice blue at 30, 5 "B&lue"
+    list who at 1, 4 size 15 by 4 items people
+    button add at 1, 10 "&Add" enabled name.text.length > 2
+    bar done at 1, 12 size 20 by 1 value people.length * 20
+    label at 1, 14 "{people.length} {who.chosen ?? "nobody"} {big.checked} {red.checked} {blue.checked} {name.text}"
+    label at 1, 15 "{log}"
+    canvas picture at 45, 1 size 12 by 5
+    menu "&File\n &Clear\tCtrl+L\n &Quit\n"
+
+    fun opened()
+        picture.disc(30, 30, 20, 0t+--)
+        picture.draw(6, 50, "Hi")
+        after 100 ms do log += "|after"
+    end fun
+    every 30 ms do ticks += 1
+    on add.clicked do people.add(name.text)
+    on name.changed do log += "|" + name.text
+    on name.entered do log += "|enter"
+    on who.changed do log += "|row {who.row}"
+    on who.taken do log += "|taken {who.chosen ?? ""}"
+    on big.changed do log += "|big"
+    on picture.mouse(m) where m.button = 1 do log += "|mouse {m.x > 0}"
+    on menu(m) do
+        log += "|" + m
+        if m = "Clear" then people.clear()
+        if m = "Quit" then close()
+    end on
+    on closing do log += "|closing"
+end window
+
+let s = Shop()
+show s
+on change(s.closed)
+    say s.log
+    say s.ticks > 5
+end on
+~~~~
+see Shop: x
+see 2 nobody no yes no x
+type abc\n
+see Shop: abc
+key 65 alt
+see 3 nobody
+see Bert
+key 66 alt
+see 3 nobody yes yes no abc
+key 76 alt
+see 3 nobody yes no yes abc
+key 9
+key 40
+see 3 Ada yes
+key 13
+run 200
+key 99 alt
+run 50
+key 76 ctrl
+see 0 nobody
+key 70 alt
+run 100
+type q
+----
+|a|ab|abc|enter|big|row 0|taken Ada|closing|Clear|Quit
+yes
+
+#### an error closes the windows first, and a second window
+window Bad "Bad {n}" size 20 by 5
+    let n: int
+    new(n)
+end window
+window Good "Good"
+    button b at 1, 1 "Go"
+    on b.clicked
+        show Bad(7)
+        fail "wrong"
+    end on
+end window
+show Good()
+~~~~
+see Good
+key 32
+----
+A.TCT(9): error: wrong
+
+#### wait until it is closed, and the questions
+window Small "Small" size 20 by 5
+    fun opened()
+        let name = question("Your name?", "Who")
+        title = name ?? "nobody"
+        if message("Really?", "Sure", "&Yes|&No") = 1 then title += "!"
+    end fun
+end window
+let w = Small()
+show w
+wait until w.closed
+say "closed", w.title
+~~~~
+see Your name?
+type Eva\n
+see Really?
+type n
+see Eva!
+key 99 alt
+----
+closed Eva!
+
+#### pins, clock and network wake a window at once
+window Watch "Watch" size 40 by 6
+    var pulses = 0
+    var seconds = 0
+    label at 2, 1 "pulses {pulses} level {pin[9]}"
+    label at 2, 2 "tenths {seconds > 5}"
+    on change(pin[9]) do pulses += 1
+    every 100 ms do seconds += 1
+end window
+show Watch()
+on exit do say "over"
+~~~~
+see pulses 0
+pin 9 1
+run 2
+pin 9 0
+run 2
+pin 9 -1
+see pulses 3
+see tenths yes
+key 99 alt
+----
+over
+
+#### a button that went out of use hears nothing, also when the keys came before that
+window Counter "Counter" size 30 by 8
+    var n = 0
+    label shown at 2, 1 "Count: {n}"
+    button more at 2, 3 "More" enabled n < 3
+    on more.clicked do n += 1
+end window
+
+let c = Counter()
+show c
+on exit do say "over", c.n
+~~~~
+see Count: 0
+type \n\n\n\n\n\n\n
+run 300
+key 99 alt
+----
+over 3

@@ -1,0 +1,11 @@
+PROMPT [text]
+
+Sets the text in front of the cursor. Without a text it becomes $P$G again.
+
+  $P  drive and directory      $G  >        $D  date       $_  new line
+  $N  drive only               $L  <        $T  time       $S  space
+  $V  the name of the system   $B  |        $E  escape     $$  $
+  $H  backspace                $Q  =
+
+  PROMPT $T $P$G
+  PROMPT $E[96m$P$G$E[0m       in colour

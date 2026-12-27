@@ -1,0 +1,14 @@
+PING address [times]
+
+Asks another computer for an answer and measures how long it takes. TernDOS
+there answers by itself, whatever program is running.
+
+  PING 10.18.0.2         asks the computer with this address four times
+  PING ANNA 20           asks the computer called ANNA twenty times
+  PING example.org       a computer in the Internet, if the gateway allows it
+  PING 127.0.0.1         this computer itself; needs no cable
+  PING 2                 asks station 2 in the language of the TERN-1, with
+                         81 trytes instead of 32 bytes
+
+The time to live is what is left of 64 or 128 or 255: every computer on the way
+takes one off. NET shows who is there. See also HELP TRACERT.

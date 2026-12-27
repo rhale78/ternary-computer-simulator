@@ -1,0 +1,426 @@
+= contents Help
+# EDIT, the editor of TernDOS
+
+Press Tab to go from one topic to the next, Enter to open it, and Esc to
+return to your text.
+
+   {first|Your first program}              write it, run it, repair it
+   {keys|Keys for editing}                moving, selecting, changing
+   {commands|Keys for commands}               files, windows, running
+   {star|WordStar keys}                   Ctrl+K and Ctrl+Q, for old hands
+   {mouse|The mouse}
+   {files|Files}                           opening, saving, two files at once
+   {find|Find and change}
+   {run|Translate and run}               errors, arguments, the output screen
+   {options|Options}
+
+# Languages
+
+   {c|Tern C}                          the C of this computer
+   {library|The C library}                   the functions you will need first
+   {basic|BASIC}                           runs at once, without a compiler
+   {asm|Assembler}                       registers and instructions
+   {calls|System calls}                    what the kernel does for programs
+   {batch|Batch files}
+   {ternary|Numbers in balanced ternary}
+
+= first Your first program
+# 1. Write it
+
+   #include <stdio.h>
+
+   int main(void)
+   {
+       printf("Hello, three-valued world!\n");
+       return 0;
+   }
+
+EDIT indents the lines after a { by itself and puts the } back in its place.
+
+# 2. Run it
+
+Press F5. The program has no name yet, so EDIT asks for one. HELLO.C is a
+good choice: the .C says that it is a C program, and gives it colours.
+The compiler makes HELLO.EXE, and EDIT starts it. Any key brings you back.
+
+# 3. Repair it
+
+When the compiler finds a mistake, its messages appear below the text. The
+arrows choose one, and Enter jumps to the line. F4 goes to the next one.
+Change the line and press F5 again.
+
+At the prompt your program runs by its name: HELLO
+
+See also: {run|Translate and run}   {c|Tern C}   {contents|Contents}
+
+= keys Keys for editing
+# Moving
+
+   Arrows             one character, one line
+   Ctrl+Left, Right   one word
+   Home, End          start and end of the line. Home stops at the first
+                      character of an indented line, then at the edge
+   PgUp, PgDn         one window
+   Ctrl+Home, End     start and end of the text
+   Ctrl+Up, Down      scroll, the cursor stays
+   Ctrl+PgUp, PgDn    one window to the left, to the right
+   Ctrl+Enter         first character of the next line
+   Ctrl+G             go to a line by its number
+   Ctrl+]             to the other bracket of a pair
+
+# Selecting
+
+   Shift with any of these keys selects.
+   Ctrl+A             everything
+   Tab, Shift+Tab     move the selected lines to the right, to the left
+
+# Changing
+
+   Ins                insert or overwrite. A block cursor means overwrite
+   Backspace, Del     one character, or the selection
+   Ctrl+Backspace     the word before the cursor
+   Ctrl+T, Ctrl+Del   the word behind the cursor
+   Ctrl+Y             the whole line
+   Ctrl+N             breaks the line, the cursor stays
+   Ctrl+P             the next key goes into the text as a control character
+   Ctrl+Z             take back, Ctrl+Shift+Z make it again
+   Ctrl+X, C, V       cut, copy, paste
+   Shift+Del, Ctrl+Ins, Shift+Ins do the same
+
+See also: {commands|Keys for commands}   {star|WordStar keys}   {contents|Contents}
+
+= commands Keys for commands
+
+   F1                 this help          Shift+F1   the keys
+   Ctrl+F1            looks up the word at the cursor in C:\LIB
+   F2, Ctrl+S         save               Shift+F2   save as
+   Ctrl+O             open
+   Ctrl+F             find
+   F3                 find again         Shift+F3   backwards
+   F4                 next error         Shift+F4   the one before
+                      without errors: the output screen
+   F5                 translate and run
+   Ctrl+F5            run without translating again
+   Alt+F5             output screen
+   F6                 next window, or the list of messages
+   Alt+Plus, Minus    makes the window higher, lower
+   Esc                ends the selection, then closes the messages
+   F7                 translate only. A BASIC program is only checked
+   F10, or Alt        the menu bar       Alt+F      the File menu, and so on
+   Alt+X              leave EDIT
+
+Alt+F1, Alt+F2 and Alt+F3 belong to TernDOS: they switch between its three
+screens. You can run a second EDIT there.
+
+See also: {keys|Keys for editing}   {contents|Contents}
+
+= star WordStar keys
+Where they do not collide with today's keys, the old ones work.
+
+   Ctrl+E, Ctrl+D     up, right
+   Ctrl+R             one window up
+   Ctrl+W             scroll up
+   Ctrl+T, Ctrl+Y     delete the word, the line
+   Ctrl+N             break the line
+   Ctrl+L             find again
+
+# Ctrl+K, then
+   B, K               the block begins here, ends here
+   C, V, Y            copy it, paste, delete it
+   I, U               indent, unindent
+   0 to 9             set a mark
+   S, X, Q            save, save and leave, leave
+
+# Ctrl+Q, then
+   S, D               start and end of the line
+   E, X               top and bottom of the window
+   R, C               start and end of the text
+   F, A               find, change
+   Y                  delete to the end of the line
+   [                  the other bracket
+   0 to 9             go to a mark
+
+See also: {keys|Keys for editing}   {contents|Contents}
+
+= mouse The mouse
+
+   Click              places the cursor
+   Drag               selects; beyond the edge the text scrolls
+   Double click       selects a word
+   Wheel              scrolls three lines
+   Scroll bars        arrows: one line. Beside the slider: one page.
+                      The slider can be dragged
+   Title of the       drag it to share the rows between two windows
+   lower window
+
+Menus open with a click, or press, drag to a line and let go. In the list of
+messages a click goes to the line with the error.
+
+See also: {keys|Keys for editing}   {contents|Contents}
+
+= files Files
+A name has up to 16 characters and no blanks. The part after the dot tells
+what is in the file: .C and .H for C, .TCT for Tercet, .BAS for BASIC,
+.ASM for assembly, .BAT for batch files, .TXT for anything else. EDIT picks
+the colours by it.
+
+# Open
+The dialog shows the files on the left, folders and drives on the right. Type
+a name, or a pattern such as *.C to see only some files. H: is the shared
+folder on the computer that runs the simulator.
+
+# Two files
+"Second file" in the View menu loads one more file and shows both. F6 changes
+between them. Both share the clipboard. "Split" shows one file twice, for
+looking at one place while you change another; chosen again it returns to one
+window.
+
+# Safety
+The old file is replaced only when all of the new text is on the disk; when
+that is full, the old file stays. EDIT asks before it throws changes away or
+writes to a write-protected file. Lines may have 1,000 characters.
+
+# From the prompt
+   EDIT NAME.C          one file
+   EDIT NAME.C +12      at line 12
+   EDIT A.C A.H         two files
+
+See also: {contents|Contents}
+
+= find Find and change
+Ctrl+F asks for a text. The word at the cursor is already filled in. When the
+end of the text is reached, the search goes on from the start.
+
+   Match upper and lower case   "Count" does not find "count"
+   Whole word only              "in" does not find "int"
+
+F3 finds the next place, Shift+F3 the one before.
+
+"Change" in the Search menu replaces. "Find and ask" stops at each place:
+Y changes it, N does not, A changes it and all the rest, Esc stops. "Change
+all" starts at the top and tells how many there were. One Ctrl+Z takes all of
+them back.
+
+See also: {keys|Keys for editing}   {contents|Contents}
+
+= run Translate and run
+F5 saves the file, translates it and starts the program:
+
+   .C       CC makes the .EXE
+   .ASM     ASM makes the .EXE
+   .TCT     TCT makes the .EXE; with windows that takes 20 seconds
+   .BAS     BASIC looks for mistakes, then it runs the text itself
+   .BAT     needs no translation
+
+If the active window shows a header or a text, F5 takes the other window.
+
+# Messages
+They appear below the text. Up, Down and Enter choose one, F4 goes to the
+next. The line stays marked until you change it. Esc closes the list. Start
+with the first message: the ones after it are often only a consequence.
+BASIC shows one mistake at a time.
+
+# While it runs
+The program has the whole screen. Ctrl+C stops it. When it has ended, its
+screen stays until you press a key, and Alt+F5 shows it again.
+
+# Arguments
+"Program arguments" in the Run menu fills argv[1], argv[2] and so on. Words
+between quotes stay together. BASIC programs have no arguments.
+
+See also: {first|Your first program}   {contents|Contents}
+
+= options Options
+
+   Tab width        how far Tab goes. EDIT writes blanks, not tab characters,
+                    but shows files that contain them
+   Auto indent      a new line begins below the one before
+   Syntax colours   for .C, .H, .TCT, .BAS, .ASM and .BAT
+   Colour scheme    night blue, blackboard, paper or amber
+
+EDIT remembers them in C:\BIN\EDIT.INI.
+
+See also: {contents|Contents}
+
+= c Tern C
+C as in the book by Kernighan and Ritchie, second edition, with // comments,
+declarations anywhere, and for (int i = 0; ...).
+
+# Types
+   char     1 tryte    -9841 to 9841, holds any character
+   int      2 trytes   -193,710,244 to 193,710,244
+   trit     1 tryte    -1, 0 or 1
+   float    2 trytes   up to 1.8e19, six digits; double is the same
+   Pointers have 2 trytes. There is no unsigned: a ternary number carries its
+   sign in its digits. A third is exact in a float, a half is not.
+
+# Operators that are different
+   a & b    smaller trit of each pair        a | b    the larger one
+   a ^ b    sum of each pair, without carry   ~a       the same as -a
+   a @ b    product of each pair. A mask: x @ 0t111 keeps three trits
+   a << n   times 3 to the power of n         a >> n   divided, and rounded
+   a <=> b  -1, 0 or 1                        t ?? n : z : p   picks by sign
+
+# Three ways at once
+   branch (a <=> b) {
+       neg:  puts("less");
+       zero: puts("equal");
+       pos:  puts("greater");
+   }
+
+# Numbers
+   42   0t1T0 (T is -1)   0z01M (base 27)   0x1F   'A'
+
+See also: {library|The C library}   {ternary|Balanced ternary}   {contents|Contents}
+
+= library The C library
+Put the cursor on a name and press Ctrl+F1 to see how a function is declared.
+
+# stdio.h
+   printf("%d %s\n", n, text)    also %c %x, %t in trits, %z in base 27
+   sprintf, snprintf             the same into a string
+   puts, putchar, getchar        gets_s(line, size) reads a line
+   fopen, fgets, fputs, fclose   fread, fwrite, fseek
+   sscanf(text, "%d", &n)
+
+# stdlib.h, string.h, ctype.h
+   malloc, free, exit, atoi, rand, qsort, system, getenv
+   strlen, strcpy, strcat, strcmp, stricmp, strchr, strstr, memcpy, memset
+   isalpha, isdigit, isspace, toupper, tolower
+
+# math.h, for float
+   sqrt, sin, cos, tan, atan2, exp, log, pow, fabs, floor, fmod; PI
+   printf("%f %g", x, x)         %e with an exponent; atof(text)
+
+# conio.h, for the whole screen
+   con_open, con_text, con_box, con_fill, con_key, con_mouse, con_close
+
+# graph.h, time.h, dos.h
+   pictures with 243 by 162 points, date and time, all system calls
+
+See also: {c|Tern C}   {calls|System calls}   {contents|Contents}
+
+= basic BASIC
+One statement in a line, or several with : between them. Lines need no
+numbers; a name with a : behind it is a label for GOTO and GOSUB.
+
+   ' words                 a remark, also REM words
+   INPUT "Your name"; n$   names of texts end with $, of whole numbers with %
+   IF n$ = "" THEN END
+   FOR i = 1 TO 10 STEP 3
+     PRINT i, SQR(i)
+   NEXT
+
+HELP BASIC at the prompt shows all words. Programs to try: C:\SAMPLES\*.BAS
+
+# F5
+BASIC looks for mistakes first. It stops at the first one, which appears
+below the text, and F4 goes to its line. F7 only looks. A mistake that shows
+when the program runs, such as a division by zero, is on the screen of the
+program with the number of its line.
+
+# From the prompt of BASIC
+EDIT there brings its program into this editor, EDIT NAME.BAS another one or
+a new one. F5 saves it, leaves EDIT and runs the program at the prompt; F7
+leaves and only looks for mistakes. EDIT 20 comes back, to line 20. This way
+the memory has to hold only one BASIC.
+
+See also: {run|Translate and run}   {contents|Contents}
+
+= asm Assembler
+# Registers
+   A B C D E X Y    seven words for general use, 18 trits each
+   FP SP            frame and stack
+   S                the sign of the last result: -, 0 or +
+
+# Instructions
+   MOV  A, 42       ADD  A, B        SUB  SP, SP, 6     three operands with
+   MUL  DIV  MOD    NEG  ABS  SGN    SHL  SHR  ROL      a constant
+   AND  OR  XOR     MSK keeps the trits where the mask has a 1
+   LD   A, [X+4]    a word           LDT  A, [X]+       a tryte, then X + 1
+   ST   [X], A      STT  -[Y], A     PUSH A             POP  A
+   CMP  A, 10       JLT JEQ JGT JGE JNE JLE             JMP  label
+   BR3  less, more  jumps two ways, and goes on when the sign is zero
+   CALL name        RET              DJNZ A, loop       INT  33
+
+# A program
+           .text
+   _start: MOV   A, 15          ; write(1, text, 6)
+           MOV   B, 1
+           MOV   C, text
+           MOV   D, 6
+           INT   33
+           MOV   A, 1           ; exit(0)
+           MOV   B, 0
+           INT   33
+           .data
+   text:   .tryte "hello\n"
+
+Labels that begin with a dot are local. A register name is always the
+register; write @x for a symbol called x.
+
+See also: {calls|System calls}   {ternary|Balanced ternary}   {contents|Contents}
+
+= calls System calls
+The number goes into A, the arguments into B, C, D and E, then INT 33. The
+result is in A; a negative one is an error. In C use the functions of dos.h.
+
+    1 exit(code)              2 spawn(path, argv, flags, handles)
+    3 wait(pid)               4 getpid()
+    5 kill(pid)               6 sleep(milliseconds)
+    7 yield()                 8 alloc(size)           9 free(address)
+   10 procinfo(index, buf)   11 meminfo(buf)
+   12 open(path, mode)       13 close(h)
+   14 read(h, buf, n)        15 write(h, buf, n)     16 seek(h, offset, from)
+   17 delete(path)           18 rename(old, new)
+   19 mkdir(path)            20 rmdir(path)          21 chdir(path)
+   22 getcwd(buf)            23 stat(path, entry)    24 readdir(path, i, ent)
+   25 setattr(path, attr)    26 dup(h)               27 pipe(h[2])
+   28 diskinfo(drive, buf)   29 sync()               30 coninfo(buf)
+   31 gotoxy(col, row)       32 setcolor(attr)       33 clear()
+   34 cursor(shape)          35 readkey(wait)        36 mouse(buf)
+   37 setmode(mode)          38 scroll(top, bottom, lines)
+   39 breakmode(on)          40 gettime(buf)         41 millis()
+   42 beep(hz, ms)           43 version(buf)         44 random()
+   45 reboot(kind)
+
+# open: 0 read, 1 create, 2 read and write, 3 append
+# handles: 0 is the keyboard, 1 the screen, 2 the messages about errors
+
+See also: {asm|Assembler}   {library|The C library}   {contents|Contents}
+
+= batch Batch files
+A batch file is a list of commands, one in each line, as you would type them.
+
+   @ECHO OFF            do not show the commands
+   REM words            a remark
+   ECHO words           prints them
+   %1 to %9             the arguments;  %NAME% a variable set with SET
+   :here                a label         GOTO here
+   IF EXIST A.C ...     IF "%1"=="" ... IF ERRORLEVEL 1 ... IF NOT ...
+   FOR %%F IN (*.C) DO CC %%F
+   CALL OTHER.BAT       and come back
+   PAUSE                waits for a key
+
+HELP BATCH at the prompt tells more.
+
+See also: {run|Translate and run}   {contents|Contents}
+
+= ternary Numbers in balanced ternary
+A digit is a trit: -1, 0 or 1. The places are worth 1, 3, 9, 27 and so on. In
+a program -1 is written T.
+
+     1 = 1              2 = 1T   (3 - 1)       3 = 10       4 = 11
+     5 = 1TT (9-3-1)    6 = 1T0                7 = 1T1      8 = 10T
+    -1 = T             -2 = T1                -5 = T11     -8 = T01
+
+# What is pleasant about it
+   To negate a number, turn every 1 into T and every T into 1.
+   There is no sign bit, so nothing is unsigned and nothing a special case.
+   Cutting off trits rounds to the nearest number.
+   The highest trit that is not 0 is the sign.
+
+9 trits are a tryte, 18 trits a word. Three trits make one digit in base 27:
+M N P Q R S T U V W X Y Z are -13 to -1, then 0 to 9, then A B C D up to 13.
+
+See also: {c|Tern C}   {asm|Assembler}   {contents|Contents}

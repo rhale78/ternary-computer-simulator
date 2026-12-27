@@ -1,0 +1,531 @@
+Programs of the core of Tercet, each with what it has to print. #### begins one, ---- its output.
+
+#### values
+let a = 5
+var b = 7
+b = b + a * 2
+say a, b
+say a + b, a - b, a * b, b // a, b % a, -b
+say 0t+0-, 0z1A, 0x2A, 1_000_000
+say yes, no, maybe
+let c: tryte = 9841
+let d: trit = -1
+say c, d
+----
+5 17
+22 -12 85 3 2 -17
+8 37 42 1000000
+yes no maybe
+9841 -1
+
+#### texts
+let name = "Ada"
+say "Hello {name}, you have {3 + 4} messages"
+say "a brace {{ and }}, a quote \" and a \\"
+say name + "!" + "?"
+say name.length, name[0], name[-1], name[1..2]
+say "{42:8}|{name:6}|{-1:4}"
+say name.upper(), name.lower(), "  x ".trim() + "."
+say "a,b,c".split(","), "banana".replace("an", "AN"), "ab".repeat(3)
+say "7 up".starts("7"), "7 up".ends("x"), "banana".find("nan"), "x".find("y")
+----
+Hello Ada, you have 7 messages
+a brace { and }, a quote " and a \
+Ada!?
+3 A a da
+      42|Ada   |  -1
+ADA ada x.
+["a", "b", "c"] bANANa ababab
+yes no 2 nothing
+
+#### if
+fun sign(n: int) -> text
+if n > 0
+return "plus"
+elif n < 0
+return "minus"
+else
+return "zero"
+end if
+end fun
+say sign(5), sign(-5), sign(0)
+if 3 > 2 then say "yes"
+if 3 < 2 then say "wrong"
+let door = maybe
+if door
+    say "open"
+maybe
+    say "nobody has looked"
+else
+    say "closed"
+end
+if door
+    say "open"
+else
+    say "not open"
+end if
+----
+plus minus zero
+yes
+nobody has looked
+not open
+
+#### if with several conditions and maybe
+fun look(a: truth, b: truth)
+    if a
+        say "a"
+    elif b
+        say "b"
+    maybe
+        say "maybe"
+    else
+        say "neither"
+    end if
+end fun
+look(yes, no)
+look(no, yes)
+look(maybe, yes)
+look(maybe, no)
+look(no, maybe)
+look(no, no)
+----
+a
+b
+b
+maybe
+maybe
+neither
+
+#### truth
+say yes and maybe, no and maybe, yes or maybe, no or maybe, not maybe, not yes
+say yes and no, no or no
+fun noisy(t: truth) -> truth
+    write "!"
+    return t
+end fun
+say no and noisy(yes)
+say yes or noisy(yes)
+say maybe and noisy(no)
+say maybe ?? yes, no ?? yes
+let x: int? = nothing
+say x = 3, x is nothing, x is not nothing
+----
+maybe no yes maybe maybe no
+no no
+no
+yes
+!no
+yes no
+maybe yes no
+
+#### loops
+for i in 1..5
+    write i, ""
+end for
+say
+for i in 5..1 by -2
+    write i, ""
+end
+say
+var n = 3
+while n > 0
+    n -= 1
+    if n = 1 then continue
+    say "n is {n}"
+end while
+for i in 1..10
+    if i > 3 then break
+    write i
+end for
+say
+for t in [10, 20, 30]
+    write t, ""
+end for
+say
+for c in "abc"
+    write c + "-"
+end for
+say
+for (key, value) in {"one": 1, "two": 2}
+    say key, value
+end for
+for (a, b) in [(1, "x"), (2, "y")]
+    say a, b
+end for
+for x in [3, 1, 2] where x <> 2 sort by -x
+    write x, ""
+end for
+say
+----
+1 2 3 4 5 
+5 3 1 
+n is 2
+n is 0
+123
+10 20 30 
+a-b-c-
+one 1
+two 2
+1 x
+2 y
+3 1 
+
+#### match
+fun compare(a: int, b: int) -> text
+    match a <=> b
+        - return "less"
+        0 return "same"
+        + return "more"
+    end match
+end fun
+say compare(1, 2), compare(2, 2), compare(3, 2)
+fun what(n: int) -> text
+    let word = match n
+        0 "nothing"
+        1, 2, 3 "few"
+        4..9 "some"
+        -5..-1 "less than nothing"
+        where n % 2 = 0 "even"
+        else "many"
+    end match
+    return word
+end fun
+for n in [0, 2, 7, -3, 12, 13]
+    say n, what(n)
+end for
+match "two"
+    "one"
+        say 1
+    "two"
+        say "it is"
+        say 2
+    else
+        say "else"
+end match
+for i in 1..3
+    match i <=> 2
+        - continue
+        0 say "two"
+        + break
+    end
+    say "after"
+end for
+----
+less same more
+0 nothing
+2 few
+7 some
+-3 less than nothing
+12 even
+13 many
+it is
+2
+two
+after
+
+#### trit patterns
+fun look(n: int) -> text = match n
+    0t+?- "plus, any, minus"
+    0t{high:2}{low:1} "high {high} low {low}"
+    0t*+ "ends with +"
+    else "none"
+end match
+say look(8), look(11), look(3), look(12), look(1000), look(999)
+----
+plus, any, minus plus, any, minus high 1 low 0 high 4 low 0 ends with + none
+
+#### lists
+var a = [1, 2, 3]
+a.add(4)
+say a, a.length, a[0], a[-1], a[1..2]
+a[1] = 20
+a[0] += 5
+say a
+a.insert(0, 9)
+say a.remove(1), a, a.pop(), a
+a.sort()
+say a, sum(a), least(a), most(a), 20 in a, 21 in a
+a.reverse()
+say a
+var empty: list of text = []
+say empty.length, empty
+empty.add("x")
+say empty, empty + ["y"]
+var later = []
+later.add(2.5)
+say later
+let b = a.copy()
+b.clear()
+say a.length, b.length
+say [[1, 2], [3]], [(1, "a")], [yes, maybe]
+say a = [20, 9, 3], a < [21]
+say list(3, 0), [1..4], [9..1 by -4]
+say a.find(9), a.find(100)
+let c = list(3, "z")
+say c.join("-"), first(c), c.last()
+----
+[1, 2, 3, 4] 4 1 4 [2, 3]
+[6, 20, 3, 4]
+6 [9, 20, 3, 4] 4 [9, 20, 3]
+[3, 9, 20] 32 3 20 yes no
+[20, 9, 3]
+0 []
+["x"] ["x", "y"]
+[2.5]
+3 0
+[[1, 2], [3]] [(1, "a")] [yes, maybe]
+yes yes
+[0, 0, 0] [1, 2, 3, 4] [9, 5, 1]
+1 nothing
+z-z-z z z
+
+#### maps
+var ages = {"Ann": 31, "Bob": 25}
+ages["Cid"] = 40
+ages["Bob"] += 1
+say ages, ages.length, ages["Bob"]
+say "Ann" in ages, "Dan" in ages, ages.get("Dan"), ages.get("Ann") ?? 0, ages.get("Dan") ?? 0
+ages.remove("Ann")
+say ages.keys(), ages.values()
+var squares: map of int to int = {}
+for i in 1..200
+    squares[i] = i * i
+end for
+say squares.length, squares[200], squares[17]
+----
+{"Ann": 31, "Bob": 26, "Cid": 40} 3 26
+yes no nothing 31 0
+["Bob", "Cid"] [26, 40]
+200 40000 289
+
+#### functions
+fun area(width: real, height: real = 1.0) -> real
+    return width * height
+end fun
+fun square(x) = x * x
+fun largest(items)
+    var best = items[0]
+    for x in items
+        if x > best then best = x
+    end for
+    return best
+end fun
+fun fact(n: int) -> int = if n < 2 then 1 else n * fact(n - 1)
+say area(3.0), area(height: 2.0, width: 4.0), area(3, 2)
+say square(5), square(1.5)
+say largest([3, 8, 2]), largest(["pear", "zebra", "apple"])
+say fact(10)
+fun twice(x)
+    return (x, x)
+end fun
+let (p, q) = twice("t")
+say p + q, twice(3)
+var a = 1
+var b = 2
+(a, b) = (b, a)
+say a, b
+----
+3 8 6
+25 2.25
+8 zebra
+3628800
+tt (3, 3)
+2 1
+
+#### order of evaluation
+var trace = ""
+fun f(x: int) -> int
+    trace = trace + "{x}"
+    return x
+end fun
+fun three(a: int, b: int, c: int) -> int = a * 100 + b * 10 + c
+say three(f(1), f(2), f(3)), trace
+trace = ""
+say f(1) - f(2), trace
+trace = ""
+let l = [f(3), f(2), f(1)]
+say l, trace
+var n = 5
+fun bump() -> int
+    n += 1
+    return n
+end fun
+say n + bump(), three(n, bump(), n)
+----
+123 123
+-1 12
+[3, 2, 1] 321
+11 677
+
+#### numbers
+say 7 // 2, -7 // 2, 7 % 3, -7 % 3, 7 / 2, 2 ** 10, 2.0 ** 0.5
+say int("42"), int(3.9), real(2) / 3, int("0t+0")
+say "12x".to_int(), " 12 ".to_int(), "1.5".to_real()
+say 8 & 5, 8 | 5, 8 ^ 5, 8 @ 5, ~8, 1 << 3, 28 >> 3, 1 <<< 17
+say (100)[0], 100[4], trits(5).length
+say min(3, 4), max(2.5, 2), abs(-3), sign(-8), agree(yes, yes), agree(yes, no)
+say "{2.5:8.2}|{1 / 3:0.4}"
+say round(2.6), floor(-1.5), ceil(1.2), sqrt(16.0)
+----
+3 -3 1 -1 3.5 1024 1.41421
+42 3 0.666667 3
+nothing 12 1.5
+5 8 -11 10 -8 27 1 129140163
+1 1 18
+3 2.5 3 -1 yes maybe
+    2.50|0.3333
+3 -2 2 4
+
+#### try
+fun risky(n: int) -> int
+    if n > 2 then fail "too much: {n}"
+    return n
+end fun
+try
+    say risky(1)
+    say risky(5)
+    say "not here"
+catch e
+    say "caught:", e
+end try
+fun tidy(n: int) -> int
+    try
+        return risky(n)
+    always
+        say "tidy", n
+    end try
+end fun
+say tidy(1)
+try
+    say tidy(3)
+catch e
+    say e
+end try
+for i in 1..3
+    try
+        if i = 2 then break
+        say i
+    always
+        say "end of", i
+    end
+end for
+try
+    let l = [1, 2]
+    say l[5]
+catch e
+    say e
+end try
+try
+    try
+        fail "inner"
+    catch e
+        fail "outer after {e}"
+    end try
+catch e
+    say e
+end try
+----
+1
+caught: too much: 5
+tidy 1
+1
+tidy 3
+too much: 3
+1
+end of 1
+end of 2
+place 5 is outside of 0..1
+outer after inner
+
+#### nothing
+fun find(name: text) -> int?
+    if name = "Ada" then return 36
+    return nothing
+end fun
+let a = find("Ada")
+if a is not nothing
+    say a + 1
+end if
+if a is nothing
+    say "no"
+else
+    say a + 2
+end if
+say find("Bob"), find("Bob") ?? -1, find("Ada") ?? -1
+var t: text? = nothing
+say t, t ?? "none"
+t = "now"
+say t.length
+let s: trit? = nothing
+say s, s ?? 1
+if a = 36 then say a * 2
+fun must(x: int?) -> int
+    if x is nothing then return 0
+    return x * 2
+end fun
+say must(4), must(nothing)
+----
+37
+38
+nothing -1 36
+nothing none
+3
+nothing 1
+72
+8 0
+
+#### failure at run time
+let list = [1, 2, 3]
+say "first"
+fun deep(n: int) -> int
+    return list[n]
+end fun
+say deep(3)
+----
+first
+A.TCT(4): error: place 3 is outside of 0..2
+[exit 1]
+
+#### assert
+var x = 5
+assert x = 5
+assert x > 7   # comment
+----
+A.TCT(3): error: this is not true: x > 7
+[exit 1]
+
+#### left edge
+fun f(n: int) -> text
+if n > 1
+for i in 1..n
+if i = 2
+return "two"
+end if
+end for
+end if
+return "none"
+end fun
+say f(1), f(5)
+----
+none two
+
+#### wild left edge
+	fun f(n: int) -> text
+  if n > 1
+	 	for i in 1..n
+if i = 2
+		return "two"
+        end if
+   end for
+	end if
+return "none"
+             end fun
+  say f(1), f(5)
+----
+none two
+
+#### signs below the blank in a text
+let t = "a\tb"
+say t.length, t[1].code(), t.find("b")
+----
+3 9 2

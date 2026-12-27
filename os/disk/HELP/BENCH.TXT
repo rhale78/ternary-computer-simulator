@@ -1,0 +1,16 @@
+BENCH [CPU] [MEMORY] [DISK] [SCREEN]     measures this machine; alone: all
+
+CPU      clock cycles for one instruction of nine kinds, four times: as the
+         machine is set up, without the caches, without the pipeline, without
+         both. Compare "load a word" and "load and use it at once": the second
+         one has to wait for the word.
+MEMORY   reading 243 trytes again and again (they fit the data cache of 729)
+         and 19,683 (they do not); copying with a loop and with the block mover
+DISK     writes a file of 59,049 trytes to C: and deletes it, then reads
+         every file in C:\BIN, far more than the disk cache holds
+SCREEN   how often it can fill the page, and how fast lines scroll by
+
+The features of the processor are switches on the Hardware panel. BENCH changes
+them only for moments in which nothing else runs. SPEED in C:\SAMPLES switches
+them on one after the other. The speed of the clock changes trytes a second,
+but not cycles.

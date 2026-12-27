@@ -1,0 +1,19 @@
+Input and output
+
+  DIR > LIST.TXT               writes into a file and replaces what was there
+  DIR >> LIST.TXT              adds to the end
+  SORT < NAMES.TXT             reads from a file instead of the keyboard
+  CC BAD.C 2> ERRORS.TXT       only the error messages
+  CC BAD.C > ALL.TXT 2>&1      both kinds of output into one file
+  TYPE README.TXT > NUL        throws the output away
+
+  TYPE NAMES.TXT | SORT | MORE
+
+A pipe runs all the programs at the same time: each one reads what the one
+before it writes.
+
+  SORT < BIG.TXT > OUT.TXT &   goes on in the background. The prompt tells you
+                               when the program has ended. && and || do not
+                               exist: use two lines, and IF ERRORLEVEL.
+
+Write quotes around text that contains < > | or & :   CALC "1 << 4"

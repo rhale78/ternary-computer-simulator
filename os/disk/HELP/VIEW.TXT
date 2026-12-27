@@ -1,0 +1,22 @@
+VIEW [file]
+
+Shows and changes pictures in a window: .PIC, as Paint writes them, and .PNG,
+.GIF and .BMP from other computers. JPG pictures cannot be read.
+
+  PgDn PgUp   the next and the previous picture of the folder
+  F5          slide show: another picture every five seconds; F5 stops it
+  + -         larger, smaller
+  arrows      another part of a picture that is larger than the window; or
+              pull it with the mouse
+  Ctrl+Z      takes back the last change; up to nine, while there is memory
+
+The menu Change makes a picture brighter, sharper, smaller and so on. "Cut to
+what is visible" keeps the part in the window: make the picture larger with +
+and pull that part into it first.
+
+A picture that is larger than 432 x 288 is made smaller when it is opened, and
+the changes are made to this smaller one. IMAGE works with all pixels.
+VIEW mixes the colours from dots in the 21 colours of Paint, in squares of 4 x
+4 or freely. Save as .PIC keeps these dots; Paint can change them then. Save
+as .BMP keeps the 19,683 colours that the machine knows, for other computers.
+Of a GIF that moves, only the first picture is shown.

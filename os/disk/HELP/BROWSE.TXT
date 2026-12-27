@@ -1,0 +1,21 @@
+BROWSE [address | file]      shows pages of HTML, from a network or the disk
+
+  BROWSE ANNA/index.htm      BROWSE C:\WEB\INDEX.HTM
+
+  Tab, Shift+Tab    next link or field     Ctrl+L     go to an address
+  Enter             follow, or press       Ctrl+O     open a file
+  Backspace         back                   Ctrl+S     save the page
+  Alt+→             forward                Ctrl+T     save the link's target
+  Space, arrows     move the page          Ctrl+D     make a bookmark
+  Ctrl+F, F3        find, find next        Ctrl+B     show the bookmarks
+  F5                fetch it again         Ctrl+U     the HTML of the page
+  Esc               stop loading           F10, Alt+X menu, exit
+
+There are no scripts, no cookies, and no colours of the page. Enter on the
+[name] of a picture (PNG, GIF, BMP) shows it on the whole screen, S in more
+pixels. Nothing is fetched that you did not ask for. A server learns your
+address, the one you want, BROWSE/1.0 (TernDOS) and what you send with a form;
+that of a picture also learns when you read the page. Where you have been is
+forgotten at the end. Bookmarks are in C:\BOOKMARK.HTM.
+This version reads http only, not https, and everybody on the way can read
+along. BROWSE asks before a form goes elsewhere, and before a password goes.

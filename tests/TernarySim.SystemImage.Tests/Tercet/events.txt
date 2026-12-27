@@ -1,0 +1,260 @@
+Reactions to mistakes and to the end of the program: on error, retry, on exit.
+
+#### on error: the block is over, the program goes on behind it
+fun f(n: int)
+    on error(e) do say "caught", e.text, "line", e.line, e.kind, e.code
+    defer say "deferred"
+    if n = 1 then fail "own"
+    let l = [1, 2]
+    say l[n]
+end fun
+f(0)
+f(1)
+f(5)
+if yes
+    on error(e) do say e.text
+    fail "in a block"
+end if
+say "goes on"
+----
+1
+deferred
+deferred
+caught own line 4 own 0
+deferred
+caught place 5 is outside of 0..1 line 6 place 0
+in a block
+goes on
+
+#### deep inside of functions
+fun deep(n: int) -> int
+    if n = 0 then fail "at the bottom"
+    return deep(n - 1) + 1
+end fun
+fun f()
+    on error(e)
+        say "from below:", e.text
+    end on
+    say deep(20)
+end fun
+f()
+----
+from below: at the bottom
+
+#### several: the first one that fits
+fun f(n: int)
+    on error(e) where e.kind = "place" do say "place", e.text
+    on error(e) where e.line = 9 do say "line 9"
+    on error do say "all others"
+    match n
+        1
+            say [1][3]
+        2
+            fail "x"
+        3
+            say 1 // (n - 3)
+    end match
+end fun
+f(1)
+f(2)
+f(3)
+----
+place place 3 is outside of 0..0
+line 9
+all others
+
+#### none fits: it goes outward
+fun f()
+    on error(e) where e.kind = "file" do say "never"
+    fail "through"
+end fun
+try
+    f()
+catch e
+    say e
+end try
+f()
+----
+through
+A.TCT(3): error: through
+[exit 1]
+
+#### retry: the third time it works
+var tries = 0
+fun f()
+    on error(e)
+        tries += 1
+        say "try", tries, e.text
+        if tries < 3 then retry
+        fail "enough"
+    end on
+    say "begin"
+    if tries < 2 then fail "not yet"
+    say "done"
+end fun
+f()
+tries = 5
+fun g()
+    on error(e)
+        for i in 1..3
+            try
+                if i = 2 then retry
+            catch x
+                pass
+            end try
+        end for
+    end on
+    tries += 1
+    if tries < 10 then fail "again"
+    say tries
+end fun
+g()
+----
+begin
+try 1 not yet
+begin
+try 2 not yet
+begin
+done
+10
+
+#### a mistake in the reaction goes outward, never to itself
+fun f()
+    on error(e) do fail "worse than " + e.text
+    fail "bad"
+end fun
+fun g()
+    on error(e) do say "outside:", e.text
+    f()
+end fun
+g()
+----
+outside: worse than bad
+
+#### at the top it is the last word
+var x = 1
+on error(e) do say "last word:", e.text
+on exit do say "exit"
+say "a"
+fail "over"
+say "never"
+----
+a
+last word: over
+exit
+[exit 1]
+
+#### a mistake in another reaction goes to the block where that one stands
+var x = 0
+fun change()
+    try
+        x += 1
+    catch e
+        say "not here", e
+    end try
+    say "not reached"
+end fun
+fun f()
+    on error(e) do say "here:", e.text
+    on change(x) do fail "x is " + text(x)
+    change()
+    say "not reached either"
+end fun
+f()
+x += 1
+say "end", x
+----
+here: x is 1
+end 2
+
+#### on exit: at the end, once, in the order of the source, with stop inside of a function
+on exit do say "first"
+on exit
+    say "second"
+    save("C:\\X.TXT", "saved")
+    say file("C:\\X.TXT").text
+end on
+fun f()
+    on exit do say "only when it ends in f"
+    say "f"
+end fun
+f()
+say "g"
+fun g()
+    on exit do say "in g"
+    stop
+end fun
+g()
+----
+f
+g
+first
+second
+saved
+in g
+
+#### on exit after a mistake, and with one of its own
+on exit do say "exit"
+on exit do fail "in the exit"
+let l: list of int = []
+say l[2]
+----
+A.TCT(4): error: place 2 is outside: the list is empty
+exit
+A.TCT(2): error: in the exit
+[exit 1]
+
+#### erase and pause
+on exit as a do say "a"
+on exit as b do say "b"
+erase a
+----
+b
+
+#### no memory left
+fun f()
+    on error(e) do say e.kind, e.text
+    var all: list of list of int = []
+    while yes
+        all.add([1, 2, 3, 4, 5, 6, 7, 8, 9])
+    end while
+end fun
+f()
+let l = [1, 2, 3]
+say l
+----
+memory there is no memory left
+[1, 2, 3]
+
+#### a file that cannot be
+fun f(name: text)
+    on error(e) do say e.kind, e.code <> 0, e.line
+    delete(name)
+    say "deleted"
+end fun
+f("C:\\NO.TXT")
+save("C:\\X.TXT", "x")
+f("C:\\X.TXT")
+----
+file yes 3
+deleted
+
+#### on error around watches and loops
+var x = 0
+for i in 1..3
+    on error(e) do say "round", i, e.text
+    on change(x) do say "x", x
+    x += 1
+    if i = 2 then fail "two"
+    if i = 3 then break
+    say "end of round", i
+end for
+x += 1
+say "end"
+----
+x 1
+end of round 1
+x 2
+round 2 two
+x 3
+end

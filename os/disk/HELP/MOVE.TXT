@@ -1,0 +1,13 @@
+MOVE from [from ...] to [/Y]
+
+Moves files and directories to another place, or gives one another name.
+
+  MOVE LETTER.TXT C:\OLD         into the directory OLD
+  MOVE *.TXT *.C C:\OLD          several files: the last word is the directory
+  MOVE OLD ARCHIVE               a directory gets another name or place
+  MOVE C:\A.TXT H:\B.TXT         to the other drive
+
+When a file of that name is there, MOVE asks. /Y replaces it without asking.
+Between C and H a file is copied, and the copy is read and compared. Only then
+the old file is deleted. H cannot hold every content: see HELP XCOPY.
+Wildcards mean files only. Read-only files do not move to another drive.

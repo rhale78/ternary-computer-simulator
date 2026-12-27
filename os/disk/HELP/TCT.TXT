@@ -1,0 +1,24 @@
+TCT [/R] [/C] [/T] [/S] name.TCT [arguments]
+
+Translates a program in Tercet into NAME.EXE. Tercet is a language for this
+machine: maybe is a truth value, and a program says what happens when
+something changes.
+
+  /R   runs it afterwards, with the arguments
+  /C   only looks for mistakes
+  /T   runs the test blocks in it instead of the program
+  /S   keeps the C program that it makes, NAME.C
+
+  TIDE GREET.TCT          the editor for it: F5 there translates and runs
+  TCT /R C:\SAMPLES\GREET.TCT
+
+A small program needs a second, one with windows 20 to 30 seconds.
+Mistakes are listed as NAME.TCT(line): error: ... and the exit code is 1.
+
+The samples are only texts until TCT translates them. In C:\SAMPLES:
+  GREET HILO SHAPES PLANETS LIARS    first steps, classes, tables, maybe
+  BANK DIARY LAMPS JAR               programs that wait for changes
+  TALK                               a chat over the serial cable
+  BIRTHDAY GRAINS                    dates and tables, numbers of any size
+  SUMS SUNSET MOTHS                  windows, a drawing, a game
+  STAIRS LANTERNS                    a series of values, the whole screen

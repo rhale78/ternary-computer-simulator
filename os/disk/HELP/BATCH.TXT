@@ -1,0 +1,22 @@
+Batch files
+
+A file whose name ends in .BAT holds command lines. Its name runs them.
+
+  @ECHO OFF                    do not show the lines while they run
+  REM text                     a remark
+  %1 %2 ... %9, %*             the arguments; %0 is the name of the file
+  %NAME%                       a variable, see HELP SET
+  %ERRORLEVEL%                 the exit code of the last program
+  %%                           a percent sign
+  :name   and   GOTO name      a label, and jumping to it
+  IF, FOR, CALL, SHIFT, PAUSE, EXIT /B     have their own help
+
+Example: counts from 1 to the number behind its name.
+
+  @ECHO OFF
+  SET /A N=1
+  :LOOP
+  ECHO %N%
+  SET /A N=N+1
+  IF NOT %N%==%1 GOTO LOOP
+  ECHO %1, done.

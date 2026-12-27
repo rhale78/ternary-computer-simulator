@@ -1,0 +1,5 @@
+CHKDSK
+
+Checks the file system: does each file have as many sectors as its size needs,
+do two files share a sector, are there sectors that belong to nobody? It reads
+the disk directly and changes nothing.

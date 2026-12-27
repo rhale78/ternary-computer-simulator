@@ -1,0 +1,23 @@
+DIAG [rounds] [/Q] [word]
+
+Tests the whole computer: every instruction, all of the memory, each chip.
+
+  DIAG             every test once
+  DIAG /Q          a quick run of a few seconds, without pictures and sound
+  DIAG 10          ten rounds, and a table at the end
+  DIAG 0           round after round until you press a key
+  DIAG RAM         only the tests with this word in their names
+  DIAG 5 /Q VIDEO  five quick rounds of those
+  DIAG /L          what each test does; * is one of the quick run
+
+An error says what came and what should have come; then the exit code
+is 1. "Left out" is a test that cannot be done here: no shared folder,
+no wire, nobody to ask. That is no error, but no success either.
+
+Nothing is lost. Memory is put back word by word, the clock goes on with
+the right time, and two small files on the disk are deleted again. Two
+pictures fill the screen, and three notes sound. A single run also asks
+for some keys and a click, and whether you hear a tone. After 8 seconds
+without an answer it goes on.
+
+The same tests in a window: WIN, Diagnostics.

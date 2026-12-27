@@ -1,0 +1,19 @@
+# DIARY.TCT - a file that somebody else writes to, and this program notices.
+# Start it in one window of WIN, and in another one write: ECHO good morning >> C:\DIARY.LOG
+
+let name = "C:\\DIARY.LOG"
+var lines = 0
+
+append(name, "")                           # it exists from now on
+say "Waiting for lines in {name}. A key ends it."
+
+on input(x) from file(name)
+    lines += 1
+    say "{clock.hour:02}:{clock.minute:02}  {x.text}"
+    if x.text.lower().starts("bye") then stop
+end on
+
+when file(name).size > 10_000 do say "The diary is getting long."
+
+on key(k) do stop
+on exit do say "{lines} new lines"

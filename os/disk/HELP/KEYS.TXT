@@ -1,0 +1,14 @@
+Keys at the prompt
+
+  Tab, Shift+Tab     complete a command or file name; again for the next one
+  Up, Down           earlier lines               F3     the last line again
+  Left, Right        move                        Home, End
+  Ctrl+Left, Right   move by words               Ctrl+Backspace  delete a word
+  Esc                empty the line              Ctrl+C          give it up
+
+Everywhere
+
+  Ctrl+C             stops the program that is running
+  Ctrl+Z, Enter      ends typing into a program such as SORT or COPY CON
+  Alt+F1, F2, F3     switch between the three screens
+  F12                the menu, in DESK and WIN only; see HELP DESK, HELP WIN

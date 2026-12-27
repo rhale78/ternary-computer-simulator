@@ -1,0 +1,31 @@
+# SUMS.TCT - a calculator without a key for the result: everything that depends on a field follows it.
+
+window Sums "Sums" size 44 by 15
+    live a = first.text.trim().to_real()       # nothing while it is no number
+    live b = second.text.trim().to_real()
+
+    fun show_it(x: real?) = if x is nothing then "?" else "{x}"
+    fun both(work: fn(real, real) -> real?) -> text
+        let x = a                              # a let cannot become nothing in between
+        let y = b
+        if x is nothing or y is nothing then return "?"
+        return show_it(work(x, y))
+    end fun
+
+    label at 2, 1 "&First number"
+    field first at 18, 1 size 20 by 1 "12"
+    label at 2, 3 "&Second number"
+    field second at 18, 3 size 20 by 1 "0.75"
+
+    label at 2, 6 "Sum          {both(fn(x, y) -> x + y)}"
+    label at 2, 7 "Difference   {both(fn(x, y) -> x - y)}"
+    label at 2, 8 "Product      {both(fn(x, y) -> x * y)}"
+    label at 2, 9 "Quotient     {both(fn(x, y) -> if y = 0.0 then nothing else x / y)}"
+
+    button swap at 2, 12 "S&wap" enabled first.text <> second.text
+    button done at 14, 12 "&Close"
+    on swap.clicked do (first.text, second.text) = (second.text, first.text)
+    on done.clicked do close()
+end window
+
+show Sums()

@@ -1,0 +1,21 @@
+DEBUG [program]
+
+Looks at memory. With a program, it is loaded but not started.
+
+  D [address [count]]     dump            U [address [lines]]   unassemble
+  E address value ...     enter trytes    F address count value  fill
+  S address count value   search          L program              load
+  P                       programs        ? expression           calculate
+  Q                       quit
+
+BASE and ENTRY are the start of the loaded program and its first instruction,
+HERE is where D or U stopped. Put a comma in front of a negative value.
+It shows addresses only. The debugger of the web page knows the names and
+source lines, too.
+
+  DEBUG CALC
+  -U ENTRY
+  -S BASE 6000 "decimal"
+
+DEBUG is a trusted program, so nothing stops it: it can look anywhere, and E
+can crash the machine. Nothing on the disk changes, so a restart repairs it.

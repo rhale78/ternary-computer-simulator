@@ -1,0 +1,9 @@
+NSLOOKUP name ...
+
+Finds the address of a name.
+
+  NSLOOKUP ANNA          asks the neighbours who is called ANNA (HELP NET)
+  NSLOOKUP example.org   a name with a point is a name of the Internet. The
+                         gateway looks it up, if its list allows the name
+
+Programs do this by themselves: PING example.org works as well.

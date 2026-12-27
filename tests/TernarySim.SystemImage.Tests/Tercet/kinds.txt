@@ -1,0 +1,435 @@
+Kinds of events: read, write, access, created, erased, ref change, added, removed.
+
+#### write: every assignment, with its line and the value before
+var x = 1
+on write(x) do say event.how, event.line, ":", event.old, "->", event.value
+x = 2
+x = 2
+x += 5
+fun set(n: int)
+    x = n
+end fun
+set(9)
+on change(x) from old do say "changed", old, x
+x = 9
+x = 10
+----
+write 3 : 1 -> 2
+write 4 : 2 -> 2
+write 5 : 2 -> 7
+write 7 : 7 -> 9
+write 11 : 9 -> 9
+write 12 : 9 -> 10
+changed 9 10
+
+#### read: after the statement, once for each statement
+var x = 5
+on read(x) do say "read", event.value, "in", event.line
+say "a", x, x + x
+fun twice() -> int
+    return 2 * x
+end fun
+let y = twice()
+if x > 3 then say "b"
+var n = 0
+while n < x - 3
+    n += 1
+end while
+x = 6
+say "end"
+----
+a 5 10
+read 5 in 3
+read 5 in 5
+b
+read 5 in 8
+read 5 in 10
+read 5 in 10
+read 5 in 10
+end
+
+#### access, and two kinds in one line
+var x = 1
+on access(x) as w do say "access", event.how, event.line
+x += 1
+erase w
+on read, write(x) where event.how = "write" do say "written", event.line
+x += 1
+say x
+----
+access read 3
+access write 3
+written 6
+3
+
+#### a reaction does not set itself off, and others do
+var x = 1
+var log = ""
+fun look() -> int = x
+on read(x)
+    x = look() + 1
+    log += "r"
+end on
+on write(x) do log += "w"
+let z = x
+say z, x, log
+----
+1 2 rw
+
+#### together: one event for each line
+var x = 0
+on write(x) do say event.line, event.old, event.value
+together
+    for i in 1..3
+        x = i
+    end for
+    x = 9
+end together
+----
+5 0 3
+7 3 9
+
+#### lists and maps: what is written into them
+var rows = [1, 2]
+var ages = {"Ann": 5}
+on write(rows) do say event.line, event.old, event.value
+on read(ages) do say "read", event.line, event.value
+rows[0] = 7
+rows.add(3)
+rows = []
+let other = rows
+other.add(4)
+say rows, ages["Ann"]
+ages["Bob"] = 6
+----
+5 nothing [7, 2]
+6 nothing [7, 2, 3]
+7 [7, 2, 3] []
+[4] 5
+read 10 {"Ann": 5}
+
+#### fields: of one object, and in the class
+class Account
+    var balance = 0
+    var name = ""
+    new(name)
+    on write(balance) do say name, "has", event.value
+    fun pay(n: int)
+        balance += n
+    end fun
+end class
+let a = Account("Ann")
+let b = Account("Bob")
+on read, write(a.balance) do say event.how, event.line, event.value
+a.pay(5)
+b.pay(3)
+let same = a
+same.balance = 4
+say b.balance, a.balance
+----
+Ann has 5
+read 7 0
+write 7 5
+Bob has 3
+Ann has 4
+write 16 4
+3 4
+read 17 4
+
+#### a variable of a function: each call has its own
+fun down(n: int)
+    var x = n
+    on write(x) do say n, "->", event.value
+    if n > 0 then down(n - 1)
+    x = 10 * n
+end fun
+down(2)
+----
+0 -> 0
+1 -> 10
+2 -> 20
+
+#### created and erased: places and T?
+var ages: map of text to int = {}
+var name: text? = nothing
+on created, erased(ages["Ann"]) do say event.how, event.line, event.value
+on created, erased(name) do say event.how, event.line, event.value
+ages["Bob"] = 1
+ages["Ann"] = 2
+ages["Ann"] = 3
+ages.remove("Ann")
+name = "x"
+name = "y"
+name = nothing
+var n: int? = nothing
+once created(n) do say "n is", event.value
+n = 0
+n = nothing
+n = 1
+ages["Ann"] = 8
+ages.clear()
+----
+created 6 2
+removed 8 3
+created 9 x
+nothing 11 y
+n is 0
+created 17 8
+removed 18 8
+
+#### the end of a scope, on every way
+fun f(way: int) -> int
+    var x = way
+    on erased(x) do say event.how, event.value
+    on change(x) do say "x", x
+    defer x += 100
+    if way = 1 then return x
+    x = 20
+    if way = 2 then fail "no"
+    x = 30
+    return x
+end fun
+say "gives", f(1)
+try
+    say f(2)
+catch e
+    say e
+end try
+say "gives", f(3)
+for i in 1..3
+    on erased(i) do say "round", event.value
+    if i = 2 then break
+end for
+----
+x 101
+scope 101
+gives 1
+x 20
+x 120
+scope 120
+no
+x 20
+x 30
+x 130
+scope 130
+gives 30
+round 1
+round 2
+
+#### the end of the program
+var total = 1
+on erased(total) do say "total was", event.value, event.how
+on exit do say "exit"
+fun f()
+    let x = "inner"
+    on erased(x) do say event.value, event.how
+    total = 5
+    stop
+end fun
+f()
+----
+exit
+total was 5 end
+inner end
+
+#### erased runs at once, also in a reaction and in together
+var x = 0
+on change(x)
+    if x = 1
+        let y = "y"
+        on erased(y) do say "erased", event.value
+        say "in"
+    end if
+    say "out"
+end on
+together
+    x = 1
+    if yes
+        let z = "z"
+        on erased(z) do say "erased", event.value
+    end if
+    say "together"
+end together
+----
+erased z
+together
+in
+erased y
+out
+
+#### ref change: another list, not another content
+var rows = [1]
+on ref change(rows) do say event.how, event.line, event.old, "->", event.value
+rows.add(2)
+rows = rows
+rows = [1, 2]
+class Dog
+    var name = ""
+    new(name)
+end class
+var dog = Dog("Rex")
+on ref change(dog) do say event.old?.name, "->", event.value.name
+dog.name = "Max"
+dog = Dog("Max")
+----
+ref 5 [1, 2] -> [1, 2]
+Max -> Max
+
+#### added and removed
+var list = [1, 2, 3]
+on added, removed(list) do say event.how, event.place, event.value
+list.add(4)
+list.insert(0, 9)
+list.remove(2)
+list.sort()
+list[0] = 5
+let other = list
+other.pop()
+list = [1, 1]
+var ages = {"Ann": 5}
+on added(ages) do say "new", event.place, event.value, event.line
+on removed(ages) do say "gone", event.place, event.value
+ages["Ann"] = 6
+ages["Bob"] = 7
+ages.remove("Ann")
+----
+added 3 4
+added 0 9
+removed 2 2
+removed 0 1
+added 0 5
+removed 3 9
+removed 0 5
+removed 1 3
+removed 2 4
+added 0 1
+added 1 1
+new Bob 7 15
+gone Ann 6
+
+#### all objects of a type
+class Account
+    var balance = 0
+    let owner: text
+    new(owner)
+end class
+class Savings is Account
+    var rate = 3
+end class
+on created(o) as Account do say o.how, o.line, o.value.owner
+on write(o) as Account do say o.how, o.line, o.member, o.old, "->", o.new
+on read(o) as Savings do say o.how, o.line, o.member, o.new
+var a = Account("Ann")
+var s = Savings("Sue")
+a.balance = 0
+s.balance = a.balance + 1
+say s.rate
+a = s
+----
+created 12 Ann
+created 13 Sue
+read 9 owner Sue
+write 14 balance 0 -> 0
+write 15 balance 0 -> 1
+3
+read 16 rate 3
+
+#### the collector finds an object
+class Account
+    let owner: text
+    new(owner)
+end class
+var early = Account("early")
+var kept: Account? = nothing
+on erased(o) as Account
+    say o.how, o.line, o.value.owner
+    if o.value.owner = "Bob" then kept = o.value
+end on
+var a: Account? = Account("Ann")
+var b: Account? = Account("Bob")
+var c = Account("Eve")
+fun waste()
+    var many = [0]
+    for i in 1..500
+        many = list(300, i)
+    end for
+end fun
+a = nothing
+b = nothing
+waste()
+say kept
+kept = nothing
+waste()
+say "end"
+----
+collected 0 Bob
+collected 0 Ann
+Account
+end
+
+#### a watch that does not live costs nothing and tells nothing
+var x = 0
+if yes
+    on write(x) do say "write", event.value
+    x = 1
+end if
+x = 2
+on read(x) as w do say "read"
+w.pause()
+let y = x
+w.resume()
+let z = x
+say y, z
+----
+write 1
+read
+2 2
+
+#### two kinds that set each other off
+var x = 1
+on read(x) do x += 1
+on write(x)
+    let y = x
+end on
+x = 5
+----
+A.TCT(2): error: these reactions set each other off without end: on read(x) in line 2, on write(x) in line 3
+[exit 1]
+
+#### many items at once, and a reaction that allocates, changes more and ends the watch
+class Dog
+    let name: text
+    new(name)
+end class
+fun some(first: int, last: int) -> list of Dog
+    return [Dog("dog {i}") for i in first..last]
+end fun
+var dogs = some(1, 3)
+var ages: map of text to text = {}
+var log = ""
+on added, removed(dogs)
+    log += "{event.how} {event.place} {event.value.name}, "
+    if event.value.name = "dog 5" then dogs.add(Dog("one {more()}"))
+end on
+on added, removed(ages) as w
+    say event.how, event.place, event.value
+    if event.value = "y2" then erase w
+end on
+fun more() -> text
+    return "more{log.length}".upper()
+end fun
+dogs = some(4, 7)
+say log
+ages = {"a{1}": "x{1}", "a{2}": "x{2}"}
+ages.clear()
+ages = {"b{1}": "y{1}", "b{2}": "y{2}", "b{3}": "y{3}"}
+say dogs.length
+----
+removed 0 dog 1, removed 1 dog 2, removed 2 dog 3, added 0 dog 4, added 1 dog 5, added 2 dog 6, added 3 dog 7, added 4 one MORE81, 
+added a1 x1
+added a2 x2
+removed a1 x1
+removed a2 x2
+added b1 y1
+added b2 y2
+5

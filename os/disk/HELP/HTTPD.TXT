@@ -1,0 +1,13 @@
+HTTPD folder [port]
+
+A web server: other computers can read the files of one directory and of those
+below it, and nothing else. Everybody on the network can do that.
+
+  HTTPD C:\WEB           others find it at http://10.18.0.1/ (your address)
+  HTTPD C:\WEB 8080      the same at port 8080 instead of 80
+
+A directory is shown as a list, or as its file INDEX.HTM or INDEX.HTML when it
+has one. Texts go out as UTF-8. A file with trytes that are no bytes, such as
+an .EXE, cannot be sent: CONVERT makes a .TRB file of it. Hidden files and
+all below a hidden directory cannot be reached. One request is answered after
+the other. Ctrl+C ends the server.

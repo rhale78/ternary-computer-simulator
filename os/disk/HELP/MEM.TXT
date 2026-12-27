@@ -1,0 +1,6 @@
+MEM
+
+Shows the memory for programs: how much is in use, the largest free piece, who
+uses it, and a map of it. The RAM goes from address 365 to 797,161. The upper
+RAM goes from 2,391,485 to 7,174,453. Programs are slower there, so it only
+gets what does not fit into the RAM. Negative addresses belong to the kernel.

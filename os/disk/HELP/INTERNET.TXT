@@ -1,0 +1,21 @@
+The programs for TCP/IP, the language of the Internet
+
+  IPCONFIG               the addresses of this computer
+  PING address           does a computer answer, and how fast?
+  TRACERT address        which computers are on the way to it?
+  NSLOOKUP name          which address has a name?
+  NETSTAT                who uses which port here, and who talks with whom
+  TELNET address         type at another computer
+  FTP address            get files from there and put files there
+  BROWSE address         read web pages; WEB is the same with a window
+
+Three servers. While one runs, everybody on the network can use it:
+
+  HTTPD folder           shows a directory as web pages
+  FTPD folder            lets others get its files
+  TELNETD                gives others a prompt here, with all that you can do
+
+Station 5 has the address 10.18.0.5, and 127.0.0.1 is always this computer.
+Everything else goes to the gateway, 10.18.0.254. It is off until somebody
+switches it on at the real computer, and it lets through what its list allows.
+NET and LINK are the TERN-1's own way: HELP NET, HELP LINK.

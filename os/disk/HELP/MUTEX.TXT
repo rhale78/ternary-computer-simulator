@@ -1,0 +1,15 @@
+MUTEX
+MUTEX /U name
+
+Lists the mutexes that programs share by name: who has them, how many
+programs have them open and how many wait.
+
+A mutex is unlocked when the program that has it ends. One that "stays"
+is not: it remains locked until some program unlocks it, or until the
+computer is switched off. MUTEX /U does that by hand. It is refused while
+the owner still runs.
+
+  MUTEX /U BACKUP        unlocks the mutex called BACKUP
+
+Programs get such a mutex from mutex_open() in <thread.h>.
+See also HELP PS.

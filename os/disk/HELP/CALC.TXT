@@ -1,0 +1,14 @@
+CALC [expression]
+
+Calculates with whole numbers and shows the result in decimal, as trits and in
+base 27. Without an expression it asks for one after the other.
+
+  + - * / %   as usual, / drops the remainder     ( )
+  << >>       times or divided by a power of 3, >> rounds to nearest
+  & | ^ @     trit by trit: smaller, larger, sum without carry, product
+  ~           turns every trit around             <=>  compares: -1, 0 or 1
+
+  CALC (3 + 0t1T0) * 2
+  CALC "5 & -2"          quotes, because & and | mean something in the shell
+
+When it asks, A to Z are variables ( N = 7 ) and ANS is the last result.

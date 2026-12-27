@@ -1,0 +1,14 @@
+WEAVE [rule]     a loom with three colours: a line of trits weaves the next one
+
+Each new trit depends on three of the old line: the one above it and its two
+neighbours. Their sum is one of seven numbers, -3 to 3, and the rule says for
+each of them whether the new trit is T, 0 or 1. So a rule is a number with
+seven trits, -1093 to 1093, and there are 2187 cloths to find.
+
+  Left Right   choose a trit of the rule     T 0 1   set it
+  Space        another rule by chance        -       turn the whole rule around
+  S            start with a single 1         R       start by chance
+  P            stop and go on                Esc     leave
+
+Try WEAVE 100, WEAVE -299 and WEAVE 758. If the rule turned around is the same
+as the rule read backwards, T and 1 are treated alike.

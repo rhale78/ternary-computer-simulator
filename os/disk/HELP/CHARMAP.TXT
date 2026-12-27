@@ -1,0 +1,16 @@
+CHARMAP
+
+All letters and signs that the screen can draw, in groups, to look up and to
+copy.
+
+  Choose a group on the left and a character with a click or the arrows.
+  Click it again, or press Enter, to add it to the text below.
+  Copy puts the text into the clipboard. Ctrl+V inserts it elsewhere.
+
+The line below the table has the number of the character and how to write it
+in a C program.
+WIN draws fewer characters than a text screen: Greek, Cyrillic and some more
+are only there when CHARMAP runs at the prompt. The clipboard at the prompt
+is that of CHARMAP alone; all programs share the one of WIN.
+In WIN a field shows ? for lines and blocks. The character is in it all the
+same; a terminal shows it.

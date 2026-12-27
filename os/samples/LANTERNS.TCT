@@ -1,0 +1,92 @@
+# LANTERNS.TCT - paper lanterns over a lake, on the whole screen.
+#
+# A click or the space bar lets a lantern go. The left and right arrows turn
+# the wind, Esc ends. `graphics double` has two pictures: the program draws in
+# the hidden one, and screen.show() puts it on the screen when it is complete.
+
+let shore = 108                        # here the water begins
+var wind = 0
+var gone = 0
+
+class Lantern
+    var x: int                         # in ninths of a pixel, so that it can be slow
+    var y: int
+    let size: int
+    let speed: int
+    new(x, y, size, speed)
+
+    fun move()
+        x += wind + random(-3, 3)
+        y -= speed
+    end fun
+
+    fun draw(paper: int, flame: int, glow: int)
+        let left = x // 9
+        let top = y // 9
+        screen.fill(left - size, top - size, 2 * size + 1, 2 * size, paper)
+        screen.fill(left - size + 1, top + size, 2 * size - 1, 1, paper)
+        screen.disc(left, top + size // 2, size // 2, flame)
+        let below = shore + (shore - top) // 3        # the lake shows it upside down and flat
+        for i in 0..2
+            screen.line(left - size + i, below + 2 * i, left + size - i, below + 2 * i, glow)
+        end for
+    end fun
+end class
+
+var lanterns: list of Lantern = []
+
+fun let_go(x: int, y: int)
+    lanterns.add(Lantern(9 * x, 9 * min(y, shore - 6), random(3, 6), random(3, 7)))
+    gone += 1
+end fun
+
+graphics double
+    let sky = [screen.rgb(i // 2 - 13, i // 3 - 13, i // 2 - 7) for i in 0..17]
+    let lake = [screen.rgb(-13, -12 - i // 5, -4 - i) for i in 0..8]
+    let hill = screen.rgb(-12, -10, -11)
+    let paper = screen.rgb(13, 1, -8)
+    let flame = screen.rgb(13, 12, 0)
+    let glow = screen.rgb(5, -5, -9)
+    let words = screen.rgb(-1, -1, 4)
+    var over = no
+    var held = no
+
+    on key(k)
+        match k
+            "esc" over = yes
+            "left" wind = max(wind - 2, -8)
+            "right" wind = min(wind + 2, 8)
+            " " let_go(random(30, 210), shore)
+            else pass
+        end match
+    end on
+
+    on input(m) from mouse
+        if m.button = 1 and not held then let_go(m.x, m.y)
+        held = m.button = 1
+    end on
+
+    for i in 1..4
+        let_go(50 * i - 10, 20 + 13 * i)
+    end for
+
+    while not over
+        for i in 0..17
+            screen.fill(0, 6 * i, screen.width, 6, sky[i])
+        end for
+        screen.disc(45, shore + 14, 34, hill)              # two hills, and the lake before them
+        screen.disc(200, shore + 26, 52, hill)
+        for i in 0..8
+            screen.fill(0, shore + 6 * i, screen.width, 6, lake[i])
+        end for
+        for l in lanterns
+            l.move()
+            l.draw(paper, flame, glow)
+        end for
+        lanterns = [l for l in lanterns where l.y > -60]
+        screen.draw(4, 152, "Space, click: up   Wind: {wind}", words)
+        screen.show()
+    end while
+end graphics
+
+say "{gone} lanterns went up, and {lanterns.length} can still be seen."

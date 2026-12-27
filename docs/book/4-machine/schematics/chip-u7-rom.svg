@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 679 230" width="679" height="230" role="img" aria-labelledby="t d">
+<title id="t">U7 ROM (macro)</title>
+<desc id="d">ROM, 19,683 trytes. Generated from the netlist of module Rom: 0 parts.</desc>
+<rect width="679" height="230" fill="#ffffff"/>
+<g font-family="ui-monospace, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" fill="#1d2430" stroke-linecap="round" stroke-linejoin="round">
+<rect x="90.7" y="36" width="42.8" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<rect x="90.7" y="72" width="42.8" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<rect x="90.7" y="108" width="42.8" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<rect x="84" y="144" width="56.2" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<rect x="90.7" y="180" width="42.8" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<rect x="306.8" y="36" width="75.6" height="91" rx="3" fill="#efe6f7" stroke="#1d2430" stroke-width="1"/>
+<rect x="527.1" y="36" width="29.4" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<rect x="527.1" y="72" width="29.4" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<rect x="527.1" y="108" width="29.4" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<polyline points="133.5,46 139.5,46 242.5,46 242.5,68.5 306.8,68.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<polyline points="133.5,82 139.5,82 239,82 239,81.5 306.8,81.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<polyline points="133.5,118 139.5,118 235.5,118 235.5,94.5 306.8,94.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<polyline points="140.2,154 146.2,154 232,154 232,107.5 306.8,107.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<polyline points="133.5,190 139.5,190 228.5,190 228.5,120.5 306.8,120.5" fill="none" stroke="#1d2430" stroke-width="1"/>
+<polyline points="382.4,68.5 388.4,68.5 484.7,68.5 484.7,46 527.1,46" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<polyline points="382.4,81.5 388.4,81.5 481.2,81.5 481.2,82 527.1,82" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<polyline points="382.4,94.5 388.4,94.5 477.7,94.5 477.7,118 527.1,118" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<text x="14" y="16" text-anchor="start" font-size="13" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">U7 ROM (macro)</text>
+<text x="664.8" y="16" text-anchor="end" font-size="11" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">(Rom)</text>
+<text x="112.1" y="50" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">ROW0</text>
+<text x="112.1" y="86" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">ROW1</text>
+<text x="112.1" y="122" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">ROW2</text>
+<text x="112.1" y="158" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">SELECT</text>
+<text x="112.1" y="194" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">READ</text>
+<text x="344.6" y="48" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">U7 ROM</text>
+<text x="344.6" y="58" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">Rom</text>
+<text x="310.8" y="72" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">ROW0</text>
+<text x="310.8" y="85" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">ROW1</text>
+<text x="310.8" y="98" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">ROW2</text>
+<text x="310.8" y="111" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">SELECT</text>
+<text x="310.8" y="124" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">READ</text>
+<text x="378.4" y="72" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Q0</text>
+<text x="378.4" y="85" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Q1</text>
+<text x="378.4" y="98" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Q2</text>
+<text x="541.8" y="50" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Q0</text>
+<text x="541.8" y="86" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Q1</text>
+<text x="541.8" y="122" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Q2</text>
+<text x="220.2" y="43" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">ROW0 [8]</text>
+<text x="220.2" y="78.5" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">ROW1 [8]</text>
+<text x="220.2" y="91.5" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">ROW2 [8]</text>
+<text x="223.5" y="104.5" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">SELECT [3]</text>
+<text x="454.7" y="43" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">Q0 [9]</text>
+<text x="454.7" y="78.5" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">Q1 [9]</text>
+<text x="454.7" y="91.5" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">Q2 [9]</text>
+</g>
+</svg>

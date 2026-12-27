@@ -1,0 +1,13 @@
+' FILE1.BAS - write a file, read it back
+OPEN "SQUARES.TXT" FOR OUTPUT AS #1
+FOR i = 1 TO 5
+  PRINT #1, i; i * i
+NEXT
+CLOSE #1
+OPEN "SQUARES.TXT" FOR INPUT AS #1
+WHILE NOT EOF(1)
+  LINE INPUT #1, line$
+  PRINT "read: "; line$
+WEND
+CLOSE #1
+KILL "SQUARES.TXT"

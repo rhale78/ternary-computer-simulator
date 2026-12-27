@@ -1,0 +1,13 @@
+HASH name [name ...] [/T]
+
+Prints two check sums of the bytes in a file: CRC-32, which finds damage, and
+SHA-256, which nobody can forge. Other computers print the same numbers for
+the same bytes, so you can see whether a file has arrived as it was sent.
+
+  /T  for files with any trytes: the sums of the .TRB file that COPY /T makes
+
+  HASH H:SETUP.BIN
+  HASH C:\BIN\*.EXE /T
+
+On another computer: sha256sum name, or in Windows certutil -hashfile name
+SHA256.

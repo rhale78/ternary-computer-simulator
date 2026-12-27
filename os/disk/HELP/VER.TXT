@@ -1,0 +1,3 @@
+VER
+
+Shows the version of TernDOS and the machine it runs on.

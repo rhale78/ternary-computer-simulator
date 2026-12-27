@@ -1,0 +1,15 @@
+XCOPY from [to] [/S] [/E] [/D] [/V]
+
+Copies the files of a directory into another one, which is made if needed.
+Without "to" they go into the current directory.
+
+  /S  the directories below, too, except empty ones     /E  empty ones as well
+  /D  only files that are new or have changed since the last copy
+  /V  reads each copy again and compares it
+
+  XCOPY C:\WORK H:\BACKUP /S
+  XCOPY C:\WORK\*.C H:\BACKUP /S /D
+
+Files that are there already are replaced, as with COPY. Attributes are not
+copied. H keeps .BIN .DAT .BMP .PNG .WAV and the like as bytes and refuses
+a file with other trytes than 0 to 255. COPY /T stores such a file.

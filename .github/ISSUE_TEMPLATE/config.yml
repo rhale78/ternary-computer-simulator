@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Discussions
+    url: https://github.com/rhale78/ternary-computer-simulator/discussions
+    about: Talk with others, show what you built, ask how something works. Public, like everything here.
+  - name: A security problem
+    url: https://github.com/rhale78/ternary-computer-simulator/security/advisories/new
+    about: Please not as an issue. This form is read by the maintainer only.

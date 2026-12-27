@@ -1,0 +1,8 @@
+KILL [pid | name ...]
+
+Ends programs, each with all its threads. KILL alone lists them, and PS tells
+more about them.
+It works even when a program has taken all memory.
+
+  KILL 12
+  KILL SPIN             every program with this name

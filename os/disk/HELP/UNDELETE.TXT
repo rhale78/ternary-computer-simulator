@@ -1,0 +1,13 @@
+UNDELETE [name ...] [/L] [/A]
+
+Brings deleted files on drive C back, with everything that was in them.
+
+  UNDELETE            asks for each deleted file of this directory
+  UNDELETE OLD.TXT    this one, without asking
+  UNDELETE *.C /A     all that match, without asking
+  UNDELETE \WORK /L   only lists what was deleted in the directory WORK
+
+A deleted file stays on the disk until its place is needed. Then the list says
+"overwritten", and later the name is gone as well. So do it soon.
+If a file with the name exists by now, rename that one first.
+A directory that was removed does not come back, and neither do files in it.

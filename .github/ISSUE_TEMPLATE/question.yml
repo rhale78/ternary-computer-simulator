@@ -1,0 +1,42 @@
+name: Question or feedback
+description: Ask something, or say how the book, a course or a lesson worked for you.
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: This page is public. Please no private address and no names of students.
+  - type: dropdown
+    id: about
+    attributes:
+      label: What is it about?
+      options:
+        - The book
+        - A course or an exam
+        - A lesson in the web page
+        - Installing and starting
+        - Using the machine or its programs
+        - The hardware
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where?
+      description: Chapter, course, lesson or command.
+  - type: textarea
+    id: text
+    attributes:
+      label: Your question, or what went well and what did not
+    validations:
+      required: true
+  - type: dropdown
+    id: who
+    attributes:
+      label: You are (if you like)
+      options:
+        - learning by myself
+        - a student
+        - a teacher
+        - an engineer
+        - something else

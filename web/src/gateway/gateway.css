@@ -1,0 +1,92 @@
+/* Gold like everything that is switched on. It must not be overlooked, so it is filled. */
+.gateway-sign {
+  flex: none;
+  height: 22px;
+  padding: 0 10px;
+  border: 1px solid #8a6410;
+  border-radius: var(--key);
+  background: var(--gold);
+  color: var(--ink);
+  font-size: var(--text-s);
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.gateway-sign:hover {
+  background: #efbd4b;
+}
+
+.gateway {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: var(--text-s);
+}
+.gateway h3 {
+  margin: 12px 0 0;
+  font-size: var(--text-m);
+  font-weight: 650;
+}
+.gateway p {
+  max-width: 85ch;
+  margin: 0;
+  line-height: 1.4;
+}
+.gateway-problem {
+  color: var(--error-text);
+}
+.gateway-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-s);
+}
+.gateway-table th,
+.gateway-table td {
+  padding: 4px 12px 4px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: baseline;
+}
+.gateway-table th {
+  color: var(--text-dim);
+  font-weight: 550;
+}
+.gateway-table .gateway-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.gateway-where {
+  overflow-wrap: anywhere;
+}
+.gateway-refused {
+  color: var(--text-dim);
+}
+.gateway-log {
+  max-height: 260px;
+  overflow: auto;
+}
+.gateway-log th {
+  position: sticky;
+  top: 0;
+  background: var(--ground);
+}
+.gateway-new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.gateway-host {
+  flex: 1 1 200px;
+}
+.gateway-ports {
+  width: 120px;
+}
+/* For screen readers only. */
+.gateway-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

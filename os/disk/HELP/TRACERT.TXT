@@ -1,0 +1,12 @@
+TRACERT address
+
+Shows which computers pass a datagram on, on its way to another computer. Each
+line is one of them: three times, then its address.
+
+  TRACERT example.org    the way to a computer in the Internet
+  TRACERT 10.18.0.2      a neighbour: one line, nobody is in between. Two lines
+                         behind a router: HELP IPCONFIG, /ROUTE
+
+A star means that no answer came in 3 seconds. Many computers on the way pass
+datagrams on but do not answer themselves. Ctrl+C ends it.
+See also HELP PING.

@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 238" width="820" height="238" role="img" aria-labelledby="t d">
+<title id="t">Serial line characters</title>
+<desc id="d">Two characters of the serial line, tryte 5 and tryte minus 42, as the twelve levels of the wire.</desc>
+<rect width="820" height="238" fill="#ffffff"/>
+<g font-family="ui-monospace, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" fill="#1d2430" stroke-linecap="round" stroke-linejoin="round">
+<line x1="120" y1="52" x2="120" y2="86" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="166" y1="52" x2="166" y2="86" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="212" y1="52" x2="212" y2="86" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="258" y1="52" x2="258" y2="86" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="304" y1="52" x2="304" y2="86" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="350" y1="52" x2="350" y2="86" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="396" y1="52" x2="396" y2="86" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="442" y1="52" x2="442" y2="86" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="488" y1="52" x2="488" y2="86" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="534" y1="52" x2="534" y2="86" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="580" y1="52" x2="580" y2="86" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="626" y1="52" x2="626" y2="86" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="672" y1="52" x2="672" y2="86" stroke="#e3e7ee" stroke-width="1"/>
+<polyline points="120,60 166,60 166,80 212,80 258,80 258,60 304,60 304,70 350,70 396,70 442,70 488,70 534,70 580,70 580,60 626,60 626,70 672,70" fill="none" stroke="#1d2430" stroke-width="2"/>
+<line x1="120" y1="140" x2="120" y2="174" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="166" y1="140" x2="166" y2="174" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="212" y1="140" x2="212" y2="174" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="258" y1="140" x2="258" y2="174" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="304" y1="140" x2="304" y2="174" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="350" y1="140" x2="350" y2="174" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="396" y1="140" x2="396" y2="174" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="442" y1="140" x2="442" y2="174" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="488" y1="140" x2="488" y2="174" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="534" y1="140" x2="534" y2="174" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="580" y1="140" x2="580" y2="174" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="626" y1="140" x2="626" y2="174" stroke="#e3e7ee" stroke-width="1"/>
+<line x1="672" y1="140" x2="672" y2="174" stroke="#e3e7ee" stroke-width="1"/>
+<polyline points="120,148 166,148 166,158 212,158 212,148 258,148 304,148 350,148 350,168 396,168 396,158 442,158 488,158 534,158 580,158 580,148 626,148 626,158 672,158" fill="none" stroke="#1d2430" stroke-width="2"/>
+<text x="14" y="20" text-anchor="start" font-size="13" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Serial characters: start +, nine data trits (lowest first), check, stop 0</text>
+<text x="143" y="46" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">start</text>
+<text x="189" y="46" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">d0</text>
+<text x="235" y="46" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">d1</text>
+<text x="281" y="46" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">d2</text>
+<text x="327" y="46" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">d3</text>
+<text x="373" y="46" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">d4</text>
+<text x="419" y="46" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">d5</text>
+<text x="465" y="46" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">d6</text>
+<text x="511" y="46" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">d7</text>
+<text x="557" y="46" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">d8</text>
+<text x="603" y="46" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">check</text>
+<text x="649" y="46" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">stop</text>
+<text x="102" y="72" text-anchor="end" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">tryte 5</text>
+<text x="116" y="63" text-anchor="end" font-size="9" font-weight="normal" fill="#d8601a" stroke="#ffffff" stroke-width="3" paint-order="stroke">+</text>
+<text x="116" y="73" text-anchor="end" font-size="9" font-weight="normal" fill="#6b6f78" stroke="#ffffff" stroke-width="3" paint-order="stroke">0</text>
+<text x="116" y="83" text-anchor="end" font-size="9" font-weight="normal" fill="#1f5fbf" stroke="#ffffff" stroke-width="3" paint-order="stroke">-</text>
+<text x="14" y="98" text-anchor="start" font-size="10" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">data trits low to high: - - + 0 0 0 0 0 0   sum of data = -1   check = +</text>
+<text x="143" y="134" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">start</text>
+<text x="189" y="134" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">d0</text>
+<text x="235" y="134" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">d1</text>
+<text x="281" y="134" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">d2</text>
+<text x="327" y="134" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">d3</text>
+<text x="373" y="134" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">d4</text>
+<text x="419" y="134" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">d5</text>
+<text x="465" y="134" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">d6</text>
+<text x="511" y="134" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">d7</text>
+<text x="557" y="134" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">d8</text>
+<text x="603" y="134" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">check</text>
+<text x="649" y="134" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">stop</text>
+<text x="102" y="160" text-anchor="end" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">tryte -42</text>
+<text x="116" y="151" text-anchor="end" font-size="9" font-weight="normal" fill="#d8601a" stroke="#ffffff" stroke-width="3" paint-order="stroke">+</text>
+<text x="116" y="161" text-anchor="end" font-size="9" font-weight="normal" fill="#6b6f78" stroke="#ffffff" stroke-width="3" paint-order="stroke">0</text>
+<text x="116" y="171" text-anchor="end" font-size="9" font-weight="normal" fill="#1f5fbf" stroke="#ffffff" stroke-width="3" paint-order="stroke">-</text>
+<text x="14" y="186" text-anchor="start" font-size="10" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">data trits low to high: 0 + + + - 0 0 0 0   sum of data = -1   check = +</text>
+<text x="14" y="210" text-anchor="start" font-size="10" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">The check trit makes the sum of all ten trits 0 modulo 3. At rest the wire is 0, so a cut wire can never be read as a character</text>
+<text x="14" y="224" text-anchor="start" font-size="10" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">(it begins with +).</text>
+</g>
+</svg>

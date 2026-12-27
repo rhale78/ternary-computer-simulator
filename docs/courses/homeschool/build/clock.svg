@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 260" width="600" height="260" role="img" aria-labelledby="t d">
+<title id="t">The clock beat</title>
+<desc id="d">One beat of the clock goes through four quarters: minus, zero, plus, zero. A counter steps once for each full beat.</desc>
+<rect width="600" height="260" fill="#ffffff"/>
+<g font-family="sans-serif" font-size="16" fill="#1d2430" stroke-linecap="round" stroke-linejoin="round">
+<text x="125" y="220" text-anchor="middle">1</text><text x="125" y="162" text-anchor="middle" font-weight="bold">-</text><text x="215" y="220" text-anchor="middle">2</text><text x="215" y="102" text-anchor="middle" font-weight="bold">0</text><text x="305" y="220" text-anchor="middle">3</text><text x="305" y="42" text-anchor="middle" font-weight="bold">+</text><text x="395" y="220" text-anchor="middle">4</text><text x="395" y="102" text-anchor="middle" font-weight="bold">0</text><path d="M 80 170 L 170 170 L 170 110 L 260 110 L 260 50 L 350 50 L 350 110 L 440 110 " stroke="#1d2430" stroke-width="3" fill="none"/><text x="260" y="244" text-anchor="middle" font-size="14">the four quarters of one beat</text><rect x="460" y="90" width="90" height="50" rx="8" fill="#eaf1fb" stroke="#1d2430" stroke-width="2"/><text x="505" y="120" text-anchor="middle">counter</text><path d="M 440 115 L 460 115" stroke="#1d2430" fill="none"/><text x="505" y="160" text-anchor="middle" font-size="14">steps once</text><text x="505" y="178" text-anchor="middle" font-size="14">per beat</text>
+</g>
+</svg>

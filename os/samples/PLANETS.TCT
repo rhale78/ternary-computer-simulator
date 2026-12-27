@@ -1,0 +1,25 @@
+# PLANETS.TCT - a table, and questions to it.
+
+table planets
+    name        mass      moons   year       # mass and year as multiples of those of the earth
+    "Mercury"   0.055     0       0.241
+    "Venus"     0.815     0       0.615
+    "Earth"     1.0       1       1.0
+    "Mars"      0.107     2       1.881
+    "Jupiter"   317.8     95      11.86
+    "Saturn"    95.2      146     29.45
+    "Uranus"    14.5      28      84.02
+    "Neptune"   17.1      16      164.8
+end table
+
+say "From the lightest to the heaviest:"
+for p in planets sort by p.mass
+    say "  {p.name:10}{p.mass:9.3}"
+end for
+say "Without a moon:", [p.name for p in planets where p.moons = 0].join(" and ")
+say "Moons of all planets:", sum([p.moons for p in planets])
+
+let age = (ask "How old are you? ").to_int() ?? 0
+for p in planets where p.year > 1.0
+    say "On {p.name} you would be {age / p.year:1.1}."
+end for

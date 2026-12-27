@@ -1,0 +1,16 @@
+# HILO.TCT - guess my number. <=> says -, 0 or +, and match has an arm for each of them.
+
+let secret = random(1, 100)
+var tries = 0
+var guess = 0
+
+while guess <> secret
+    let answer = ask "Your guess (1 to 100): "
+    guess = answer.to_int() ?? 0          # what is no number counts as 0
+    tries += 1
+    match guess <=> secret
+        - say "Too low."
+        0 say "Right, in {tries} tries!"
+        + say "Too high."
+    end match
+end while

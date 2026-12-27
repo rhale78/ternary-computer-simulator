@@ -1,0 +1,16 @@
+DUMP name [start [count]] [/D] [/T] [/Z]
+DUMP name [start [count]] /X
+DUMP name [start [count]] /I16 or /U16 /I32 /F32 /F64 [/BE]
+
+Shows the trytes of a file, six in a row, in decimal, as trits and in base 27.
+/D, /T and /Z choose one or two of these.
+
+Files of bytes, one in each tryte:
+  /X    16 bytes in a row in hexadecimal, and their characters
+  /I16  whole numbers of 2 bytes, /I32 of 4 bytes; /U16 without a sign
+  /F32  real numbers of 4 bytes, /F64 of 8 bytes
+  /BE   the highest byte comes first, as in the Internet; otherwise the lowest
+
+  DUMP HELLO.EXE 0 27        the header of a program
+  DUMP README.TXT /Z | MORE
+  DUMP H:PHOTO.PNG 0 64 /X

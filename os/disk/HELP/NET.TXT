@@ -1,0 +1,20 @@
+NET [NAME [name] | SHARE folder [/W] | DIR place | COPY from [to] | CHAT]
+
+Works with other computers. The network is chosen in the settings of the web
+page. Every computer on it is a station with a number from 1 to 13.
+
+  NET                    the state of the network, and who else is there
+  NET NAME ANNA          gives this computer a name until it is switched off.
+                         Put the line into C:\AUTOEXEC.BAT to keep it
+  NET SHARE C:\T         lets the others list and get the files in C:\T and in
+                         those below it, and nothing else; nothing that is
+                         hidden or in a hidden directory. Ctrl+C ends it
+  NET SHARE C:\T /W      lets them put files there as well
+  NET DIR 2:             lists what station 2 shares; NET DIR ANNA:TEXTS\*.TXT
+  NET COPY 2:A.TXT C:\T  gets a file from station 2.
+                         NET COPY 2:*.* C:\T gets all of them
+  NET COPY A.TXT ANNA:   puts a file there, if the other side has typed /W
+  NET CHAT               everybody who has typed it reads what the others say
+
+Until a file is complete it is called NETPART. Then it replaces the old one.
+See also HELP PING.

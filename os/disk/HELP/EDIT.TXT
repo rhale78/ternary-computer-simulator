@@ -1,0 +1,12 @@
+EDIT [name] [+line] [second name]
+
+The text editor and programming environment.
+
+  EDIT HELLO.C         opens or begins HELLO.C
+  EDIT HELLO.C +12     goes to line 12
+  EDIT A.C A.H         shows two files
+
+F5 saves and runs the program. .C, .TCT and .ASM are translated first; .BAS is
+checked, and then BASIC runs it; .BAT runs as it is. F7 stops before the run.
+When there are mistakes, they are listed, and F4 goes to the line.
+F1 opens the help, F10 or Alt the menus, Alt+X leaves.

@@ -1,0 +1,18 @@
+CHART [file]
+
+Draws a table of numbers in a window: lines, bars or a pie.
+
+The table is a text with commas, as SHEET, CARDS and other programs save it:
+
+  City,Rain,Sun            the names of the columns
+  Oslo,12,30.5             a row: its name, then its numbers
+  Rome,3,81
+
+Columns that hold anything but numbers are left out. At most 6 columns and
+243 rows are drawn. The boxes on the right choose columns; a pie shows the
+first of them, with 12 slices at most, the last one for all others.
+
+  Ctrl+O  opens a file, F5 reads it again   Ctrl+L, Ctrl+B, Ctrl+P  the kind
+  The mouse on lines or bars shows the numbers of that row below the picture.
+
+Try it with C:\SAMPLES\DIGITS.CSV and C:\SAMPLES\PLANETS.CSV.

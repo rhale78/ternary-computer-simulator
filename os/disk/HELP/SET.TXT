@@ -1,0 +1,12 @@
+SET
+SET name=value
+SET name=
+SET /A name=expression
+
+Shows, sets and removes variables. Programs started from here can read them,
+and %name% puts the value into a command line.
+
+  SET WORK=C:\WORK
+  CD %WORK%
+  SET /A N=N*2+1          calculates; names stand for variables
+  SET /A N+=1             the same as N=N+1; also -=, *=, /= and %=

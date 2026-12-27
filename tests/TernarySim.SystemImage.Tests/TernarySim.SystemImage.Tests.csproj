@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TernarySim.Hardware\TernarySim.Hardware.csproj" />
+    <ProjectReference Include="..\..\src\TernarySim.SystemImage\TernarySim.SystemImage.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The parts of the command line tool that translate programs. Linked, so these tests do not wait for the other projects. -->
+    <Compile Include="..\..\src\TernarySim.Cli\BareCommand.cs" Link="Cli\BareCommand.cs" />
+    <Compile Include="..\..\src\TernarySim.Cli\CommandArguments.cs" Link="Cli\CommandArguments.cs" />
+    <Compile Include="..\..\src\TernarySim.Cli\ProgramCommands.cs" Link="Cli\ProgramCommands.cs" />
+    <Compile Include="..\..\src\TernarySim.Cli\SourceFolders.cs" Link="Cli\SourceFolders.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- What looks at variables while a program runs. -->
+    <Compile Include="..\TernarySim.Toolchain.Tests\MiniCpu.cs" Link="Native\MiniCpu.cs" />
+    <Compile Include="..\TernarySim.Toolchain.Tests\C\CProgram.cs" Link="Native\CProgram.cs" />
+    <Compile Include="..\TernarySim.Toolchain.Tests\C\VariableProbe.cs" Link="Native\VariableProbe.cs" />
+    <Compile Include="..\TernarySim.Toolchain.Tests\C\VariableComparison.cs" Link="Native\VariableComparison.cs" />
+  </ItemGroup>
+</Project>

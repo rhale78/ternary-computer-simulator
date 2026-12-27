@@ -1,0 +1,10 @@
+TOUCH name [name ...] [/C]
+
+Gives files the date and time of now. A file that is not there is made, empty.
+
+  /C  does not make new files
+
+  TOUCH *.C
+
+The content stays as it is. Files on H that are there keep their date, because
+it can only change by writing the whole file again.

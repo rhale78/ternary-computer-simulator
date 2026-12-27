@@ -1,0 +1,102 @@
+# MOTHS.TCT - a game. You hold a lamp, and a moth flies.
+#
+# The arrow keys move the lamp. Space turns its switch: + bright, 0 out, - dark light.
+# The moth flies towards bright light and away from dark light; without light it flutters about.
+# Lead it to the flower, and keep it away from the flames. Each flower brings a new flame.
+
+let cell = 12
+let wide = 30
+let high = 17
+
+class Thing
+    var x: int
+    var y: int
+    new(x, y)
+    fun near(other: Thing) = abs(x - other.x) <= 1 and abs(y - other.y) <= 1
+end class
+
+fun somewhere() = Thing(random(1, wide - 2), random(1, high - 2))
+
+window Moths "Moths" size 60 by 19
+    canvas field at 0, 0 size 60 by 17
+    label at 1, 18 "Flowers {score}   Light {light}   {news}"
+
+    let lamp = Thing(15, 8)
+    let moth = Thing(3, 3)
+    var flower = somewhere()
+    var flames: list of Thing = []
+    var light: trit = 1
+    var score = 0
+    var news = "Arrow keys and space"
+    var over = no
+
+    fun mark(t: Thing, colour: int, size: int = 5)
+        field.disc(t.x * cell + 6, t.y * cell + 6, size, colour)
+    end fun
+    fun wipe(t: Thing)
+        field.fill(t.x * cell, t.y * cell, cell, cell, 0t---)
+    end fun
+    fun paint()
+        for f in flames
+            mark(f, 0t+0-)
+        end for
+        mark(flower, 0t+-+)
+        mark(lamp, match light
+            - 0t--+
+            0 0t000
+            + 0t++-
+        end match)
+        mark(moth, 0t+++, 3)
+    end fun
+    fun opened()
+        field.clear(0t---)
+        paint()
+    end fun
+
+    # What moves something wipes it out first, and `paint` draws all things again.
+    fun move(t: Thing, dx: int, dy: int)
+        wipe(t)
+        t.x = max(0, min(wide - 1, t.x + dx))
+        t.y = max(0, min(high - 1, t.y + dy))
+    end fun
+
+    on key(k) where over = no
+        match k
+            "left" move(lamp, -1, 0)
+            "right" move(lamp, 1, 0)
+            "up" move(lamp, 0, -1)
+            "down" move(lamp, 0, 1)
+            " " light = trit((int(light) + 2) % 3 - 1)      # +, -, 0, + ...
+            else pass
+        end match
+        paint()
+    end on
+
+    every 150 ms as flight
+        if light = 0
+            move(moth, random(-1, 1), random(-1, 1))
+        else
+            move(moth, int(lamp.x <=> moth.x) * int(light), int(lamp.y <=> moth.y) * int(light))
+        end if
+        paint()
+    end every
+
+    when moth.near(flower)
+        score += 1
+        wipe(flower)
+        flower = somewhere()
+        var flame = somewhere()
+        while flame.near(moth)
+            flame = somewhere()
+        end while
+        flames.add(flame)
+    end when
+
+    when any([f.near(moth) for f in flames])
+        over = yes
+        erase flight
+        news = "The moth has burnt its wings."
+    end when
+end window
+
+show Moths()

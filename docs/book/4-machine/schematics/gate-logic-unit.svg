@@ -1,0 +1,195 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2055 610" width="2055" height="610" role="img" aria-labelledby="t d">
+<title id="t">Logic unit of the ALU (gate level)</title>
+<desc id="d">Logic unit. Generated from the netlist of module LogicUnit: 15 parts.</desc>
+<rect width="2055" height="610" fill="#ffffff"/>
+<g font-family="ui-monospace, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" fill="#1d2430" stroke-linecap="round" stroke-linejoin="round">
+<rect x="84" y="36" width="29.4" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<rect x="87.3" y="72" width="22.7" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<rect x="87.3" y="108" width="22.7" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<rect x="310.2" y="431" width="77.8" height="39" rx="3" fill="#f4f6fa" stroke="#1d2430" stroke-width="1"/>
+<rect x="656.3" y="224" width="88.7" height="39" rx="3" fill="#eaf1fb" stroke="#1d2430" stroke-width="1"/>
+<rect x="307.4" y="36" width="83.3" height="39" rx="3" fill="#eaf1fb" stroke="#1d2430" stroke-width="1"/>
+<rect x="317.5" y="486" width="63.2" height="39" rx="3" fill="#eaf1fb" stroke="#1d2430" stroke-width="1"/>
+<rect x="317.5" y="541" width="63.2" height="39" rx="3" fill="#eaf1fb" stroke="#1d2430" stroke-width="1"/>
+<rect x="664.5" y="130" width="72.3" height="78" rx="3" fill="#eaf1fb" stroke="#1d2430" stroke-width="1"/>
+<rect x="317.5" y="91" width="63.2" height="52" rx="3" fill="#eaf1fb" stroke="#1d2430" stroke-width="1"/>
+<rect x="313.8" y="159" width="70.5" height="52" rx="3" fill="#eaf1fb" stroke="#1d2430" stroke-width="1"/>
+<rect x="317.5" y="227" width="63.2" height="52" rx="3" fill="#eaf1fb" stroke="#1d2430" stroke-width="1"/>
+<rect x="665.4" y="36" width="70.5" height="78" rx="3" fill="#eaf1fb" stroke="#1d2430" stroke-width="1"/>
+<rect x="317.5" y="295" width="63.2" height="52" rx="3" fill="#eaf1fb" stroke="#1d2430" stroke-width="1"/>
+<rect x="317.5" y="363" width="63.2" height="52" rx="3" fill="#eaf1fb" stroke="#1d2430" stroke-width="1"/>
+<rect x="1011.1" y="36" width="63.2" height="52" rx="3" fill="#eaf1fb" stroke="#1d2430" stroke-width="1"/>
+<rect x="1339.9" y="36" width="72.3" height="78" rx="3" fill="#eaf1fb" stroke="#1d2430" stroke-width="1"/>
+<rect x="1666.5" y="36" width="70.5" height="78" rx="3" fill="#eaf1fb" stroke="#1d2430" stroke-width="1"/>
+<rect x="1914.5" y="36" width="22.7" height="20" rx="9" fill="#e4f3e8" stroke="#1d2430" stroke-width="1"/>
+<polyline points="387.9,463.5 393.9,463.5 542.3,463.5 542.3,256.5 656.3,256.5" fill="none" stroke="#1d2430" stroke-width="1"/>
+<circle cx="542.3" cy="463.5" r="2" fill="#1d2430" stroke="none"/>
+<polyline points="387.9,463.5 393.9,463.5 538.8,463.5 538.8,188.5 664.5,188.5" fill="none" stroke="#1d2430" stroke-width="1"/>
+<circle cx="538.8" cy="463.5" r="2" fill="#1d2430" stroke="none"/>
+<polyline points="745.1,256.5 751.1,256.5 897.1,256.5 897.1,81.5 1011.1,81.5" fill="none" stroke="#1d2430" stroke-width="1"/>
+<polyline points="380.6,518.5 386.6,518.5 535.3,518.5 535.3,175.5 664.5,175.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<polyline points="380.6,573.5 386.6,573.5 531.8,573.5 531.8,201.5 664.5,201.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<polyline points="380.6,123.5 386.6,123.5 528.3,123.5 528.3,81.5 665.4,81.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<polyline points="384.3,191.5 390.3,191.5 524.8,191.5 524.8,94.5 665.4,94.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<polyline points="380.6,259.5 386.6,259.5 521.3,259.5 521.3,107.5 665.4,107.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<polyline points="1074.2,68.5 1080.2,68.5 1226.2,68.5 1226.2,107.5 1339.9,107.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<polyline points="1412.2,68.5 1418.2,68.5 1563.8,68.5 1563.8,107.5 1666.5,107.5" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<polyline points="1736.9,68.5 1742.9,68.5 1877.6,68.5 1877.6,46 1914.5,46" fill="none" stroke="#2b3a55" stroke-width="2"/>
+<line x1="113.4" y1="46" x2="123.4" y2="46" stroke="#2b3a55" stroke-width="2"/>
+<line x1="307.4" y1="68.5" x2="297.4" y2="68.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="1666.5" y1="68.5" x2="1656.5" y2="68.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="110.0" y1="82" x2="120.0" y2="82" stroke="#2b3a55" stroke-width="2"/>
+<line x1="317.5" y1="123.5" x2="307.5" y2="123.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="313.8" y1="191.5" x2="303.8" y2="191.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="317.5" y1="259.5" x2="307.5" y2="259.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="317.5" y1="327.5" x2="307.5" y2="327.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="317.5" y1="395.5" x2="307.5" y2="395.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="110.0" y1="118" x2="120.0" y2="118" stroke="#2b3a55" stroke-width="2"/>
+<line x1="310.2" y1="463.5" x2="300.2" y2="463.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="317.5" y1="518.5" x2="307.5" y2="518.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="317.5" y1="573.5" x2="307.5" y2="573.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="317.5" y1="136.5" x2="307.5" y2="136.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="313.8" y1="204.5" x2="303.8" y2="204.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="317.5" y1="272.5" x2="307.5" y2="272.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="317.5" y1="340.5" x2="307.5" y2="340.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="317.5" y1="408.5" x2="307.5" y2="408.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="1011.1" y1="68.5" x2="1001.1" y2="68.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="390.7" y1="68.5" x2="400.7" y2="68.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="664.5" y1="162.5" x2="654.5" y2="162.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="665.4" y1="68.5" x2="655.4" y2="68.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="1339.9" y1="68.5" x2="1329.9" y2="68.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="736.8" y1="162.5" x2="746.8" y2="162.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="1666.5" y1="81.5" x2="1656.5" y2="81.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="735.9" y1="68.5" x2="745.9" y2="68.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="1666.5" y1="94.5" x2="1656.5" y2="94.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="380.6" y1="327.5" x2="390.6" y2="327.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="1339.9" y1="81.5" x2="1329.9" y2="81.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="380.6" y1="395.5" x2="390.6" y2="395.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="1339.9" y1="94.5" x2="1329.9" y2="94.5" stroke="#2b3a55" stroke-width="2"/>
+<line x1="664.5" y1="188.5" x2="654.5" y2="188.5" stroke="#2b3a55" stroke-width="2"/>
+<text x="14" y="16" text-anchor="start" font-size="13" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Logic unit of the ALU (gate level)</text>
+<text x="2040.1" y="16" text-anchor="end" font-size="11" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">(LogicUnit)</text>
+<text x="98.7" y="50" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">FN</text>
+<text x="98.7" y="86" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="98.7" y="122" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">B</text>
+<text x="349.0" y="443" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">sign_of_b</text>
+<text x="349.0" y="453" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">WordSign18</text>
+<text x="314.2" y="467" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="383.9" y="467" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">S</text>
+<text x="700.7" y="236" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">BUF</text>
+<text x="700.7" y="246" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">sign_amplifier</text>
+<text x="660.3" y="260" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="741.1" y="260" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="349.0" y="48" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">BUF x3</text>
+<text x="349.0" y="58" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">fn_amplifiers</text>
+<text x="311.4" y="72" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="386.7" y="72" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="349.0" y="498" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">NTI x18</text>
+<text x="349.0" y="508" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">nti</text>
+<text x="321.5" y="522" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="376.6" y="522" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="349.0" y="553" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">PTI x18</text>
+<text x="349.0" y="563" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">pti</text>
+<text x="321.5" y="577" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="376.6" y="577" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="700.7" y="142" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">MUX3 x18</text>
+<text x="700.7" y="152" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">nti_sgn_pti</text>
+<text x="668.5" y="166" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">S</text>
+<text x="668.5" y="179" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">N</text>
+<text x="668.5" y="192" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Z</text>
+<text x="668.5" y="205" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">P</text>
+<text x="732.8" y="166" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="349.0" y="103" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">MIN x18</text>
+<text x="349.0" y="113" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">and_</text>
+<text x="321.5" y="127" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="321.5" y="140" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">B</text>
+<text x="376.6" y="127" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="349.0" y="171" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">CONS x18</text>
+<text x="349.0" y="181" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">consensus</text>
+<text x="317.8" y="195" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="317.8" y="208" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">B</text>
+<text x="380.3" y="195" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="349.0" y="239" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">MAX x18</text>
+<text x="349.0" y="249" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">or_</text>
+<text x="321.5" y="263" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="321.5" y="276" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">B</text>
+<text x="376.6" y="263" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="700.7" y="48" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">MUX3 x18</text>
+<text x="700.7" y="58" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">and_cns_or</text>
+<text x="669.4" y="72" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">S</text>
+<text x="669.4" y="85" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">N</text>
+<text x="669.4" y="98" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Z</text>
+<text x="669.4" y="111" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">P</text>
+<text x="731.9" y="72" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="349.0" y="307" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">MUL x18</text>
+<text x="349.0" y="317" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">mask</text>
+<text x="321.5" y="331" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="321.5" y="344" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">B</text>
+<text x="376.6" y="331" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="349.0" y="375" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">SUM x18</text>
+<text x="349.0" y="385" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">xor_</text>
+<text x="321.5" y="399" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="321.5" y="412" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">B</text>
+<text x="376.6" y="399" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="1042.6" y="48" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">MUL x18</text>
+<text x="1042.6" y="58" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">absolute</text>
+<text x="1015.1" y="72" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="1015.1" y="85" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">B</text>
+<text x="1070.2" y="72" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="1376.0" y="48" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">MUX3 x18</text>
+<text x="1376.0" y="58" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">msk_xor_abs</text>
+<text x="1343.9" y="72" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">S</text>
+<text x="1343.9" y="85" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">N</text>
+<text x="1343.9" y="98" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Z</text>
+<text x="1343.9" y="111" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">P</text>
+<text x="1408.2" y="72" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="1701.7" y="48" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">MUX3 x18</text>
+<text x="1701.7" y="58" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">group</text>
+<text x="1670.5" y="72" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">S</text>
+<text x="1670.5" y="85" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">N</text>
+<text x="1670.5" y="98" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Z</text>
+<text x="1670.5" y="111" text-anchor="start" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">P</text>
+<text x="1732.9" y="72" text-anchor="end" font-size="11" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="1925.9" y="50" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="125.4" y="49.5" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">FN [2]</text>
+<text x="295.4" y="72" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">FN [2]</text>
+<text x="1654.5" y="72" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">FN [2]</text>
+<text x="122.0" y="85.5" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">A [18]</text>
+<text x="305.5" y="127" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">A [18]</text>
+<text x="301.8" y="195" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">A [18]</text>
+<text x="305.5" y="263" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">A [18]</text>
+<text x="305.5" y="331" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">A [18]</text>
+<text x="305.5" y="399" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">A [18]</text>
+<text x="122.0" y="121.5" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">B [18]</text>
+<text x="298.2" y="467" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">B [18]</text>
+<text x="305.5" y="522" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">B [18]</text>
+<text x="305.5" y="577" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">B [18]</text>
+<text x="305.5" y="140" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">B [18]</text>
+<text x="301.8" y="208" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">B [18]</text>
+<text x="305.5" y="276" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">B [18]</text>
+<text x="305.5" y="344" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">B [18]</text>
+<text x="305.5" y="412" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">B [18]</text>
+<text x="999.1" y="72" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">B [18]</text>
+<text x="402.7" y="72" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">fn_amplifiers_w [3]</text>
+<text x="652.5" y="166" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">fn_amplifiers_w [3]</text>
+<text x="653.4" y="72" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">fn_amplifiers_w [3]</text>
+<text x="1327.9" y="72" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">fn_amplifiers_w [3]</text>
+<text x="748.8" y="166" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">nti_sgn_pti_w [18]</text>
+<text x="1654.5" y="85" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">nti_sgn_pti_w [18]</text>
+<text x="747.9" y="72" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">and_cns_or_w [18]</text>
+<text x="1654.5" y="98" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">and_cns_or_w [18]</text>
+<text x="392.6" y="331" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">mask_w [18]</text>
+<text x="1327.9" y="85" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">mask_w [18]</text>
+<text x="392.6" y="399" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">xor__w [18]</text>
+<text x="1327.9" y="98" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">xor__w [18]</text>
+<text x="652.5" y="192" text-anchor="end" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">const0_w [17]</text>
+<text x="522.6" y="527.5" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">nti_w [18]</text>
+<text x="522.6" y="198.5" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">pti_w [18]</text>
+<text x="523.0" y="132.5" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">and__w [18]</text>
+<text x="524.9" y="91.5" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">consensus_w [18]</text>
+<text x="523.0" y="104.5" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">or__w [18]</text>
+<text x="1207.0" y="116.5" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">absolute_w [18]</text>
+<text x="1539.3" y="65.5" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">msk_xor_abs_w [18]</text>
+<text x="1825.7" y="43" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">Y [18]</text>
+</g>
+</svg>

@@ -1,0 +1,138 @@
+.moments {
+  font-size: var(--text-s);
+}
+.moments ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.moments .help {
+  max-width: 80ch;
+}
+.moment-save {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  margin-bottom: 10px;
+}
+.moment-save label {
+  grid-column: 1 / -1;
+  font-weight: 650;
+}
+.moment-save .help {
+  grid-column: 1 / -1;
+}
+/* Keeps its line, so that the list does not jump when something is said. */
+.moments-said {
+  min-height: 1.4em;
+  margin: 8px 0 4px;
+  line-height: 1.4;
+}
+.moments-problem {
+  margin: 0 0 8px;
+  color: var(--error-text);
+}
+.moments-none {
+  max-width: 60ch;
+  margin: 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.moment {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr) auto;
+  gap: 8px 16px;
+  align-items: start;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+/* A screen of 80 by 25 characters, each 9 by 16 pixels. */
+.moment-picture {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--ink);
+  background: var(--mask-well);
+  color: var(--silk);
+  cursor: zoom-in;
+}
+.moment-picture canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 720 / 400;
+}
+.moment-picture img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 720 / 400;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.moment-large .moment-picture img {
+  aspect-ratio: 243 / 162;
+}
+.moment-graphics {
+  display: grid;
+  aspect-ratio: 720 / 400;
+  place-content: center;
+  padding: 12px;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  text-align: center;
+  cursor: default;
+}
+.moment-large {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.moment-large .moment-picture {
+  grid-column: 1 / -1;
+  width: min(722px, 100%);
+  cursor: zoom-out;
+}
+.moment-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.moment-text strong {
+  overflow-wrap: anywhere;
+  font-size: var(--text-m);
+  font-weight: 650;
+}
+.moment-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  color: var(--text-dim);
+}
+.moment-rename,
+.moment-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.moment-rename .field {
+  flex: 1 1 180px;
+}
+.moment-ask {
+  margin-top: 6px;
+}
+.moment-ask span {
+  flex: 1 1 100%;
+}
+.moment-buttons {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+@media (max-width: 620px) {
+  .moment {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .moment-picture {
+    width: min(216px, 100%);
+  }
+}

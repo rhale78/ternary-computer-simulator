@@ -1,0 +1,9 @@
+ECHO text
+ECHO ON | OFF
+ECHO.
+
+Prints a text. ECHO. prints an empty line. OFF stops a batch file from showing
+its lines while they run; an @ in front of a line does the same for one line.
+
+  ECHO Hello, %1!
+  ECHO PRINT ME >> LOG.TXT

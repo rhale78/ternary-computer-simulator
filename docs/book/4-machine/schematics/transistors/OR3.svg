@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 770 418" width="770" height="418" role="img" aria-labelledby="t d">
+<title id="t">OR3 at transistor level</title>
+<desc id="d">Transistor circuit of the library cell OR3, as placed by the circuit explorer: 8 devices.</desc>
+<rect width="770" height="418" fill="#ffffff"/>
+<g font-family="ui-monospace, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" fill="#1d2430" stroke-linecap="round" stroke-linejoin="round">
+<polyline points="224,320 224,348" fill="none" stroke="#1d2430" stroke-width="1.54"/>
+<polyline points="336,320 336,348" fill="none" stroke="#1d2430" stroke-width="1.54"/>
+<polyline points="448,320 448,348" fill="none" stroke="#1d2430" stroke-width="1.54"/>
+<polyline points="560,320 560,348" fill="none" stroke="#1d2430" stroke-width="1.54"/>
+<polyline points="224,68 224,96" fill="none" stroke="#1d2430" stroke-width="1.54"/>
+<polyline points="560,68 560,208" fill="none" stroke="#1d2430" stroke-width="1.54"/>
+<polyline points="126,124 140,124" fill="none" stroke="#1d2430" stroke-width="1.54"/>
+<polyline points="140,124 182,124" fill="none" stroke="#1d2430" stroke-width="1.54"/>
+<polyline points="140,124 140,278 182,278 182,292" fill="none" stroke="#1d2430" stroke-width="1.54"/>
+<polyline points="126,180 182,180" fill="none" stroke="#1d2430" stroke-width="1.54"/>
+<polyline points="126,236 182,236" fill="none" stroke="#1d2430" stroke-width="1.54"/>
+<polyline points="126,236 126,334 406,334 406,292" fill="none" stroke="#1d2430" stroke-width="1.54"/>
+<polyline points="560,264 644,264" fill="none" stroke="#1d2430" stroke-width="1.54"/>
+<polyline points="224,264 336,264" fill="none" stroke="#1d2430" stroke-width="1.54"/>
+<polyline points="336,264 448,264" fill="none" stroke="#1d2430" stroke-width="1.54"/>
+<polyline points="448,264 518,264" fill="none" stroke="#1d2430" stroke-width="1.54"/>
+<polyline points="518,236 518,264" fill="none" stroke="#1d2430" stroke-width="1.54"/>
+<polyline points="518,264 518,292" fill="none" stroke="#1d2430" stroke-width="1.54"/>
+<polyline points="154,68 588,68" fill="none" stroke="#1d2430" stroke-width="1.54"/>
+<polyline points="154,348 588,348" fill="none" stroke="#1d2430" stroke-width="1.54"/>
+<circle cx="140" cy="124" r="2.8000000000000003" fill="#1d2430" stroke="none"/>
+<circle cx="560" cy="264" r="2.8000000000000003" fill="#1d2430" stroke="none"/>
+<circle cx="224" cy="264" r="2.8000000000000003" fill="#1d2430" stroke="none"/>
+<circle cx="336" cy="264" r="2.8000000000000003" fill="#1d2430" stroke="none"/>
+<circle cx="448" cy="264" r="2.8000000000000003" fill="#1d2430" stroke="none"/>
+<circle cx="518" cy="264" r="2.8000000000000003" fill="#1d2430" stroke="none"/>
+<line x1="182" y1="124" x2="189.7" y2="124" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="202.3" y1="107.9" x2="202.3" y2="140.1" stroke="#1d2430" stroke-width="2.1"/>
+<line x1="224" y1="96" x2="224" y2="107.2" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="224" y1="107.2" x2="212.1" y2="107.2" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="224" y1="152" x2="224" y2="140.8" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="224" y1="140.8" x2="212.1" y2="140.8" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="212.1" y1="103" x2="212.1" y2="111.4" stroke="#7a8494" stroke-width="1.68"/>
+<line x1="212.1" y1="119.8" x2="212.1" y2="128.2" stroke="#7a8494" stroke-width="1.68"/>
+<line x1="212.1" y1="136.6" x2="212.1" y2="145" stroke="#7a8494" stroke-width="1.68"/>
+<circle cx="195.3" cy="124.0" r="5.9" fill="#fff" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="182" y1="180" x2="189.7" y2="180" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="202.3" y1="163.9" x2="202.3" y2="196.1" stroke="#1d2430" stroke-width="2.1"/>
+<line x1="224" y1="152" x2="224" y2="163.2" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="224" y1="163.2" x2="212.1" y2="163.2" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="224" y1="208" x2="224" y2="196.8" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="224" y1="196.8" x2="212.1" y2="196.8" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="212.1" y1="159" x2="212.1" y2="167.4" stroke="#7a8494" stroke-width="1.68"/>
+<line x1="212.1" y1="175.8" x2="212.1" y2="184.2" stroke="#7a8494" stroke-width="1.68"/>
+<line x1="212.1" y1="192.6" x2="212.1" y2="201" stroke="#7a8494" stroke-width="1.68"/>
+<circle cx="195.3" cy="180.0" r="5.9" fill="#fff" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="182" y1="236" x2="189.7" y2="236" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="202.3" y1="219.9" x2="202.3" y2="252.1" stroke="#1d2430" stroke-width="2.1"/>
+<line x1="224" y1="208" x2="224" y2="219.2" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="224" y1="219.2" x2="212.1" y2="219.2" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="224" y1="264" x2="224" y2="252.8" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="224" y1="252.8" x2="212.1" y2="252.8" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="212.1" y1="215" x2="212.1" y2="223.4" stroke="#7a8494" stroke-width="1.68"/>
+<line x1="212.1" y1="231.8" x2="212.1" y2="240.2" stroke="#7a8494" stroke-width="1.68"/>
+<line x1="212.1" y1="248.6" x2="212.1" y2="257" stroke="#7a8494" stroke-width="1.68"/>
+<circle cx="195.3" cy="236.0" r="5.9" fill="#fff" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="182" y1="292" x2="202.3" y2="292" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="202.3" y1="275.9" x2="202.3" y2="308.1" stroke="#1d2430" stroke-width="2.1"/>
+<line x1="224" y1="264" x2="224" y2="275.2" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="224" y1="275.2" x2="212.1" y2="275.2" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="224" y1="320" x2="224" y2="308.8" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="224" y1="308.8" x2="212.1" y2="308.8" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="212.1" y1="271" x2="212.1" y2="279.4" stroke="#7a8494" stroke-width="1.68"/>
+<line x1="212.1" y1="287.8" x2="212.1" y2="296.2" stroke="#7a8494" stroke-width="1.68"/>
+<line x1="212.1" y1="304.6" x2="212.1" y2="313" stroke="#7a8494" stroke-width="1.68"/>
+<line x1="294" y1="292" x2="314.3" y2="292" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="314.3" y1="275.9" x2="314.3" y2="308.1" stroke="#1d2430" stroke-width="2.1"/>
+<line x1="336" y1="264" x2="336" y2="275.2" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="336" y1="275.2" x2="324.1" y2="275.2" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="336" y1="320" x2="336" y2="308.8" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="336" y1="308.8" x2="324.1" y2="308.8" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="324.1" y1="271" x2="324.1" y2="279.4" stroke="#7a8494" stroke-width="1.68"/>
+<line x1="324.1" y1="287.8" x2="324.1" y2="296.2" stroke="#7a8494" stroke-width="1.68"/>
+<line x1="324.1" y1="304.6" x2="324.1" y2="313" stroke="#7a8494" stroke-width="1.68"/>
+<line x1="406" y1="292" x2="426.3" y2="292" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="426.3" y1="275.9" x2="426.3" y2="308.1" stroke="#1d2430" stroke-width="2.1"/>
+<line x1="448" y1="264" x2="448" y2="275.2" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="448" y1="275.2" x2="436.1" y2="275.2" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="448" y1="320" x2="448" y2="308.8" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="448" y1="308.8" x2="436.1" y2="308.8" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="436.1" y1="271" x2="436.1" y2="279.4" stroke="#7a8494" stroke-width="1.68"/>
+<line x1="436.1" y1="287.8" x2="436.1" y2="296.2" stroke="#7a8494" stroke-width="1.68"/>
+<line x1="436.1" y1="304.6" x2="436.1" y2="313" stroke="#7a8494" stroke-width="1.68"/>
+<line x1="518" y1="236" x2="525.7" y2="236" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="538.3" y1="219.9" x2="538.3" y2="252.1" stroke="#1d2430" stroke-width="2.1"/>
+<line x1="560" y1="208" x2="560" y2="219.2" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="560" y1="219.2" x2="548.1" y2="219.2" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="560" y1="264" x2="560" y2="252.8" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="560" y1="252.8" x2="548.1" y2="252.8" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="548.1" y1="215" x2="548.1" y2="223.4" stroke="#7a8494" stroke-width="1.68"/>
+<line x1="548.1" y1="231.8" x2="548.1" y2="240.2" stroke="#7a8494" stroke-width="1.68"/>
+<line x1="548.1" y1="248.6" x2="548.1" y2="257" stroke="#7a8494" stroke-width="1.68"/>
+<circle cx="531.3" cy="236.0" r="5.9" fill="#fff" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="518" y1="292" x2="538.3" y2="292" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="538.3" y1="275.9" x2="538.3" y2="308.1" stroke="#1d2430" stroke-width="2.1"/>
+<line x1="560" y1="264" x2="560" y2="275.2" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="560" y1="275.2" x2="548.1" y2="275.2" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="560" y1="320" x2="560" y2="308.8" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="560" y1="308.8" x2="548.1" y2="308.8" stroke="#1d2430" stroke-width="1.54"/>
+<line x1="548.1" y1="271" x2="548.1" y2="279.4" stroke="#7a8494" stroke-width="1.68"/>
+<line x1="548.1" y1="287.8" x2="548.1" y2="296.2" stroke="#7a8494" stroke-width="1.68"/>
+<line x1="548.1" y1="304.6" x2="548.1" y2="313" stroke="#7a8494" stroke-width="1.68"/>
+<circle cx="644" cy="264" r="4.2" fill="#fff" stroke="#1d2430" stroke-width="1.54"/>
+<circle cx="126" cy="124" r="4.2" fill="#fff" stroke="#1d2430" stroke-width="1.54"/>
+<circle cx="126" cy="180" r="4.2" fill="#fff" stroke="#1d2430" stroke-width="1.54"/>
+<circle cx="126" cy="236" r="4.2" fill="#fff" stroke="#1d2430" stroke-width="1.54"/>
+<text x="14" y="20" text-anchor="start" font-size="13" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">OR3: 8 transistors (4 P, 4 N, 0 with high threshold)</text>
+<text x="14" y="394" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">Circle on the gate: P device. Thick gate plate: high threshold (7.5 V); thin: low (2.5 V).</text>
+<text x="14" y="406" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">Names are those of docs/hardware/transistors.md.</text>
+<text x="254.8" y="108.6" text-anchor="start" font-size="10.5" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">P1</text>
+<text x="254.8" y="164.6" text-anchor="start" font-size="10.5" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">P2</text>
+<text x="254.8" y="220.6" text-anchor="start" font-size="10.5" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">P3</text>
+<text x="254.8" y="276.6" text-anchor="start" font-size="10.5" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">N1</text>
+<text x="366.8" y="276.6" text-anchor="start" font-size="10.5" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">N2</text>
+<text x="478.8" y="276.6" text-anchor="start" font-size="10.5" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">N3</text>
+<text x="590.8" y="220.6" text-anchor="start" font-size="10.5" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">P4</text>
+<text x="590.8" y="276.6" text-anchor="start" font-size="10.5" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">N4</text>
+<text x="294" y="296.9" text-anchor="end" font-size="11.9" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">B</text>
+<text x="168" y="61" text-anchor="middle" font-size="11.9" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">+5 V</text>
+<text x="168" y="366.2" text-anchor="middle" font-size="11.9" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">-5 V</text>
+<text x="652.4" y="268.2" text-anchor="start" font-size="12.6" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">Y</text>
+<text x="117.6" y="128.2" text-anchor="end" font-size="12.6" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">A</text>
+<text x="117.6" y="184.2" text-anchor="end" font-size="12.6" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">B</text>
+<text x="117.6" y="240.2" text-anchor="end" font-size="12.6" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">C</text>
+</g>
+</svg>

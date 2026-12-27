@@ -1,0 +1,1304 @@
+= index All statements and functions
+F1 on a word in your program opens its page at once. Tab goes to the next
+word, Enter opens it, Esc returns.
+
+{tb|Using TB}   {keys|All keys}
+
+# The program
+{let|LET}  {const|CONST}  {dim|DIM}  {dim|REDIM}  {option|OPTION}  {type|TYPE}  {deftypes|DEFINT}  {deftypes|DEFLNG}  {deftypes|DEFSNG}  {deftypes|DEFDBL}
+{deftypes|DEFSTR}  {swap|SWAP}  {clear|CLEAR}  {rem|REM}  {data|DATA}  {data|READ}  {data|RESTORE}
+
+# Decisions and loops
+{if|IF}  {if|THEN}  {if|ELSE}  {if|ELSEIF}  {if|ENDIF}  {select|SELECT}  {select|CASE}  {select|IS}  {branch|BRANCH}  {branch|NEGATIVE}
+{branch|ZERO}  {branch|POSITIVE}  {for|FOR}  {for|TO}  {for|STEP}  {for|NEXT}  {while|WHILE}  {while|WEND}  {do|DO}  {do|LOOP}  {do|UNTIL}
+{exit|EXIT}  {goto|GOTO}  {goto|GOSUB}  {goto|RETURN}  {goto|ON}  {events|EVENTS}  {end|END}  {end|STOP}  {end|SYSTEM}
+
+# Parts of a program
+{sub|SUB}  {sub|CALL}  {function|FUNCTION}  {declare|DECLARE}  {shared|SHARED}  {shared|STATIC}  {chain|CHAIN}  {chain|COMMON}
+
+# Errors
+{onerror|ERROR}  {onerror|RESUME}  {err|ERR}  {err|ERL}  {tron|TRON}  {tron|TROFF}
+
+# Screen and keyboard
+{print|PRINT}  {write|WRITE}  {using|USING}  {input|INPUT}  {inkey|INKEY$}  {cls|CLS}  {locate|LOCATE}  {locate|POS}  {free|CSRLIN}  {color|COLOR}  {width|WIDTH}  {sleep|SLEEP}
+{mouse|MOUSE}
+
+# Pictures and sound
+{screen|SCREEN}  {pset|PSET}  {pset|POINT}  {line|LINE}  {circle|CIRCLE}  {paint|PAINT}  {draw|DRAW}  {get|GET}  {put|PUT}  {view|VIEW}  {window|WINDOW}
+{flip|FLIP}  {palette|PALETTE}  {rgb|RGB}  {play|PLAY}  {sound|SOUND}  {sound|BEEP}
+
+# Files
+{open|OPEN}  {com|COM1}  {com|INPUT$}  {open|APPEND}  {open|OUTPUT}  {open|AS}  {close|CLOSE}  {close|RESET}  {free|FREEFILE}  {eof|EOF}  {eof|LOF}  {eof|LOC}  {eof|SEEK}  {kill|KILL}  {kill|FILES}  {mkdir|NAME}
+{mkdir|MKDIR}  {mkdir|CHDIR}  {mkdir|RMDIR}
+
+# Numbers
+{operators|AND}  {operators|OR}  {operators|XOR}  {operators|NOT}  {operators|MOD}  {abs|ABS}  {abs|SGN}  {int|INT}  {int|FIX}  {int|CINT}  {int|CLNG}
+{int|CSNG}  {int|CDBL}  {sqr|SQR}  {sqr|EXP}  {sqr|LOG}  {sin|SIN}
+{sin|COS}  {sin|TAN}  {sin|ATN}  {sin|PI}  {rnd|RND}  {rnd|RANDOMIZE}  {trit|TRIT}  {trit|TRIT$}  {trit|BASE27$}  {hex|HEX$}  {hex|OCT$}  {timer|TIMER}
+{timer|TIME$}  {timer|DATE$}
+
+# Texts
+{len|LEN}  {left|LEFT$}  {left|RIGHT$}  {left|MID$}  {instr|INSTR}  {chr|CHR$}  {chr|ASC}  {str|STR$}  {str|VAL}  {ucase|UCASE$}  {ucase|LCASE$}
+{trim|LTRIM$}  {trim|RTRIM$}  {string|STRING$}  {string|SPACE$}  {lset|LSET}  {lset|RSET}
+{bound|LBOUND}  {bound|UBOUND}
+
+# The machine and the prompt
+{peek|PEEK}  {peek|POKE}  {peek|INP}  {peek|OUT}  {shell|SHELL}  {shell|COMMAND$}  {shell|ENVIRON}  {shell|ENVIRON$}
+{free|FRE}  {draw|VARPTR$}  {prompt|CONT}  {prompt|DELETE}  {prompt|EDIT}  {prompt|LIST}  {prompt|LOAD}  {prompt|NEW}  {prompt|RENUM}  {prompt|RUN}
+{prompt|SAVE}
+
+= tb Using TB
+# Write
+A new program begins with File, New; Ctrl+O opens one from the disk. When the
+cursor leaves a line, TB puts the words of BASIC into capitals and looks for
+mistakes in the line. A line with a mistake turns red, and the bottom row says
+what is wrong. Options switches both off.
+
+# SUBs
+Each SUB and FUNCTION has the window for itself. F2 lists them. Type SUB Name
+and Enter, and a new one opens. They are all saved in one file.
+
+# Run
+Shift+F5 starts the program. It has the whole screen; when it has ended, any
+key brings you back, and F4 shows its screen once more. Ctrl+C stops a
+program. An error takes you to its line.
+
+# The immediate window
+F6 goes to the window at the bottom. A line typed there runs at once. While
+the program has stopped, it knows its variables: PRINT total shows one, and
+total = 5 changes it.
+
+# Look for mistakes
+F9 sets a breakpoint: the program stops when it comes to this line. F8 then
+runs one statement, F10 too, but takes a whole SUB as one. F7 runs to the
+cursor. Debug, Add watch shows the value of an expression at each stop, and
+Set next statement moves the place where the program goes on. F5 goes on.
+A changed program has to start anew; Ctrl+Z before you leave the line keeps
+the stopped one.
+
+The sample C:\SAMPLES\FINDBUG.BAS is there to practise this.
+
+{index|All words}   {keys|All keys}
+
+= keys All keys
+# Program
+F1  the word at the cursor              Shift+F1  all statements
+F2  list of SUBs                        Shift+F2  the next SUB
+F4  output screen                       F6  immediate window and back
+Shift+F5  start                         F5  go on
+Ctrl+F5  only look for mistakes         F7  run to the cursor
+F8  one statement                       F10  one statement, a SUB as one
+F9  breakpoint                          Alt  menus
+
+# Files
+Ctrl+O  open      Ctrl+S  save      Alt+X  leave TB
+
+# Moving
+Arrows, Home, End, PgUp, PgDn           Ctrl+Left, Ctrl+Right  by words
+Ctrl+Home, Ctrl+End  start, end         Ctrl+G  to a line
+Ctrl+]  to the other bracket
+
+# Changing
+Shift and arrows  select                Ctrl+A  select all
+Ctrl+X  Ctrl+C  Ctrl+V  cut, copy, paste
+Ctrl+Z  undo                            Ctrl+Shift+Z  redo
+Ctrl+F  find                            F3  again, Shift+F3 backwards
+
+# Windows
+Alt+Plus, Alt+Minus  height of the window
+
+{index|All words}   {tb|Using TB}
+
+= let LET
+name = value      LET name = value
+
+Gives a variable a value. LET may be left out. A name ends with $ for a text
+and with % for a whole number; without either it is a number with a point.
+
+# Example
+who$ = "Ada": count% = 3
+count% = count% + 1
+PRINT who$; count%
+
+{index|All words}
+
+= const CONST
+CONST name = value, ...
+
+A name for a value that never changes. A SUB knows it, too.
+
+# Example
+CONST dozen = 12, unit$ = " eggs"
+PRINT 3 * dozen; unit$
+
+{index|All words}
+
+= dim DIM and REDIM
+DIM name(10), name$(1 TO 5, 0 TO 3)
+DIM name AS type, name(10) AS type       DIM SHARED ...
+REDIM name(20)
+
+Makes an array. Its indices begin at 0, or where TO says, or at 1 behind
+OPTION BASE 1. REDIM gives it another size and empties it. The types are
+INTEGER, LONG, SINGLE, DOUBLE, STRING, STRING * 20, TRIT, and each {type|TYPE}.
+SHARED makes the names known in every SUB.
+
+# Example
+DIM marks(1 TO 3), who$(2), age AS INTEGER, sign AS TRIT
+marks(2) = 1.5: who$(0) = "Bo": sign = -1
+REDIM marks(10)
+PRINT UBOUND(marks); marks(2); who$(0); sign
+
+{index|All words}
+
+= option OPTION BASE
+OPTION BASE 1
+
+From here on DIM A(10) has the elements 1 to 10 and not 0 to 10.
+
+# Example
+OPTION BASE 1
+DIM day$(7)
+PRINT LBOUND(day$); UBOUND(day$)
+
+{index|All words}
+
+= type TYPE, records
+TYPE name
+  field AS type
+END TYPE
+
+Puts values together that belong together. DIM p AS name makes a record, and
+p.field is one of its values. A field may be a record itself. Records can be
+assigned, swapped, given to a SUB and written with {put|PUT}. LEN(p) is the size
+in a file. TYPE belongs into the main program, in front of its use.
+
+# Example
+TYPE Person
+  who AS STRING * 10
+  age AS INTEGER
+END TYPE
+DIM a AS Person, all(5) AS Person
+a.who = "Ada": a.age = 36
+all(2) = a
+PRINT all(2).who; all(2).age
+
+{index|All words}
+
+= deftypes DEFINT and its relatives
+DEFINT I-N        DEFSTR S, T
+
+Names without a type of their own that begin with these letters get this one:
+DEFINT and DEFLNG whole numbers, DEFSNG and DEFDBL numbers, DEFSTR texts.
+
+# Example
+DEFINT A-Z
+half = 7 / 2
+PRINT half
+
+{index|All words}
+
+= swap SWAP
+SWAP a, b
+
+Exchanges two variables, elements or records of the same type.
+
+# Example
+a = 1: b = 2
+SWAP a, b
+PRINT a; b
+
+{index|All words}
+
+= clear CLEAR
+CLEAR
+
+Empties all variables, closes the files and forgets the GOSUBs.
+
+# Example
+a = 5
+CLEAR
+PRINT a
+
+{index|All words}
+
+= rem REM and '
+REM words         ' words
+
+A remark. BASIC does not look at it.
+
+# Example
+REM This line does nothing.
+PRINT "Hi"        ' and neither do these words
+
+{index|All words}
+
+= data DATA, READ, RESTORE
+DATA value, value, ...
+READ variable, ...
+RESTORE           RESTORE label
+
+DATA keeps values in the program, READ takes the next ones, and RESTORE begins
+again, at a label if you like.
+
+# Example
+FOR i = 1 TO 3
+  READ town$, people
+  PRINT town$, people
+NEXT
+DATA Ulm, 126, "Bonn", 330, Trier, 111
+
+{index|All words}
+
+= if IF ... THEN
+IF condition THEN statements ELSE statements
+
+IF condition THEN
+  ...
+ELSEIF condition THEN
+  ...
+ELSE
+  ...
+END IF
+
+A condition holds when its value is above 0. True is 1 and false is -1.
+
+# Example
+n = 5
+IF n > 3 THEN PRINT "large" ELSE PRINT "small"
+IF n = 0 THEN
+  PRINT "nothing"
+ELSEIF n < 10 THEN
+  PRINT "one digit"
+END IF
+
+{index|All words}
+
+= select SELECT CASE
+SELECT CASE value
+  CASE 1, 2
+  CASE 5 TO 9
+  CASE IS > 100
+  CASE ELSE
+END SELECT
+
+Goes through the CASEs and carries out the first one that fits.
+
+# Example
+grade = 7
+SELECT CASE grade
+  CASE 1: PRINT "one"
+  CASE 5 TO 9: PRINT "from 5 to 9"
+  CASE ELSE: PRINT "something else"
+END SELECT
+
+{index|All words}
+
+= branch BRANCH, three ways
+BRANCH number
+  NEGATIVE
+  ZERO
+  POSITIVE
+END BRANCH
+
+Chooses by the sign of a number. Parts may be missing or in another order.
+This is what a ternary computer does with a single instruction.
+
+# Example
+change = -4
+BRANCH change
+  NEGATIVE: PRINT "it falls"
+  ZERO: PRINT "it stays"
+  POSITIVE: PRINT "it rises"
+END BRANCH
+
+{index|All words}
+
+= for FOR ... NEXT
+FOR name = first TO last STEP width
+  ...
+NEXT
+
+Counts. Without STEP the width is 1. EXIT FOR leaves early.
+
+# Example
+FOR i = 10 TO 0 STEP -5
+  PRINT i;
+NEXT
+PRINT
+
+{index|All words}
+
+= while WHILE ... WEND
+WHILE condition
+  ...
+WEND
+
+Repeats as long as the condition holds.
+
+# Example
+n = 27
+WHILE n > 1
+  PRINT n;
+  n = n / 3
+WEND
+
+{index|All words}
+
+= do DO ... LOOP
+DO WHILE condition        DO UNTIL condition        DO
+  ...                       ...                       ...
+LOOP                      LOOP                      LOOP UNTIL condition
+
+Repeats while or until something is true. EXIT DO leaves in the middle.
+
+# Example
+DO
+  n = n + 1
+LOOP UNTIL n * n > 50
+PRINT n
+
+{index|All words}
+
+= exit EXIT
+EXIT FOR   EXIT DO   EXIT WHILE   EXIT SELECT   EXIT SUB   EXIT FUNCTION
+
+Leaves the innermost one of this kind.
+
+# Example
+FOR i = 1 TO 100
+  IF i * i > 30 THEN EXIT FOR
+NEXT
+PRINT i
+
+{index|All words}
+
+= goto GOTO, GOSUB, ON
+GOTO label        GOSUB label ... RETURN
+ON number GOTO first, second, ...       ON number GOSUB first, ...
+
+A label is a name with a colon or a line number. GOSUB comes back at RETURN.
+ON takes the first label for 1, the second for 2 and so on. RETURN label goes
+there instead. ON TIMER, ON KEY ...: {events|events}.
+
+# Example
+ON 2 GOSUB one, two
+END
+one: PRINT "first": RETURN
+two: PRINT "second": RETURN
+
+{index|All words}
+
+= end END, STOP, SYSTEM
+END               ends the program; also END IF, END SUB, END SELECT ...
+STOP              stops it. TB shows the line, and F5 goes on
+SYSTEM            ends the program and leaves BASIC
+
+# Example
+PRINT "before"
+STOP
+PRINT "after"
+END
+
+{index|All words}
+
+= sub SUB
+SUB name (a, b$, list(), p AS type)
+  ...
+END SUB
+
+name 1, "x", list(), p          CALL name(1, "x", list(), p)
+
+A statement of your own. It has its own variables. Values and records are
+copied for it; an array is the one of the caller. SUBs may call themselves.
+
+# Example
+DECLARE SUB Line3 (sign$, count)
+Line3 "*", 20
+SUB Line3 (sign$, count)
+  FOR i = 1 TO 3: PRINT STRING$(count, sign$): NEXT
+END SUB
+
+{index|All words}
+
+= function FUNCTION
+FUNCTION name (a, b$)
+  name = result
+END FUNCTION
+
+Like a {sub|SUB}, but with a result, which is assigned to its own name. A name with
+$ gives a text. DEF FNx(a) = ... is a function in one line.
+
+# Example
+DEF FNsquare(x) = x * x
+PRINT Longer$("bird", "elephant"); FNsquare(5)
+FUNCTION Longer$ (a$, b$)
+  IF LEN(a$) > LEN(b$) THEN Longer$ = a$ ELSE Longer$ = b$
+END FUNCTION
+
+{index|All words}
+
+= declare DECLARE
+DECLARE SUB name (a, b$)        DECLARE FUNCTION name (a())
+
+Says what a SUB or FUNCTION looks like. It is not needed here, but BASIC tells
+you when it does not agree with the SUB itself.
+
+# Example
+DECLARE FUNCTION Twice (n)
+PRINT Twice(21)
+FUNCTION Twice (n)
+  Twice = 2 * n
+END FUNCTION
+
+{index|All words}
+
+= shared SHARED and STATIC
+SHARED name, name()       in a SUB: these are the ones of the main program
+STATIC name, name(10)     in a SUB: these keep their values between calls
+SUB name STATIC           all variables of the SUB do that
+
+# Example
+total = 100
+Pay 30: Pay 20
+SUB Pay (amount)
+  SHARED total
+  STATIC times
+  times = times + 1: total = total - amount
+  PRINT times; total
+END SUB
+
+{index|All words}
+
+= chain CHAIN and COMMON
+COMMON a, b$, list(), p AS type       COMMON SHARED ...
+CHAIN "file"              CHAIN "file", 100     begins in line 100
+
+CHAIN goes on with another program. Both have a COMMON line, and the first
+variable of the one becomes the first of the other, whatever the names are.
+Files stay open.
+
+# Example
+COMMON score, player$
+score = 100: player$ = "Ada"
+IF score < 50 THEN CHAIN "LEVEL2"
+
+{index|All words}
+
+= onerror ON ERROR and RESUME
+ON ERROR GOTO label       goes there when a statement fails
+ON ERROR RESUME NEXT      goes on behind the statement that has failed
+ON ERROR GOTO 0           errors stop the program again
+RESUME                    tries the statement again
+RESUME NEXT               goes on behind it          RESUME label
+ERROR n                   does as if error n had happened
+
+{err|ERR} is the number of the error. The label is in the main program. In a SUB,
+ON LOCAL ERROR GOTO label is for this SUB alone, and its label is there, too.
+
+# Example
+ON ERROR RESUME NEXT
+OPEN "NOTHING.TXT" FOR INPUT AS #1
+IF ERR = 53 THEN PRINT "There is no such file."
+ON ERROR GOTO oops
+PRINT 1 / 0
+PRINT "and further"
+END
+oops: PRINT "Error"; ERR: RESUME NEXT
+
+{index|All words}
+
+= err ERR and ERL
+ERR               the number of the last error
+ERL               its line
+
+5 a value makes no sense, 6 too large, 7 memory, 9 outside of an array,
+11 divided by zero, 53 no such file, 61 the disk is full, 62 end of the file
+
+# Example
+ON ERROR RESUME NEXT
+DIM a(3)
+a(9) = 1
+PRINT ERR; ERL
+
+{index|All words}
+
+= events ON TIMER, ON KEY, ON COM, ON PLAY
+ON TIMER(seconds) GOSUB label    ON KEY(n) GOSUB label
+ON COM(1) GOSUB label            ON PLAY(n) GOSUB label
+TIMER ON     TIMER OFF     TIMER STOP    the same for KEY(n), COM(1), PLAY
+
+The program does something else, and when it happens, BASIC goes to the label
+before the next statement. RETURN comes back. ON switches this on, OFF off;
+STOP only remembers it until the next ON. While the lines run, their own event
+waits. KEY: 1 to 10 are F1 to F10, 30 and 31 F11 and F12, 11 up, 12 left,
+13 right, 14 down. KEY 15, CHR$(4) + "S" makes KEY(15) out of Ctrl+S (1 is
+Shift, 4 Ctrl, 8 Alt); 15 to 25 are free. INKEY$ does not get such keys.
+PLAY(n): fewer than n notes are left. SLEEP ends when something happens.
+
+# Example
+ON TIMER(1) GOSUB clock
+ON KEY(1) GOSUB help
+TIMER ON: KEY(1) ON
+CLS
+DO: SLEEP: LOOP UNTIL INKEY$ = CHR$(27)
+END
+clock: LOCATE 1, 70: PRINT TIME$;: RETURN
+help: LOCATE 3, 1: PRINT "Esc ends this": RETURN
+
+{index|All words}
+
+= shell SHELL, COMMAND$, ENVIRON
+SHELL command$            runs a command or a program and comes back
+SHELL                     the prompt of TernDOS; EXIT comes back
+SHELL(command$)           the same as a function: its exit code
+COMMAND$                  what stood behind the name: BASIC X.BAS one two
+ENVIRON$("PATH")          a variable of the environment; ENVIRON$(1) the first
+ENVIRON "NAME=value"      sets one for the programs that SHELL starts
+
+# Example
+SHELL "DIR *.BAS"
+ENVIRON "FRUIT=plum"
+PRINT ENVIRON$("FRUIT")
+IF SHELL("EXIT 3") = 3 THEN PRINT "three"
+
+{index|All words}
+
+= mkdir MKDIR, CHDIR, RMDIR, NAME
+MKDIR path$               makes a directory
+CHDIR path$               goes there
+RMDIR path$               removes it when it is empty
+NAME old$ AS new$         gives a file another name
+
+# Example
+MKDIR "BOX"
+CHDIR "BOX"
+OPEN "A.TXT" FOR OUTPUT AS #1: CLOSE
+NAME "A.TXT" AS "B.TXT": KILL "B.TXT"
+CHDIR "..": RMDIR "BOX"
+
+{index|All words}
+
+= write WRITE
+WRITE a$, b, c            with commas, and texts in quotes
+WRITE #1, a$, b, c        into a file, as {input|INPUT} # reads it again
+
+# Example
+WRITE "Smith, John", 42
+OPEN "W.TXT" FOR OUTPUT AS #1
+WRITE #1, "Smith, John", 42: CLOSE
+OPEN "W.TXT" FOR INPUT AS #1
+INPUT #1, a$, n: PRINT a$; n: CLOSE
+
+{index|All words}
+
+= lset LSET and RSET
+LSET a$ = text$           puts it to the left end of a$
+RSET a$ = text$           to the right end
+
+a$ keeps its length: spaces fill the rest, and what is too long is cut.
+
+# Example
+DIM a AS STRING * 8
+LSET a = "left": PRINT "["; a; "]"
+RSET a = "right": PRINT "["; a; "]"
+
+{index|All words}
+
+= free FRE, FREEFILE, CSRLIN
+FRE(0)                    trytes of memory that are free
+FREEFILE                  the smallest file number that is not in use
+CSRLIN                    the row of the cursor; POS(0) is the column
+
+# Example
+f = FREEFILE
+OPEN "F.TXT" FOR OUTPUT AS #f
+PRINT #f, FRE(0): CLOSE #f
+PRINT "row"; CSRLIN
+
+{index|All words}
+
+= tron TRON and TROFF
+TRON              prints the number of each line that runs, in brackets
+TROFF             ends that
+
+In TB, F8 shows more: it goes from statement to statement.
+
+# Example
+TRON
+a = 1
+TROFF
+PRINT a
+
+{index|All words}
+
+= print PRINT
+PRINT a; b, c             ? a; b, c
+
+A semicolon puts the next value right behind the last one, a comma at the next
+column that is a multiple of 14. At the end of the line either of them keeps
+the next PRINT in this line. TAB(20) goes to a column, SPC(5) leaves spaces.
+
+# Example
+PRINT "Three times three is"; 3 * 3
+PRINT "a", "b"; TAB(30); "c"
+
+{index|All words}
+
+= using PRINT USING
+PRINT USING format$; a; b
+
+   #  a digit       .  the point       ,  thousands apart    +  the sign
+   **  stars for spaces         $$  a $ before the number     **$  both
+   ^^^^  with an exponent       !  one character     &  the whole text
+   \   \  as many characters as there are from \ to \       _  as it is
+
+# Example
+PRINT USING "###.## Euro"; 3.14159
+PRINT USING "\   \ ###,###"; "People"; 12345
+
+{index|All words}
+
+= input INPUT
+INPUT a, b$               INPUT "Question"; a       INPUT "Text ", a
+LINE INPUT "Text"; a$     a whole line with commas and all
+INPUT #1, a, b$           LINE INPUT #1, a$         from a file
+
+# Example
+INPUT "Your name"; who$
+LINE INPUT "And a sentence: "; s$
+PRINT who$; " says: "; s$
+
+{index|All words}
+
+= inkey INKEY$
+INKEY$
+
+The key that was pressed, or "" when there is none. It does not wait. Keys
+without a character give two: CHR$(0) and the number of the key.
+
+# Example
+PRINT "Press Q."
+DO: SLEEP .05: LOOP UNTIL UCASE$(INKEY$) = "Q"
+
+{index|All words}
+
+= cls CLS
+CLS
+
+Clears the screen, or the {view|VIEW} when there is one.
+
+# Example
+CLS
+PRINT "At the top"
+
+{index|All words}
+
+= locate LOCATE and POS
+LOCATE row, column        one may be missing: LOCATE , 5
+LOCATE , , 0              hides the cursor, LOCATE , , 1 shows it
+POS(0)            the column of the cursor
+
+Both count from 1. The text screen has 25 rows and 80 columns, a picture 20
+and 40, a fine one 60 and 108.
+
+# Example
+CLS
+LOCATE 12, 35: PRINT "middle";
+c = POS(0): PRINT c
+
+{index|All words}
+
+= color COLOR
+COLOR text, background    -13 (black) to 13 (white)
+COLOR colour              in a picture: what is drawn without a colour
+
+# Example
+FOR i = -13 TO 13
+  COLOR i, -13: PRINT i;
+NEXT
+
+{index|All words}
+
+= width WIDTH
+WIDTH 40          lines end after 40 characters; WIDTH 80 as before
+WIDTH #1, 72      the same for a file
+
+# Example
+WIDTH 20
+PRINT "This text is longer than twenty characters."
+WIDTH 80
+
+{index|All words}
+
+= sleep SLEEP
+SLEEP             waits for a key
+SLEEP seconds     waits so long
+Both end when one of the {events|events} comes.
+
+# Example
+PRINT "One moment ..."
+SLEEP 1.5
+PRINT "Done"
+
+{index|All words}
+
+= mouse MOUSE
+MOUSE(0)  MOUSE(1)        column and row, in a picture x and y
+MOUSE(2)                  the buttons: 1 is the left one, 0 none
+
+# Example
+SCREEN 1
+DO
+  IF MOUSE(2) = 1 THEN PSET (MOUSE(0), MOUSE(1))
+LOOP WHILE INKEY$ = ""
+
+{index|All words}
+
+= screen SCREEN
+SCREEN 0          text
+SCREEN 1          243 x 162 points, each in one of 19,683 colours ({rgb|RGB})
+SCREEN 2          648 x 486 points in 27 colours, -13 to 13 ({palette|PALETTE})
+
+The point (0, 0) is at the top left. PRINT works in pictures, too.
+
+# Example
+SCREEN 2
+LINE (0, 0)-(647, 485), 5
+PRINT "Press a key."
+SLEEP
+
+{index|All words}
+
+= flip FLIP
+FLIP                      for pictures that move without flickering
+
+After the first FLIP in SCREEN 1 you draw in a second picture that nobody sees.
+Every FLIP after it shows what you have drawn and gives you the other picture,
+so draw everything again, from CLS on. SCREEN 1 ends it. In SCREEN 2 there is
+only one picture, and FLIP waits until the screen has been drawn once more.
+
+# Example
+SCREEN 1
+FLIP
+FOR x = 20 TO 220
+  CLS
+  CIRCLE (x, 80), 20, RGB(13, 13, -13), F
+  FLIP
+NEXT
+
+{index|All words}
+
+= pset PSET and POINT
+PSET (x, y), colour       draws a point
+POINT(x, y)               the colour of a point
+
+STEP (x, y) instead of (x, y) counts from where the last statement ended. That
+works in every statement for pictures.
+
+# Example
+SCREEN 1
+FOR x = 0 TO 242
+  PSET (x, 80 - 60 * SIN(x / 20)), RGB(13, 0, -13)
+NEXT
+SLEEP
+
+{index|All words}
+
+= line LINE
+LINE (x1, y1)-(x2, y2), colour          a line
+LINE (x1, y1)-(x2, y2), colour, B       a box, with BF a filled one
+LINE -(x, y), colour                    from the last point on
+
+LINE INPUT is something else: see {input|INPUT}.
+
+# Example
+SCREEN 1
+LINE (20, 20)-(200, 120), RGB(0, 0, 13), BF
+LINE (20, 20)-STEP(50, 30), , B
+LINE -(242, 161)
+SLEEP
+
+{index|All words}
+
+= circle CIRCLE
+CIRCLE (x, y), radius, colour           with , F behind it a filled one
+
+# Example
+SCREEN 1
+CIRCLE (120, 80), 50, RGB(13, 13, -13), F
+CIRCLE (120, 80), 60
+SLEEP
+
+{index|All words}
+
+= paint PAINT
+PAINT (x, y), colour, border
+
+Fills the area around the point up to the border colour. Without a border it
+fills all that has the same colour as the point.
+
+# Example
+SCREEN 1
+CIRCLE (120, 80), 50, 100
+PAINT (120, 80), RGB(-13, 13, -13), 100
+SLEEP
+
+{index|All words}
+
+= draw DRAW
+DRAW "letters"
+
+U D L R 10   up, down, left, right       E F G H 10   the four slants
+M 20,30      to this point               M +5,-3      so far from here
+B            go without a line           N            come back afterwards
+TA 30        turned by 30 degrees        X            see below
+C 5  colour  S 8  size in fourths        A 1  turned by quarters
+P 5,9        fill with 5 up to the colour 9
+
+"X" + VARPTR$(a$) does what stands in a$, as a$ alone would.
+
+# Example
+SCREEN 1
+FOR i = 0 TO 3
+  DRAW "BM120,80 A" + STR$(i) + " U30 E10 F10 D30"
+NEXT
+SLEEP
+
+{index|All words}
+
+= get GET
+GET #1, record, variable                from a file, see {open|OPEN}
+GET (x1, y1)-(x2, y2), array            a piece of the picture into an array
+
+Without the record number (GET #1, , a) it takes the next one. The variable
+may be a whole record of a {type|TYPE}. The array for a picture must be large enough;
+the message says how large.
+
+# Example
+SCREEN 1
+DIM piece%(200)
+CIRCLE (10, 10), 8, , F
+GET (0, 0)-(20, 18), piece%
+FOR i = 1 TO 9: PUT (i * 24, i * 14), piece%: NEXT
+SLEEP
+
+{index|All words}
+
+= put PUT
+PUT #1, record, variable                into a file, see {open|OPEN}
+PUT (x, y), array                       shows what {get|GET} has kept
+PUT (x, y), array, colour               without the points of this colour
+PUT (x, y), array, XOR                  black shows it, and once more removes it
+   PSET as it is, PRESET as a negative, AND the darker of two, OR the brighter
+
+# Example
+DIM a AS STRING * 6
+OPEN "WORDS.DAT" FOR RANDOM AS #1 LEN = 6
+a = "one": PUT #1, 1, a
+a = "three": PUT #1, 3, a
+GET #1, 1, a: PRINT a; LOF(1)
+CLOSE
+
+{index|All words}
+
+= view VIEW
+VIEW (x1, y1)-(x2, y2), colour, border
+VIEW SCREEN (x1, y1)-(x2, y2)
+VIEW
+
+Only this part of the picture is drawn in from now on, and (0, 0) is its
+corner. With SCREEN the coordinates stay as they were. VIEW alone ends it.
+
+# Example
+SCREEN 1
+VIEW (50, 40)-(150, 120), RGB(-13, -13, 0), RGB(13, 13, 13)
+CIRCLE (0, 0), 60, RGB(13, -13, -13), F
+SLEEP
+
+{index|All words}
+
+= window WINDOW
+WINDOW (x1, y1)-(x2, y2)
+WINDOW SCREEN (x1, y1)-(x2, y2)
+WINDOW
+
+Coordinates of your own for the picture or the {view|VIEW}. y goes up, or down with
+SCREEN. Broken numbers are allowed. WINDOW alone ends it.
+
+# Example
+SCREEN 1
+WINDOW (-4, -1.2)-(4, 1.2)
+LINE (-4, 0)-(4, 0), RGB(-5, -5, -5)
+FOR x = -4 TO 4 STEP .02: PSET (x, COS(x * 2)): NEXT
+SLEEP
+
+{index|All words}
+
+= palette PALETTE
+PALETTE number, RGB(r, g, b)            PALETTE
+
+Gives one of the colours -13 to 13 another look, in text and in SCREEN 2.
+Everything drawn with it changes at once. PALETTE alone brings the usual ones
+back, and so does the end of the program.
+
+# Example
+PRINT "The background becomes green."
+PALETTE -13, RGB(-13, -4, -10)
+SLEEP
+
+{index|All words}
+
+= rgb RGB
+RGB(red, green, blue)
+
+A colour. Each part goes from -13 (dark) to 13 (bright).
+
+# Example
+SCREEN 1
+FOR i = -13 TO 13
+  LINE (9 * (i + 13), 0)-STEP(8, 161), RGB(i, 0, -i), BF
+NEXT
+SLEEP
+
+{index|All words}
+
+= play PLAY
+PLAY "notes"
+
+C D E F G A B     notes; # or + a half tone up, - down; C8 is an eighth
+O3  < >           octave 0 to 6, one lower, one higher; O3 has the middle C
+L4  T120          usual length; fourths in a minute
+P4  .             pause; a point makes a note half as long again
+N 40              a note by number, 1 to 84
+MN ML MS          normal, tied, short
+MB  MF            behind the program, which goes on; or it waits, as usual
+PLAY(0)           how many notes are still to come behind the program
+
+The music ends with the program. PLAY "MF" waits for the last note.
+
+# Example
+PLAY "MB T140 O3 L8 E G >C4 <B A G2"
+DO WHILE PLAY(0) > 0
+  PRINT "la ";: SLEEP 0.3
+LOOP
+
+{index|All words}
+
+= sound SOUND and BEEP
+SOUND hertz, milliseconds
+BEEP
+
+After {play|PLAY} "MB" the program does not wait for them. SOUND 0, 0 then ends
+all music.
+
+# Example
+FOR f = 200 TO 800 STEP 100
+  SOUND f, 60
+NEXT
+BEEP
+
+{index|All words}
+
+= open OPEN
+OPEN name$ FOR INPUT AS #1        reads a text from its beginning
+OPEN name$ FOR OUTPUT AS #1       writes a new one; an old one is lost
+OPEN name$ FOR APPEND AS #1       writes behind the end
+OPEN name$ FOR RANDOM AS #1 LEN = 40    records with {get|GET} and {put|PUT}, in any order
+OPEN name$ FOR BINARY AS #1       the same, tryte by tryte
+OPEN "COM1:" FOR RANDOM AS #1     the serial port, see {com|COM1}
+
+A record of a TYPE needs LEN = LEN(record). Without LEN it is 128. The files
+have the numbers 1 to 9. The old form OPEN "R", #1, name$, 40 works, too, with
+"I", "O", "A", "R" or "B".
+
+# Example
+OPEN "NOTE.TXT" FOR OUTPUT AS #1
+PRINT #1, "Remember the milk"
+CLOSE #1
+OPEN "NOTE.TXT" FOR INPUT AS #1
+LINE INPUT #1, a$: PRINT a$
+CLOSE
+
+{index|All words}
+
+= com COM1 and INPUT$
+OPEN "COM1:9600,N,8,1" FOR RANDOM AS #1      the serial port as a file
+OPEN "COM1:" FOR RANDOM AS #1     at the speed of LINK, 61728
+PRINT #1, a$      sends a line; with ; at the end no line end goes out
+LINE INPUT #1, a$   INPUT #1, a      wait for a line, for a value
+INPUT$(5, #1)     waits for 5 characters, whatever they are
+INPUT$(1)         the same from the keyboard
+LOC(1)  EOF(1)    how many characters have come; true when there is none
+LOF(1)            how many can be sent without waiting
+
+Both sides need the same speed, 600 to 185000. Ctrl+C ends the waiting.
+See also C:\SAMPLES\CHAT.BAS.
+
+# Example
+OPEN "COM1:" FOR RANDOM AS #1
+PRINT #1, "Is there anybody?"
+SLEEP 1
+IF LOC(1) THEN LINE INPUT #1, a$: PRINT a$ ELSE PRINT "Nobody."
+CLOSE #1
+
+{index|All words}
+
+= close CLOSE
+CLOSE #1, #2              CLOSE              RESET (the same as CLOSE)
+
+Closes some files, or all of them. The end of a program does it, too.
+
+# Example
+OPEN "NOTE.TXT" FOR APPEND AS #1
+PRINT #1, "and the bread"
+CLOSE #1
+
+{index|All words}
+
+= eof EOF, LOF, LOC, SEEK
+EOF(1)            true at the end; behind GET: there was nothing any more
+LOF(1)            size of the file in trytes
+LOC(1)            the last record that was read or written
+SEEK(1)           the next one
+SEEK #1, n        goes to record n; in other files to character n
+
+# Example
+OPEN "C:\README.TXT" FOR INPUT AS #1
+DO UNTIL EOF(1)
+  LINE INPUT #1, a$: n = n + 1
+LOOP
+PRINT n; "lines,"; LOF(1); "trytes"
+
+{index|All words}
+
+= kill KILL and FILES
+KILL name$        removes a file
+FILES             lists the directory; FILES "*.BAS" only some of it
+
+# Example
+OPEN "OLD.TXT" FOR OUTPUT AS #1: CLOSE
+KILL "OLD.TXT"
+
+{index|All words}
+
+= operators Operators
++ - * / ^         \ divides whole numbers        MOD the rest
+< <= = <> >= >     give 1 for true and -1 for false
+AND  OR           the lower and the higher trit of each pair of trits
+NOT               turns the sign around
+XOR               the sum of each pair of trits without carry
+
+With true and false they do what the words say.
+
+# Example
+PRINT 17 \ 5; 17 MOD 5; 2 ^ 10
+PRINT 3 > 2 AND 2 > 1; NOT 3 > 2
+PRINT 5 AND 3; 5 OR 3; 5 XOR 3
+
+{index|All words}
+
+= abs ABS and SGN
+ABS(n)            the number without its sign
+SGN(n)            its sign: -1, 0 or 1
+
+# Example
+PRINT ABS(-7.5); SGN(-7.5); SGN(0)
+
+{index|All words}
+
+= int INT, FIX, CINT
+INT(n)            rounds down
+FIX(n)            cuts off what is behind the point
+CINT(n)           rounds to the nearest whole number; CLNG(n) is the same
+CSNG(n), CDBL(n)  make a real number; ours have only one size
+
+# Example
+PRINT INT(-2.5); FIX(-2.5); CINT(-2.5)
+
+{index|All words}
+
+= sqr SQR, EXP, LOG
+SQR(n)            square root
+EXP(n)            2.718 ... to the power n
+LOG(n)            the natural logarithm; LOG(n) / LOG(3) is the one to base 3
+
+# Example
+PRINT SQR(2); EXP(1); LOG(81) / LOG(3)
+
+{index|All words}
+
+= sin SIN, COS, TAN, ATN, PI
+SIN(a) COS(a) TAN(a)      of an angle in radians; degrees * PI / 180
+ATN(n)                    the angle whose tangent is n
+PI                        3.141592654
+
+# Example
+PRINT SIN(30 * PI / 180); 4 * ATN(1)
+
+{index|All words}
+
+= rnd RND and RANDOMIZE
+RND               a random number from 0 up to 1, but never 1
+RND(0)            the last one again         RND(-5)      begins the row of -5
+RANDOMIZE         other numbers in each run; RANDOMIZE 7 always the same ones
+
+# Example
+RANDOMIZE
+FOR i = 1 TO 5: PRINT 1 + INT(6 * RND);: NEXT
+PRINT
+
+{index|All words}
+
+= trit TRIT, TRIT$, BASE27$
+TRIT$(n)          a whole number in balanced ternary: + 0 -
+TRIT(n, place)    one of its trits; place 0 is the last one
+BASE27$(n)        three trits in each digit
+DIM t AS TRIT     a variable that is -1, 0 or 1
+
+0t+0-, &T+0- and 0z are such numbers in a program.
+
+# Example
+FOR i = 5 TO 8: PRINT i, TRIT$(i), TRIT(i, 0): NEXT
+PRINT 0t+0-; BASE27$(1000)
+
+{index|All words}
+
+= hex HEX$
+HEX$(n)           the number in base 16         OCT$(n)     in base 8
+
+In a program &HFF is such a number, &O17 one in base 8 and &B101 in base 2.
+
+# Example
+PRINT HEX$(255); &HFF; &O17; &B101
+
+{index|All words}
+
+= timer TIMER, TIME$, DATE$
+TIMER             seconds since the computer was switched on
+TIME$             the time, as 14:05:09
+DATE$             the date
+
+TIME$ = "13:45:00"    DATE$ = "12-26-2026"
+
+These two set the clock of the whole system, as DATE and TIME at the prompt
+do. It goes on from there, also while the computer is off. DATE /HOST at the
+prompt brings the right time back.
+
+# Example
+PRINT DATE$, TIME$
+t = TIMER: SLEEP 1: PRINT TIMER - t
+
+{index|All words}
+
+= len LEN
+LEN(text$)        the number of characters
+LEN(record)       the size of a record of a {type|TYPE} in a file
+
+# Example
+PRINT LEN("ternary")
+
+{index|All words}
+
+= left LEFT$, RIGHT$, MID$
+LEFT$(t$, n)      the first n characters
+RIGHT$(t$, n)     the last n
+MID$(t$, from, n) n characters from this one on; without n all to the end
+MID$(t$, from, n) = new$         changes them; the length of t$ stays
+
+# Example
+t$ = "balanced ternary"
+PRINT LEFT$(t$, 3); "-"; RIGHT$(t$, 4); "-"; MID$(t$, 10, 4)
+
+{index|All words}
+
+= instr INSTR
+INSTR(t$, find$)          INSTR(from, t$, find$)
+
+The place where find$ begins in t$, or 0.
+
+# Example
+PRINT INSTR("one two one", "one"); INSTR(2, "one two one", "one")
+
+{index|All words}
+
+= chr CHR$ and ASC
+CHR$(n)           the character with this number
+ASC(t$)           the number of the first character
+
+# Example
+PRINT CHR$(65); ASC("a"); CHR$(960)
+
+{index|All words}
+
+= str STR$ and VAL
+STR$(n)           the number as a text, with a space or a minus in front
+VAL(t$)           the number in a text, or 0
+
+# Example
+PRINT "<" + STR$(5) + ">"; VAL("3.5") * 2
+
+{index|All words}
+
+= ucase UCASE$ and LCASE$
+UCASE$(t$)        in capitals             LCASE$(t$)        in small letters
+
+# Example
+PRINT UCASE$("quiet"); LCASE$("LOUD")
+
+{index|All words}
+
+= trim LTRIM$ and RTRIM$
+LTRIM$(t$)        without the spaces in front
+RTRIM$(t$)        without those at the end, such as in a STRING * 20
+
+# Example
+PRINT "["; LTRIM$(RTRIM$("  a word   ")); "]"
+
+{index|All words}
+
+= string STRING$ and SPACE$
+STRING$(n, c$)    n times the character
+SPACE$(n)         n spaces
+
+# Example
+PRINT STRING$(20, "="); SPACE$(3); "|"
+
+{index|All words}
+
+= bound LBOUND and UBOUND
+LBOUND(a)  UBOUND(a)      the lowest and the highest index of an array
+UBOUND(a, 2)              of its second index
+
+# Example
+DIM a(1 TO 5, 9)
+PRINT LBOUND(a); UBOUND(a); UBOUND(a, 2)
+
+{index|All words}
+
+= peek PEEK, POKE, INP, OUT
+PEEK(address)     POKE address, value     a tryte of memory
+INP(port)         OUT port, value         a port of the hardware
+
+Nobody checks where a POKE goes. A wrong one can stop the whole computer.
+
+# Example
+PRINT PEEK(0)
+
+{index|All words}
+
+= prompt Commands of the prompt
+These belong to BASIC.EXE, which has a prompt instead of windows:
+
+RUN  RUN "X"      starts the program       LIST 10-50     shows lines
+NEW               forgets it               DELETE 10-20   removes lines
+LOAD "X" SAVE "X" from and to the disk     RENUM          new line numbers
+EDIT              opens the editor         CONT           goes on after Ctrl+C
+
+In TB the menus do all this.
+
+# Example
+10 PRINT "typed at the prompt, then RUN"
+
+{index|All words}
+

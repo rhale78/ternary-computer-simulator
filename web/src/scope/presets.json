@@ -1,0 +1,123 @@
+[
+  {
+    "id": "clock",
+    "title": "The ternary clock and a flip-flop",
+    "hint": "The clock goes + 0 - 0; Q takes over D only where the clock rises to +, and here Q is the lowest trit of the timer, which counts every cycle.",
+    "signals": [
+      { "path": "", "port": "CLK" },
+      { "path": "u10/count/t0", "port": "D" },
+      { "path": "u10/count/t0", "port": "EN" },
+      { "path": "u10/count/t0", "port": "Q" },
+      { "path": "u10/count/t1", "port": "Q" },
+      { "path": "u10/count", "port": "Q" }
+    ],
+    "trigger": { "kind": "now" },
+    "cycles": 27,
+    "before": 0
+  },
+  {
+    "id": "bus",
+    "title": "A word travels over the bus",
+    "hint": "While RW is 0 the bus is free; then the processor holds an address on A until READY goes to +, and only at that moment the word on D counts.",
+    "signals": [
+      { "path": "u1", "port": "A" },
+      { "path": "u1", "port": "D" },
+      { "path": "u1", "port": "RW" },
+      { "path": "u1", "port": "SIZE" },
+      { "path": "u1", "port": "SPACE" },
+      { "path": "u1", "port": "READY" }
+    ],
+    "trigger": { "kind": "change", "path": "u1", "port": "RW" },
+    "cycles": 81,
+    "before": 9
+  },
+  {
+    "id": "carry",
+    "title": "An addition runs through the carry chain",
+    "hint": "Each full adder hands a carry of -, 0 or + to the next one: look for a cycle in which several carry lines in a row are not 0.",
+    "signals": [
+      { "path": "u1/core/execute/alu/adder", "port": "A" },
+      { "path": "u1/core/execute/alu/adder", "port": "B" },
+      { "path": "u1/core/execute/alu/adder/fa0", "port": "COUT" },
+      { "path": "u1/core/execute/alu/adder/fa1", "port": "COUT" },
+      { "path": "u1/core/execute/alu/adder/fa2", "port": "COUT" },
+      { "path": "u1/core/execute/alu/adder/fa3", "port": "COUT" },
+      { "path": "u1/core/execute/alu/adder/fa4", "port": "COUT" },
+      { "path": "u1/core/execute/alu/adder", "port": "S" },
+      { "path": "u1/core/execute/alu/adder", "port": "COUT" }
+    ],
+    "trigger": { "kind": "value", "path": "u1/core/execute/alu/adder/fa3", "port": "COUT", "value": -1 },
+    "cycles": 81,
+    "before": 27,
+    "fastAdder": {
+      "hint": "The fast adder is built in, so no carry has to run through a whole block: block1 has a carry ready for each case, if_minus, if_zero and if_plus, and the carry of block0 only picks one of them.",
+      "signals": [
+        { "path": "u1/core/execute/alu/adder", "port": "A" },
+        { "path": "u1/core/execute/alu/adder", "port": "B" },
+        { "path": "u1/core/execute/alu/adder/block0", "port": "COUT" },
+        { "path": "u1/core/execute/alu/adder/block1/if_minus", "port": "COUT" },
+        { "path": "u1/core/execute/alu/adder/block1/if_zero", "port": "COUT" },
+        { "path": "u1/core/execute/alu/adder/block1/if_plus", "port": "COUT" },
+        { "path": "u1/core/execute/alu/adder/block1", "port": "COUT" },
+        { "path": "u1/core/execute/alu/adder/block2", "port": "COUT" },
+        { "path": "u1/core/execute/alu/adder/block3", "port": "COUT" },
+        { "path": "u1/core/execute/alu/adder", "port": "S" }
+      ],
+      "trigger": { "kind": "value", "path": "u1/core/execute/alu/adder/block0", "port": "COUT", "value": 1 }
+    }
+  },
+  {
+    "id": "interrupt",
+    "title": "Interrupt",
+    "hint": "A device raises its line, IRQ goes to +, and as soon as the processor accepts it TRAP goes to + and the program counter jumps to the vector.",
+    "signals": [
+      { "path": "u10", "port": "TICK" },
+      { "path": "u9", "port": "IRQ" },
+      { "path": "u9", "port": "VEC" },
+      { "path": "u1/core/control", "port": "TAKE_IRQ" },
+      { "path": "u1/core/execute", "port": "TRAP" },
+      { "path": "u1/core/execute", "port": "TRAP_NUMBER" },
+      { "path": "u1/core/fetch", "port": "PC" },
+      { "path": "u1/core/execute", "port": "VALID" }
+    ],
+    "trigger": { "kind": "interrupt" },
+    "cycles": 81,
+    "before": 27
+  },
+  {
+    "id": "wrongGuess",
+    "title": "Wrong guess at a branch",
+    "hint": "WRONG goes to + when Execute finds out; the program counter jumps to the right place, and the instructions fetched in the meantime are thrown away.",
+    "signals": [
+      { "path": "u1/core/control", "port": "PREDICT" },
+      { "path": "u1/core/execute", "port": "TAKEN" },
+      { "path": "u1/core/execute/branch", "port": "WRONG" },
+      { "path": "u1/core/control", "port": "REDIRECT" },
+      { "path": "u1/core/execute", "port": "TARGET" },
+      { "path": "u1/core/fetch", "port": "PC" },
+      { "path": "u1/core/fetchDecode", "port": "VALID" },
+      { "path": "u1/core/decodeExecute", "port": "VALID" }
+    ],
+    "trigger": { "kind": "wrongGuess" },
+    "cycles": 27,
+    "before": 9
+  },
+  {
+    "id": "cacheMiss",
+    "title": "Cache miss",
+    "hint": "MISS goes to + and the pipeline waits until the bus has brought the word: count the cycles until READY.",
+    "signals": [
+      { "path": "u1/icache", "port": "HIT" },
+      { "path": "u1/icache", "port": "MISS" },
+      { "path": "u1/dcache", "port": "HIT" },
+      { "path": "u1/dcache", "port": "MISS" },
+      { "path": "u1", "port": "A" },
+      { "path": "u1", "port": "READY" },
+      { "path": "u1", "port": "D" },
+      { "path": "u1/core/fetch", "port": "PC" }
+    ],
+    "trigger": { "kind": "cacheMiss" },
+    "cycles": 81,
+    "before": 9
+  }
+]

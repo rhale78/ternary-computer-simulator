@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 214" width="780" height="214" role="img" aria-labelledby="t d">
+<title id="t">Video frame and line</title>
+<desc id="d">A line has 80 percent picture and a pause with SYNC minus; a frame has 486 picture lines and 39 pause lines with SYNC plus.</desc>
+<rect width="780" height="214" fill="#ffffff"/>
+<g font-family="ui-monospace, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" fill="#1d2430" stroke-linecap="round" stroke-linejoin="round">
+<rect x="140" y="62" width="480" height="22" rx="0" fill="#e8f0e0" stroke="#1d2430" stroke-width="1"/>
+<rect x="620" y="62" width="120.0" height="22" rx="0" fill="#f6e4d9" stroke="#1d2430" stroke-width="1"/>
+<rect x="140" y="142" width="555.4" height="22" rx="0" fill="#e8f0e0" stroke="#1d2430" stroke-width="1"/>
+<rect x="695.4" y="142" width="44.6" height="22" rx="0" fill="#f6e4d9" stroke="#1d2430" stroke-width="1"/>
+<text x="14" y="20" text-anchor="start" font-size="13" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">The picture on the monitor wires (j5): 525 lines, 486 of them carry the picture</text>
+<text x="14" y="74" text-anchor="start" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">one line</text>
+<text x="14" y="90" text-anchor="start" font-size="10" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">158.76 cycles</text>
+<text x="380" y="77" text-anchor="middle" font-size="10" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">dots of the line (first 80 percent): RED GREEN BLUE</text>
+<text x="680" y="77" text-anchor="middle" font-size="10" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">pause: SYNC -</text>
+<text x="140" y="102" text-anchor="start" font-size="10" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">SYNC 0 while the picture is drawn; colour wires -13 (black) in the pause</text>
+<text x="14" y="154" text-anchor="start" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">one frame</text>
+<text x="14" y="170" text-anchor="start" font-size="10" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">83,349 cycles</text>
+<text x="417.7" y="157" text-anchor="middle" font-size="10" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">486 lines with picture</text>
+<text x="717.7" y="157" text-anchor="middle" font-size="10" font-weight="normal" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">39</text>
+<text x="140" y="182" text-anchor="start" font-size="10" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">SYNC + in the pause at the end of the frame (vertical pulse).</text>
+<text x="140" y="196" text-anchor="start" font-size="10" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">83,349 = 3 x 27,783 = 525 x 158.76 cycles; 5 MHz gives 59.99 frames a second.</text>
+</g>
+</svg>

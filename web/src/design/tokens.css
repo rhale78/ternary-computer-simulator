@@ -1,0 +1,105 @@
+/* Values from docs/spec/07-ui.md. Red and blue belong to trits and to nothing else. */
+:root {
+  --mask: #0f3f36;
+  --mask-deep: #092b25;
+  --mask-raised: #17544a;
+  --silk: #f1f5ef;
+  --silk-dim: #a9bdb3;
+  --film: #e6ece6;
+  --film-raised: #f3f6f2;
+  --bar: #d3e0d6;
+  --ink: #12241f;
+  --ink-dim: #4c5f57;
+  --rule: #12241f2e;
+  --gold: #e0a92e;
+  --gold-ink: #7a5605;
+  --fault: #b01580;
+
+  /* Trits on green ground */
+  --plus: #ff6b57;
+  --zero: #d5dfd8;
+  --minus: #5bb0ff;
+  --floating: #8fa39b;
+  --conflict: #ff4fc8;
+  /* Trits on film */
+  --plus-ink: #b52b18;
+  --zero-ink: #54635c;
+  --minus-ink: #1d5ebc;
+  --floating-ink: #68766e;
+  --conflict-ink: #b01580;
+
+  --font-ui: 'Saira Variable', system-ui, sans-serif;
+  --font-code: 'Red Hat Mono Variable', ui-monospace, monospace;
+  --dense: 87.5%;
+
+  --text-xs: 12px;
+  --text-s: 13px;
+  --text-m: 15px;
+  --text-l: 18px;
+  --text-xl: 24px;
+  --text-xxl: 32px;
+
+  --key: 3px;
+  --rail: 264px;
+  --rail-small: 52px;
+
+  --mask-line: #2c6a5d;
+  --mask-well: #061e1a;
+  --film-line: #12241f59;
+  --gold-wash: #e0a92e38;
+  /* Gold on paper is too pale to be seen as a ring (1.8 to 1); this one reaches 3 to 1 on film, on its bars and on black. */
+  --gold-ring: #9c6a00;
+}
+
+/*
+ * The ground a control lies on. Everything in design/ uses these names, so the same button works on green and on film.
+ * Put class "on-board" or "on-film" on a container that paints its own ground.
+ */
+:root,
+.on-film {
+  --ground: var(--film);
+  --text: var(--ink);
+  --text-dim: var(--ink-dim);
+  --line: var(--rule);
+  --line-strong: var(--film-line);
+  --key-face: var(--film-raised);
+  --key-hover: #ffffff;
+  --well: #ffffff;
+  --accent-text: var(--gold-ink);
+  --error-text: var(--fault);
+  --focus: var(--gold-ring);
+  --t-plus: var(--plus-ink);
+  --t-zero: var(--zero-ink);
+  --t-minus: var(--minus-ink);
+  --t-floating: var(--floating-ink);
+  --t-conflict: var(--conflict-ink);
+}
+
+.on-board {
+  --ground: var(--mask);
+  --text: var(--silk);
+  --text-dim: var(--silk-dim);
+  --line: var(--mask-line);
+  --line-strong: #5b8f82;
+  --key-face: var(--mask-raised);
+  --key-hover: #1f655a;
+  --well: var(--mask-well);
+  --accent-text: var(--gold);
+  --error-text: #ff7ad6;
+  --focus: var(--gold);
+  --t-plus: var(--plus);
+  --t-zero: var(--zero);
+  --t-minus: var(--minus);
+  --t-floating: var(--floating);
+  --t-conflict: var(--conflict);
+}
+
+.on-film {
+  background: var(--ground);
+  color: var(--text);
+}
+
+.on-board {
+  background: var(--ground);
+  color: var(--text);
+}

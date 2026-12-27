@@ -1,0 +1,31 @@
+# TALK.TCT - two computers and a serial cable: what one types, the other reads.
+#   Start it on both. An empty line, or Ctrl+C, ends it.
+
+# Whoever holds the other end can send anything. Only signs that can be seen come to the screen.
+fun clean(line: text) -> text
+    var seen = ""
+    for c in line
+        if c.code() >= 32 and c.code() <> 127 then seen += c
+    end for
+    return seen
+end fun
+
+on error(e) where e.kind = "serial"
+    say e.text
+    stop
+end on
+
+on input(x) from serial do say "    >", clean(x.text)
+
+on input(x) from keyboard
+    if x.text = "" then stop
+    send_serial(x.text + "\n")
+end on
+
+on change(serial.errors) from before
+    say "   ", serial.errors - before, "characters were damaged or lost"
+end on
+
+on interrupt(break) do stop
+
+say if serial.plugged then "The line is ready." else "There is no cable in the serial port yet."

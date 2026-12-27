@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\TernarySim.Core\TernarySim.Core.csproj" />
+    <ProjectReference Include="..\TernarySim.Isa\TernarySim.Isa.csproj" />
+    <ProjectReference Include="..\TernarySim.Machine\TernarySim.Machine.csproj" />
+    <ProjectReference Include="..\TernarySim.Toolchain\TernarySim.Toolchain.csproj" />
+    <ProjectReference Include="..\TernarySim.Storage\TernarySim.Storage.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,14 @@
+ATTRIB [+R] [-R] [+H] [-H] [+S] [-S] [name ...] [/R]
+
+Shows the attributes of files, or changes them.
+
+  R  read-only: cannot be changed or deleted    H  hidden: DIR needs /A
+  S  system                                     + sets one, - takes it away
+  /R  also in all directories below
+
+  ATTRIB                    everything here
+  ATTRIB +R LETTER.TXT      protects a file
+  ATTRIB -H *.TXT /R
+
+Each attribute is one trit, and so is each change: 1 sets, T takes away and
+0 leaves it as it is.

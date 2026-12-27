@@ -1,0 +1,14 @@
+TOP [/seconds]
+
+Shows the running programs again and again, every second or as often as you
+say, with the share of the processor that each had since the last time.
+
+  Up, Down    choose a program         K, Del   end it, after a question
+  C           the busiest first        M        the largest first
+  N           by number                Space    look again now
+  F1          this page                Esc, Q   leave
+
+IDLE runs when nobody else wants to. Its share is what the processor bar
+leaves empty. A shell that ends is started again by the system.
+
+PS prints the same list once, with threads and what they wait for.
