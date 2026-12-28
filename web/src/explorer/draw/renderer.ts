@@ -28,7 +28,8 @@ import { LEAD, leadLength, lookOf, traceBody, traceDetail, type SymbolLook } fro
 
 /** What the user pointed at, inside the explorer. */
 /** `node` is the wire between transistors under the pointer, in a part that shows them. */
-export type Spot = { kind: 'part'; part: Part; node?: number; pin?: PinSpot } | { kind: 'net'; trace: NetTrace; at: Part; wire: number; pin?: PinSpot };
+/** `close` tells that the camera is in the part, or so near that a card about it would cover what one looks at. */
+export type Spot = { kind: 'part'; part: Part; node?: number; pin?: PinSpot; close?: true } | { kind: 'net'; trace: NetTrace; at: Part; wire: number; pin?: PinSpot };
 
 /** A pin with a text about it: the card at the pointer speaks of the pin then. */
 export interface PinSpot {
@@ -68,9 +69,14 @@ export interface Sight {
 /** Box size in pixels at which the inside starts to show, and at which it has replaced the face. */
 const OPEN_FROM = 180;
 const OPEN_TO = 330;
+/** From this size on one sees the inside rather than the part. */
+export const HALF_OPEN = (OPEN_FROM + OPEN_TO) / 2;
 const ASK_FROM = 90;
 
 const TBUF: SymbolLook = lookOf('tbuf');
+
+/** One number for how large a box looks, whatever its shape. */
+export const sizeOf = (w: number, h: number): number => Math.sqrt(w * h * 1.4);
 
 export class Renderer {
   readonly ctx: CanvasRenderingContext2D;
@@ -165,7 +171,7 @@ export class Renderer {
 
   /** 0 while a box is closed, 1 when its inside has taken over. */
   openness(kit: Kit, w: number, h: number): number {
-    const size = Math.sqrt(w * h * 1.4);
+    const size = sizeOf(w, h);
     if (size < OPEN_FROM || !kit.ready) {
       return 0;
     }

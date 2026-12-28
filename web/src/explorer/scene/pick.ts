@@ -1,5 +1,5 @@
 import { classOf } from './filters';
-import type { PinSpot, Renderer, Sight, Spot } from '../draw/renderer';
+import { HALF_OPEN, sizeOf, type PinSpot, type Renderer, type Sight, type Spot } from '../draw/renderer';
 import { NetTrace } from './trace';
 import { range } from '../layout/netlist';
 import { pinTrits } from '../names/facts';
@@ -19,7 +19,7 @@ export function pick(renderer: Renderer, px: number, py: number): Spot | null {
     }
     if (s.part.kit.schematic) {
       const node = nearestNode(s, px, py);
-      return node < 0 ? { kind: 'part', part: s.part } : { kind: 'part', part: s.part, node };
+      return node < 0 ? { kind: 'part', part: s.part, close: true } : { kind: 'part', part: s.part, node };
     }
     const pinned = pinUnder(s, px, py);
     if (pinned) {
@@ -32,11 +32,27 @@ export function pick(renderer: Renderer, px: number, py: number): Spot | null {
     }
     const child = partAt(s, px, py);
     if (child >= 0 && (renderer.look.filters.passives || s.part.kit.children[child]!.cell.kind !== 'passive')) {
-      return { kind: 'part', part: s.part.child(child) };
+      const { w, h } = s.part.kit.inside!.nodes[child]!;
+      return { kind: 'part', part: s.part.child(child), ...(sizeOf(w * s.k, h * s.k) >= HALF_OPEN && { close: true }) };
     }
-    return s.depth === 0 ? null : { kind: 'part', part: s.part };
+    return s.depth === 0 ? null : { kind: 'part', part: s.part, close: true };
   }
   return null;
+}
+
+/** What the card at the pointer speaks of. A part has one only while it is seen from outside; wires and pins always have one. */
+export const cardFor = (spot: Spot | null): Spot | null => (spot?.kind === 'part' && spot.close ? null : spot);
+
+/** What a click selects. On an empty place in the part `at` that the camera is in, or in one around it, nothing: so one can let go everywhere. */
+export function clicked(spot: Spot | null, at: Part | null): Spot | null {
+  if (spot?.kind === 'part' && spot.close) {
+    for (let part = at; part; part = part.parent) {
+      if (part === spot.part) {
+        return null;
+      }
+    }
+  }
+  return spot;
 }
 
 /** A pin that explains itself. On its pad the wire is meant as well, on its name within the part the part. */

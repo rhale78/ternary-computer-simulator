@@ -9,7 +9,7 @@ import { Library } from './library';
 import { LiveLevels } from './live';
 import { Part } from './part';
 import { range } from '../layout/netlist';
-import { pick } from './pick';
+import { cardFor, pick } from './pick';
 import { NetTrace } from './trace';
 
 const VISITS = 60;
@@ -438,7 +438,8 @@ export class Stage {
   }
 
   /** Without a place the pointer has left the drawing. `rests` tells that a mouse stays there, whatever the picture does. */
-  hover(spot: Spot | null, at?: readonly [number, number], rests = false): void {
+  hover(under: Spot | null, at?: readonly [number, number], rests = false): void {
+    const spot = cardFor(under);
     if (at) {
       this.pointer = at;
     }

@@ -3,6 +3,7 @@ import type { Spot } from '../draw/renderer';
 import type { Rect } from './camera';
 import { neighbour } from './neighbour';
 import type { Part } from './part';
+import { clicked } from './pick';
 import type { Stage } from './stage';
 
 /** A pointer that moved less than this many pixels meant a click. */
@@ -111,7 +112,7 @@ export function control(stage: Stage, canvas: HTMLCanvasElement, wishes: Wishes)
     canvas.style.cursor = '';
     clearTimeout(resting);
     if (event.type === 'pointerup' && !asked && travelled <= SLOP && !pinched) {
-      stage.select(stage.at(...place(event)));
+      stage.select(clicked(stage.at(...place(event)), stage.place.at));
     }
   };
 
