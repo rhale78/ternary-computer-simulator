@@ -16,7 +16,7 @@ tern run --bare os/bare/PAGES.ASM
 
 The program writes 72 numbers into eight pages. There are only three frames of memory. What do you see on the screen part of the output?
 
-> **Notes.** The screen is three rows of letters, the pages in the order they came in (the example is on slide 6). Output: 55,461 instructions and 141,453 cycles.
+> **Notes.** The screen is three rows of letters, the pages in the order they came in (the example is on slide 6). Output: 55,461 instructions and 125,447 cycles.
 
 ## Three modes, one guard
 
@@ -82,10 +82,10 @@ A  D  G  B  E  H
 | pages brought in | 16 |
 | pages written back | 8 (only the first round changed them) |
 | traps | 41 |
-| instructions of the program itself | 678 in 4,581 cycles |
-| all instructions | 55,461 in 141,453 cycles |
+| instructions of the program itself | 678 in 4,635 cycles |
+| all instructions | 55,461 in 125,447 cycles |
 
-The program's own work is 3 % of the time. The rest is the kernel moving pages. This is why a program that touches more pages than there are frames **thrashes**.
+The program's own work is 4 % of the time. The rest is the kernel moving pages. This is why a program that touches more pages than there are frames **thrashes**.
 
 > **Careful.** Do not generalise: first-in-first-out with a loop that is a little too long is the textbook worst case. Change `.equ FRAMES` in `PAGES.ASM` and count the letters: with 1 to 7 frames the program always brings in 16 pages, and only with 8 frames 8. [virtual-memory.md](../../../hardware/virtual-memory.md) has the cycles.
 

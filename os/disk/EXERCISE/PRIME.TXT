@@ -1,0 +1,31 @@
+title Is it a prime?
+task Read a whole number from 1 up. Write yes when only 1 and the number itself
+task divide it, otherwise no. 1 is no prime.
+
+test
+give 7
+want yes
+
+test
+give 9
+want no
+why 3 divides 9.
+
+test
+give 2
+want yes
+why 2 is the only even prime.
+
+test
+give 1
+want no
+why 1 is not one, by agreement.
+
+test
+give 7919
+want yes
+
+test
+give 6241
+want no
+why 79 times 79. Does the loop go far enough?

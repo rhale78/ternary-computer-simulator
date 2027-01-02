@@ -3,7 +3,7 @@ using TernarySim.Isa;
 
 namespace TernarySim.Hardware.Tests.Cpu;
 
-/// <summary>HOLD, HLDA, taking the state out and putting it back, and the pins that change state from outside.</summary>
+/// <summary>STOP, STOPPED, taking the state out and putting it back, and the pins that change state from outside.</summary>
 public sealed class CpuHandOverTests
 {
     [Theory]

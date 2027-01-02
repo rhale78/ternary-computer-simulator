@@ -137,7 +137,7 @@ public sealed class ToolTests
     public void Debug_LoadsAProgramAndReadsItsCode()
     {
         ShellSystem system = ShellSystem.Boot();
-        system.Session.Type("debug calc\nu entry 3\n");
+        system.Session.Type("debug calc\nu entry 5\n");
         system.Expect("CALL");
         Assert.Matches(@"PUSH  B\n.*PUSH  A\n.*CALL", system.Screen);
         system.Session.Type("e base 72 105\nd base 2\ns base 9 72 105\n? 0t1T0*2\nq\n");

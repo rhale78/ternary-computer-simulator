@@ -23,7 +23,7 @@ export function TopBar({ onSettings, onHelp }: { onSettings: () => void; onHelp:
           </button>
         ))}
         {/* The readable book (tools/book). The server says how to build it when it is not there. */}
-        <a href="/book/" target="_blank" rel="noopener" data-tip="The book about this machine, in a new tab">
+        <a href={`${import.meta.env.BASE_URL}book/`} target="_blank" rel="noopener" data-tip="The book about this machine, in a new tab">
           Book
         </a>
       </nav>

@@ -35,7 +35,7 @@ static int new_handle(struct file *f)
 
 /* The page guard does not look at what the kernel does, so the kernel must not do for a program what the program
    may not do itself. */
-static int has_pages(int address, int n)
+static int has_pages(int address, int n, int for_reading)
 {
     int last = PAGE_OF(address + n - 1);
     if (current->trusted) return 1;
@@ -43,7 +43,7 @@ static int has_pages(int address, int n)
         if (page <= 0) continue;                    /* the system: the caller has looked at that */
         if (page >= LOW_PAGES && page < UPPER_PAGE) return address >= VRAM_START && address + n - 1 <= VRAM_END || n <= 0;
         int owner = page_owner[OWNER_AT(page)];
-        if (owner != this_program->pid && owner != 1) return 0;
+        if (owner != this_program->pid && owner != 1 && !(for_reading && owner == LIBRARY && library_used(this_program, page))) return 0;
     }
     return 1;
 }
@@ -51,7 +51,7 @@ static int has_pages(int address, int n)
 /* May a program give us these n trytes to fill? While the call works, no other thread can free them. */
 int bad_buffer(void *address, int n)
 {
-    if ((int)address < USER_LOW || (int)address > UPPER_HIGH - n + 1 || !has_pages((int)address, n)) return 1;
+    if ((int)address < USER_LOW || (int)address > UPPER_HIGH - n + 1 || !has_pages((int)address, n, 0)) return 1;
     if (sharing) thread_note(1, (int)address, n);
     return 0;
 }
@@ -60,7 +60,7 @@ int bad_buffer(void *address, int n)
 
 /* Reading is allowed everywhere: procinfo hands out pointers to names in the kernel. */
 #define NOT_READABLE(address, n) \
-    ((int)address < -USER_HIGH || (int)address > UPPER_HIGH - n + 1 || !has_pages((int)address, n))
+    ((int)address < -USER_HIGH || (int)address > UPPER_HIGH - n + 1 || !has_pages((int)address, n, 1))
 
 int not_readable(void *address, int n) { return NOT_READABLE(address, n); }
 
@@ -75,13 +75,12 @@ int bad_source(void *address, int n)
 /* A name of any length. The next page may belong to somebody else, so each page counts for itself. */
 int bad_name(char *name)
 {
-    if (NOT_READABLE(name, 1)) return 1;
-    while (*name) {
-        int page = PAGE_OF((int)name);
-        name++;
-        if (PAGE_OF((int)name) != page && NOT_READABLE(name, 1)) return 1;
+    while (1) {
+        if (NOT_READABLE(name, 1)) return 1;
+        char *next = (char *)(PAGE_OF((int)name) * 729 + 365);      /* the first tryte of the next page */
+        while (name < next && *name) name++;
+        if (name < next) return 0;
     }
-    return 0;
 }
 
 static int sys_exit(int code) { proc_exit(code, 0); return 0; }
@@ -454,14 +453,22 @@ static int sys_sync(void) { return tfs_sync(); }
 
 /* ---------------------------------------------------------------- console */
 
-static int sys_coninfo(struct coninfo *info)
+/* Who wants to know where the page is will write there, and then the picture must not slide, see console.c. */
+static int sys_coninfo(struct coninfo *info, int what)
 {
     struct console *c = my_console();
     if (bad_buffer(info, sizeof(struct coninfo))) return E_INVALID;
-    if (__trit(this_program->uses, 1) == 0) this_program->uses += USES_PAGE;
+    int page = what != CON_NO_PAGE;
+    if (page) {
+        if (__trit(this_program->uses, 1) == 0) {
+            this_program->uses += USES_PAGE;
+            consoles[this_program->console].writers++;
+        }
+        con_home(c);
+    }
     info->cols = c->cols;
     info->rows = c->rows;
-    info->page = c->page;
+    info->page = page ? c->page : 0;
     info->attr = c->attr;
     info->col = c->col < c->cols ? c->col : c->cols - 1;
     info->row = c->row;
@@ -518,6 +525,7 @@ static int sys_fileform(int h)
     return f->kind == F_HOST ? host_call(HOST_FORM, f->host, NULL, 0, NULL) : 0;
 }
 
+static int sys_held(int code) { return kbd_held(my_console(), code); }
 static int sys_mousetime(void) { return my_console()->mouse_time; }
 
 static int sys_setmode(int mode)
@@ -525,6 +533,7 @@ static int sys_setmode(int mode)
     if (mode < 0 || mode > 2) return E_INVALID;
     if (mode) win_lend(my_console());
     if (mode && con_reserved(my_console())) return E_DENIED;        /* somebody has two pictures: no room */
+    if (mode) con_pages_home();                                     /* a text page may be where the picture will be */
     if (mode == 1) kfill((void *)VRAM_GRAPHICS, -9841 * 19684, 243 * 162 / 2);   /* black: every trit - */
     if (mode == 2) kfill((void *)VRAM_FINE, -9841 * 19684, 216 * 486 / 2);
     this_program->uses += (mode != 0) - __trit(this_program->uses, 0);
@@ -802,7 +811,19 @@ static int sys_stir(void)
     return 0;
 }
 
-static call calls[SYS_FILECOPY + 1] = {
+static int sys_ownmemory(int behind, int *length)
+{
+    if (bad_buffer(length, sizeof(int))) return E_INVALID;
+    return behind < 0 || behind > UPPER_HIGH ? E_INVALID : mem_own(behind, length, this_program->pid);
+}
+
+static int sys_checksum(int *sum, char *bytes, int count)
+{
+    if (count < 0 || bad_buffer(sum, 2 * sizeof(int)) || bad_source(bytes, count)) return E_INVALID;
+    return checksum(sum, bytes, count);
+}
+
+static call calls[SYS_CHECKSUM + 1] = {
     NULL,               (call)sys_exit,     (call)sys_spawn,    (call)sys_wait,
     (call)sys_getpid,   (call)sys_kill,     (call)sys_sleep,    (call)sys_yield,
     (call)sys_alloc,    (call)sys_free,     (call)sys_procinfo, (call)sys_meminfo,
@@ -835,12 +856,16 @@ static call calls[SYS_FILECOPY + 1] = {
     (call)set_wall_time,
     (call)sys_stir,
     (call)wait_until,
-    (call)sys_fence,    (call)sys_filecopy
+    (call)sys_fence,    (call)sys_filecopy,
+    (call)sys_held,     (call)sys_voice,
+    (call)watch_place,  (call)watch_wait,   (call)watch_count,
+    (call)sys_ownmemory, (call)sys_checksum
 };
 
+/* Called by trap_entry with interrupts on. */
 int syscall(int number, int b, int c, int d, int e)
 {
-    if (number < 1 || number > SYS_FILECOPY || calls[number] == NULL) return E_INVALID;
+    if (number < 1 || number > SYS_CHECKSUM || calls[number] == NULL) return E_INVALID;
     int result = calls[number](b, c, d, e);
     if (sharing) thread_done();
     return result;

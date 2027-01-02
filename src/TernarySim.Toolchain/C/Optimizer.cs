@@ -137,6 +137,7 @@ internal static class Optimizer
             {
                 continue;
             }
+            PairDivisions(function, block);
             List<Ins> old = [.. block.Code];
             block.Code.Clear();
             foreach (Ins ins in old)
@@ -165,6 +166,65 @@ internal static class Optimizer
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// n / 10 and n % 10 of the same n: one division of 20 cycles, and the remainder is n - 10q, where 10q takes a shift and an addition. The two may stand
+    /// in any order, because a division by a constant can be done early. Only for divisors that need no multiplier.
+    /// </summary>
+    private static void PairDivisions(IrFunction function, Block block)
+    {
+        List<Ins> code = block.Code;
+        for (int i = 0; i < code.Count; i++)
+        {
+            Ins first = code[i];
+            if (first.Op is not (IrOp.Div or IrOp.Mod) || !first.A.IsReg || !first.B.IsConst || !IsCheapFactor(first.B.Value))
+            {
+                continue;
+            }
+            // All the others with the same two numbers, until the number changes.
+            List<int> same = [i];
+            // Until 2027-01-01 a pointer that steps on (*p++) was not seen as a change, and the remainder belonged to the old number.
+            for (int j = i + 1; j < code.Count && code[j - 1].D != first.A.Id && !(Flow.Steps(code[j - 1]) && code[j - 1].A.Id == first.A.Id); j++)
+            {
+                if (code[j].Op is IrOp.Div or IrOp.Mod && code[j].A == first.A && code[j].B == first.B)
+                {
+                    same.Add(j);
+                }
+            }
+            if (!same.Exists(at => code[at].Op == IrOp.Div) || !same.Exists(at => code[at].Op == IrOp.Mod))
+            {
+                continue;
+            }
+            (Operand number, Operand divisor) = (first.A, first.B);
+            Operand quotient = Operand.Reg(function.NewRegister());
+            for (int k = same.Count - 1; k >= 0; k--)       // from the end, because places behind an insertion move
+            {
+                Ins ins = code[same[k]];
+                if (ins.Op == IrOp.Div)
+                {
+                    (ins.Op, ins.A, ins.B) = (IrOp.Mov, quotient, Operand.None);
+                    continue;
+                }
+                Operand product = Operand.Reg(function.NewRegister());
+                (ins.Op, ins.B) = (IrOp.Sub, product);
+                code.Insert(same[k], new Ins { Op = IrOp.Mul, D = product.Id, A = quotient, B = divisor, Line = ins.Line, File = ins.File });
+            }
+            code.Insert(i, new Ins { Op = IrOp.Div, D = quotient.Id, A = number, B = divisor, Line = first.Line, File = first.File });
+        }
+    }
+
+    /// <summary>A constant with two or three trits. Powers of 3 divide without DIV, and more trits need more than MOD takes.</summary>
+    private static bool IsCheapFactor(int factor)
+    {
+        Span<sbyte> trits = stackalloc sbyte[T3.WordTrits];
+        T3.ToTrits(factor, trits);
+        int used = 0;
+        foreach (sbyte trit in trits)
+        {
+            used += trit != 0 ? 1 : 0;
+        }
+        return used is 2 or 3;
     }
 
     private static Operand Put(IrFunction function, List<Ins> code, IrOp op, Operand a, Operand b, int into = -1)

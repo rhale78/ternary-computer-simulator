@@ -212,7 +212,7 @@ public class AssemblerTests
         StringBuilder text = new(".equ later, 7\n_start:\n");
         string[] registers = ["A", "B", "C", "D", "E", "X", "Y", "FP", "SP"];
         string[] constants = ["0", "-1", "13", "9841", "9842", "-9842", "193710244", "-193710244", "0t1T0", "0z1M", "0x1F", "'A'", "later", "word", "word+7", "far-word"];
-        foreach (string op in "ADD SUB ADC SBB AND OR XOR MSK MUL MULH DIV MOD CNS MOV CMP".Split(' '))
+        foreach (string op in "ADD SUB ADC SBB AND OR XOR MSK MUL MULH DIV MOD CNS DOT MOV CMP".Split(' '))
         {
             foreach (string constant in constants)
             {
@@ -228,6 +228,7 @@ public class AssemblerTests
         {
             text.Append($" {op} A, B\n {op} A, 2\n {op} C, D, -13\n {op} C, later-7\n {op}.I C, 9\n");
         }
+        text.Append(" MULW A, B\n divm sp, X\n DIVM E, E\n");
         foreach (string op in "NEG ABS SGN NTI PTI DAA DAS".Split(' '))
         {
             text.Append($" {op} A\n {op} A, Y\n");

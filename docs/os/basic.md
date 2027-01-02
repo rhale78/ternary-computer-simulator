@@ -287,7 +287,7 @@ minuszeroplus
 | `WIDTH` | `WIDTH 40` ends the lines of the text screen after 40 characters, `WIDTH 80` makes them whole again. `WIDTH #1, 72` does it for the lines of a file, until it is closed. The screen itself has only one size, so `WIDTH 80, 50` gives `The screen has 25 rows and 80 columns`. |
 | `COLOR` | `COLOR text, back` with -13 (black) to 13 (white); `COLOR , back` changes only the second. A third number, the border of old screens, is read and does nothing. In pictures, colours are -9841 to 9841; `RGB(r, g, b)` makes one with each part from -13 to 13. |
 | `SLEEP` | `SLEEP 1.5` waits that many seconds; without a number it waits for a key. An [event](#events) ends both. |
-| `BEEP`, `SOUND` | `SOUND hertz, milliseconds` (QBasic counts 18.2 in a second). After `PLAY "MB"` they are played behind the program, and `SOUND 0, 0` ends all music. |
+| `BEEP`, `SOUND` | `SOUND hertz, milliseconds[, side[, envelope]]` (QBasic counts 18.2 in a second). `side` is -1 left, 0 both, 1 right. `envelope` is a ternary number of 16 trits, read from the right: 1 louder, 0 stay, T softer; they share the time of the note, which begins loud. `SOUND 440, 900, 1, 0tTTTTTTTTTTTTT` dies away on the right. After `PLAY "MB"` they are played behind the program, and `SOUND 0, 0` ends all music. |
 | `RANDOMIZE` | `RANDOMIZE 7`; without a number the seed comes from the system (`dos_random`). Each `RUN` starts with seed 1, so the same program gives the same numbers again. This is as in QBasic. |
 | `PLAY` | `PLAY "T120 O3 L8 C D E- F# G4. > C P4"`: notes `A` to `G` with `#`, `+` or `-`, a length behind each or from `L`, points, octaves `O0` to `O6` (the A of `O3` has 440 Hz), `<` and `>`, `T` fourths in a minute, `P` or `R` pause, `N1` to `N84` by number, `MN`, `ML`, `MS` for normal, tied and short. `MB` and `MF` switch the [music behind the program](#music-behind-the-program) on and off. |
 | `SCREEN` | `SCREEN 1` for pictures of 243 x 162 points in 19,683 colours, `SCREEN 2` for 648 x 486 points in 27 colours (-13 to 13), `SCREEN 0` for text. |
@@ -491,6 +491,7 @@ A field has at most 40 places. Two runs: `PRINT USING "##.## ####"; 3.14159; 42`
 | `CINT(n)` | rounds to a whole number: `CINT(2.5)` is 3, `CINT(-2.5)` is -3. `CLNG` is the same. |
 | `CSNG(n)`, `CDBL(n)` | a real number. There is only one size of them. |
 | `SQR`, `SIN`, `COS`, `TAN`, `ATN`, `EXP`, `LOG` | as usual; angles in radians. `SQR` of a negative number and `LOG` of 0 or below give an error. |
+| `CBRT(x)`, `LOG2(x)`, `LOG3(x)` | the cube root, also of negative numbers; the logarithms to base 2 and 3, exact for powers of 2 and 3. |
 | `PI` | 3.141592654. |
 | `RND`, `RND(n)` | a real from 0 up to, not including, 1. `RND(0)` gives the last one again, `RND(-5)` begins the row that belongs to -5, and a number above 0 changes nothing. |
 | `TIMER` | seconds since the computer was switched on, as a real (milliseconds divided by 1000). |
@@ -500,7 +501,10 @@ A field has at most 40 places. Two runs: `PRINT USING "##.## ####"; 3.14159; 42`
 | `INSTR(start, t, find)` | place of `find` in `t` from `start`, or 0. `INSTR(t, find)` begins at 1. |
 | `CHR$(n)`, `ASC(t)` | character and its number (0 to 9,841). |
 | `STR$(n)`, `VAL(t)` | number to text (with a space for the sign) and back. `VAL` gives 0 for a text that is no number. |
-| `UCASE$`, `LCASE$`, `LTRIM$`, `RTRIM$` | as the names say. |
+| `UCASE$`, `LCASE$`, `LTRIM$`, `RTRIM$`, `TRIM$` | as the names say; `TRIM$` takes the spaces off both ends. |
+| `REPLACE$(t$, old$, new$)` | puts `new$` for every `old$`. |
+| `PART$(t$, ";", n)`, `PARTS(t$, ";")` | part `n` of a text that is divided by `;`, counted from 1, and how many parts there are. A part that is not there is empty. |
+| `LIKE(t$, pattern$)` | 1 when all of the text fits the pattern, otherwise -1. `?` is one character, `*` any number, `#` a digit, `[a-z]` one of these, `[!a-z]` none of these. |
 | `SPACE$(n)`, `STRING$(n, c)` | `n` spaces; `n` times the first character of `c`. |
 | `HEX$(n)`, `OCT$(n)`, `BASE27$(n)` | the number in base 16, 8 and 27. |
 | `TRIT$(n)`, `TRIT$(n, width)` | the trits of `n` as `+`, `0` and `-`, at least `width` of them. `TRIT$(8)` is `+0-`, `TRIT$(-5)` is `-++`, `TRIT$(5, 6)` is `000+--`. |
@@ -521,6 +525,8 @@ A field has at most 40 places. Two runs: `PRINT USING "##.## ####"; 3.14159; 42`
 | `VARPTR$(a$)` | only for `DRAW` and `PLAY` behind `X`. |
 | `DATE$`, `TIME$` | `2026-12-24`, `04:50:55`. They can be set, too: `DATE$ = "12-26-2026"`. |
 | `POINT(x, y)` | the colour of a point; needs `SCREEN 1` or `SCREEN 2`. |
+| `HELD(code)` | 1 while the key with this code is down, otherwise -1. For games: `IF HELD(37) THEN X = X - 1` moves as long as the arrow is pressed. Codes: 37 left, 38 up, 39 right, 40 down, 32 space, letters and digits as `ASC("A")` and `ASC("0")`. |
+| `STICK(n)`, `STRIG(n)` | a gamepad, when it is switched on in the view **Pins** of the page. `STICK(0)` and `STICK(1)` are the left stick: -1 left or up, 0 in the middle, 1 right or down; 2 and 3 are the right one. `STRIG(0)` is 1 for the button A and -1 for B, `STRIG(1)` X and Y, 2 the shoulders (right, left), 3 start and select, 4 the triggers (right, left). Older BASICs give numbers from 1 to 200 for a stick; three are enough here. |
 | `MOUSE(0)`, `MOUSE(1)`, `MOUSE(2)` | column or x, row or y, and the buttons (1 is the left one). In a picture the position is in points, else in letters. |
 | `PEEK(address)`, `INP(port)` | read a tryte of memory, read a port. |
 
@@ -890,6 +896,7 @@ The disk has fourteen programs in `C:\SAMPLES`. They have no line numbers and be
 | `CHAT.BAS` | `OPEN "COM1:"`, `LOC`, `PLAY "MB"`: a talk with another computer over the serial cable. |
 | `ROSES.BAS` | `SCREEN 2`, `VIEW`, `WINDOW`, and colours that move with `PALETTE`. |
 | `GARDEN.BAS` | `DRAW`, and a butterfly that flies with `GET` and `PUT`. |
+| `TILES.BAS`, `CARAVAN.BAS`, `MOLES.BAS` | three small games with the arrow keys: `INKEY$` with two characters, arrays, a `SUB` that calls itself, `BRANCH`. |
 | `FINDBUG.BAS` | a program with a mistake, and how to find it with the breakpoints and watches of TB. |
 
 Output of `BASIC C:\SAMPLES\TABLE.BAS` (the end of it, with the table of one trit):

@@ -5,6 +5,7 @@
 #include <string.h>
 #include <ctype.h>
 #include <dos.h>
+#include <tools.h>
 
 static char *wanted;
 static int ignore_case;
@@ -13,43 +14,16 @@ static int only_count;
 static int inverted;
 static int found_any;
 
-static char *line;                         /* grows with the longest line */
-static int room;
-
-/* Reads a whole line, however long. Returns its length, 0 at the end of the file, or -1 without memory for it. */
-static int read_line(FILE *f)
-{
-    int length = 0;
-    int c;
-    while ((c = getc(f)) != EOF) {
-        if (length + 1 >= room) {
-            char *larger = realloc(line, 3 * room + 729);
-            if (larger == NULL) {
-                return -1;
-            }
-            line = larger;
-            room = 3 * room + 729;
-        }
-        line[length++] = c;
-        if (c == '\n') {
-            break;
-        }
-    }
-    if (length) {
-        line[length] = 0;
-    }
-    return length;
-}
-
 static void search(FILE *f, const char *title)
 {
+    char *line;                            /* 2027-01-01: from tool_line. FIND had a loop with getc */
     int length;
     int number = 0;
     int count = 0;
     if (title && !only_count) {
         printf("---------- %s\n", title);
     }
-    while ((length = read_line(f)) > 0) {
+    while ((line = tool_line(f, &length)) != NULL) {
         int found = (ignore_case ? stristr(line, wanted) : strstr(line, wanted)) != NULL;
         number++;
         if (found == inverted) {
@@ -63,7 +37,7 @@ static void search(FILE *f, const char *title)
             printf("[%d]", number);
         }
         fputs(line, stdout);
-        if (line[0] && line[strlen(line) - 1] != '\n') {
+        if (line[0] && line[length - 1] != '\n') {
             putchar('\n');
         }
     }

@@ -182,7 +182,7 @@ public sealed class DeskTests
         desk.Type("edit c:\\t\\new.txt\n");
         desk.Expect("new.txt");
         desk.Type("written in a window");
-        Assert.Contains("written in a window", desk.Screen);
+        desk.Expect("written in a window");       // typed while EDIT was still being loaded: nothing gets lost
         Assert.Contains("1 Terminal", desk.Rows[2]);
         desk.Key(DeskSystem.F1 + 1);                   // F2 saves
         desk.AltF(10);

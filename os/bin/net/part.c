@@ -64,3 +64,14 @@ void part_give_up(struct part *p)
         dos_delete(p->unfinished);
     }
 }
+
+/* Whole sectors go from the memory of the program to the disk without a stop on the way. */
+int part_hear(struct stream *s, char *piece)
+{
+    int have = 0;
+    int count = 1;
+    while (have < PIECE && (count = stream_read(s, piece + have, PIECE - have)) > 0) {
+        have += count;
+    }
+    return count < 0 ? count : have;
+}

@@ -1,0 +1,27 @@
+# bus.tct - use bus: what does this piece of a program cost? The bus watcher U26 counts what goes over the bus.
+#   say measure(fn() do ... end fn)
+use "WATCH.H"
+
+class BusCount
+    let cycles: int
+    let instructions: int
+    let fetches: int             # instructions that the cache did not have
+    let reads: int               # loads that the data cache did not have
+    let writes: int
+    let waited: int              # cycles in which the processor waited for the memory
+    let asleep: int              # cycles in which it had nothing to do
+    let lent: int                # cycles in which another chip had the bus
+    new(cycles, instructions, fetches, reads, writes, waited, asleep, lent)
+
+    fun text() -> text = "{cycles} cycles, {instructions} instructions, {reads} reads, {writes} writes, {waited} cycles waited, {lent} lent"
+end class
+
+# Everything counts, also what the system does meanwhile. Watches of the kind on write(p[0..9]) rest while it runs.
+fun measure(work: fn()) -> BusCount
+    if bus_start() < 0 then fail "another program has the bus watcher"
+    let start = cycles()
+    work()
+    let spent = cycles() - start
+    bus_stop()
+    return BusCount(spent, bus_count(-4), bus_count(-3), bus_count(-2), bus_count(-1), bus_count(2), bus_count(3), bus_count(4))
+end fun

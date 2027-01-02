@@ -19,6 +19,9 @@ static const char *usage(void)
     case I_ALU:
         format = now->forms == 3 ? "%s A, B or %s A, 5 or %s A, B, 5" : "%s A, B or %s A, 2 or %s A, B, 2";
         break;
+    case I_PAIR:
+        format = "%s A, B";
+        break;
     case I_MOVE:
     case I_COMPARE:
         format = "%s A, B or %s A, 5";
@@ -331,6 +334,11 @@ void parse_instruction(struct name *name)
             }
             parse_constant();
         }
+        break;
+    case I_PAIR:
+        rd = parse_register();
+        comma();
+        rs = parse_register();
         break;
     case I_MOVE:
         rd = parse_register();

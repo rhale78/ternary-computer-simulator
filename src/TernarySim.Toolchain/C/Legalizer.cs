@@ -34,7 +34,7 @@ internal sealed class Legalizer
 
     public static bool Commutes(IrOp op)
     {
-        return op is IrOp.Add or IrOp.Mul or IrOp.MulHigh or IrOp.And or IrOp.Or or IrOp.Xor or IrOp.Mask or IrOp.Consensus;
+        return op is IrOp.Add or IrOp.Mul or IrOp.MulHigh or IrOp.And or IrOp.Or or IrOp.Xor or IrOp.Mask or IrOp.Consensus or IrOp.Dot;
     }
 
     public static Cond Mirror(Cond cond)

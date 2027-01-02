@@ -432,11 +432,11 @@ public sealed class HostFolder : IHostFiles, IDisposable
             using HeldFolders held = Hold(source, target);
             if (isDirectory)
             {
-                Directory.Move(source, target);
+                WhenFree(() => Directory.Move(source, target));
             }
             else
             {
-                File.Move(source, target, false);
+                WhenFree(() => File.Move(source, target, false));
             }
             return 0;
         });
@@ -492,7 +492,7 @@ public sealed class HostFolder : IHostFiles, IDisposable
             using HeldFolders held = Hold(source, target);
             Settle(source);
             long replaced = !SameName(source, target) && File.Exists(target) ? new FileInfo(target).Length + EntrySize : 0;
-            File.Move(source, SameName(source, target) ? target : FileReplacement.Spelled(target), true);
+            WhenFree(() => File.Move(source, SameName(source, target) ? target : FileReplacement.Spelled(target), true));
             Shrink(replaced);
             return 0;
         });
@@ -501,6 +501,27 @@ public sealed class HostFolder : IHostFiles, IDisposable
     public void Dispose()
     {
         CloseAll();
+    }
+
+    /// <summary>
+    /// Windows renames nothing that somebody has open, and a virus scanner or the search index looks into a new file for some milliseconds.
+    /// So this tries again for about 0.3 seconds. What is really not allowed is refused after that.
+    /// </summary>
+    private static void WhenFree(Action move)
+    {
+        const int sharing = unchecked((int)0x80070020);
+        for (int wait = 10; ; wait *= 2)
+        {
+            try
+            {
+                move();
+                return;
+            }
+            catch (Exception error) when (OperatingSystem.IsWindows() && wait <= 160 && (error is UnauthorizedAccessException || error.HResult == sharing))
+            {
+                Thread.Sleep(wait);
+            }
+        }
     }
 
     /// <summary>A program has this file open, or one in this folder. As on drive C it cannot go away then.</summary>

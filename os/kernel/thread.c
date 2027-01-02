@@ -73,7 +73,7 @@ int thread_start(struct newthread *wanted, int *me)
     if ((int)t.own < program->base || (int)t.own > program->stackfloor - 2) return E_INVALID;
     if (me && ((int)me < program->base || (int)me > program->stackfloor - 2)) return E_INVALID;
     if (current->killed) return E_INTR;             /* the program is ending: no new ones */
-    if (!proc_room()) return E_NOMEM;
+    if (!proc_room()) return E_MANYPROG;
     int floor = mem_stack(t.stack, program->pid, &top);
     if (floor == 0) return E_NOMEM;
     struct proc *p = proc_new(program->nametext, program->console);

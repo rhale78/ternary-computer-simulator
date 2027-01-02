@@ -152,15 +152,15 @@ internal static class BoardParts
 
     public static readonly PassiveDef DebugConnector = Connector("J_DEBUG", "4-pin header",
         "Debug connector", "Lets an instrument stop the processor between two instructions and see when it has stopped.",
-        [Power("ZERO"), new PortDef("HOLD", PortDirection.InOut, 1, NetRole.Control), new PortDef("HLDA", PortDirection.In, 1, NetRole.Control), new PortDef("RETIRE", PortDirection.In, 1, NetRole.Control)]);
+        [Power("ZERO"), new PortDef("STOP", PortDirection.InOut, 1, NetRole.Control), new PortDef("STOPPED", PortDirection.In, 1, NetRole.Control), new PortDef("RETIRE", PortDirection.In, 1, NetRole.Control)]);
 
     public static readonly PassiveDef MonitorConnector = Connector("J_MONITOR", "11-pin DIN",
         "Monitor connector", "Three wires for each of the three colours, one wire for synchronisation and a ground. The monitor turns the three trits of a colour into one of 27 brightness steps.",
         [Power("ZERO"), new PortDef("RED", PortDirection.In, 3), new PortDef("GREEN", PortDirection.In, 3), new PortDef("BLUE", PortDirection.In, 3), new PortDef("SYNC", PortDirection.In, 1, NetRole.Control)]);
 
-    public static readonly PassiveDef SpeakerConnector = Connector("J_SPEAKER", "2-pin header",
-        "Speaker connector", "Leads to the loudspeaker.",
-        [Power("ZERO"), new PortDef("SIGNAL", PortDirection.In)]);
+    public static readonly PassiveDef SpeakerConnector = Connector("J_SPEAKER", "3-pin header",
+        "Speaker connector", "Leads to the two loudspeakers.",
+        [Power("ZERO"), new PortDef("LEFT", PortDirection.In), new PortDef("RIGHT", PortDirection.In)]);
 
     public static PassiveDef DriveConnector { get; } = Connector("J_DRIVE", "2-pin header",
         "Disk connector", "Tells the disk drive when to run: ACTIVE is + during a transfer, and the drive's own lamp lights up. The data is exchanged inside the disk controller and not on pins.",

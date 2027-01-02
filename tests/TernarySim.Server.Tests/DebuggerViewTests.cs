@@ -89,8 +89,8 @@ public sealed class DebuggerViewTests(SystemFixture fixture) : IClassFixture<Sys
     public async Task AMissSaysWhichAddressHeldThePlace()
     {
         using TestSocket socket = await fixture.ConnectAtPrompt("'status','screen','pipeline'");
-        // The two words lie 2 * 729 trytes apart, so they push each other out of the data cache.
-        CompileRequest rivals = new CompileRequest { Name = "RIVALS", Source = "int list[730];\nint main(void) { int sum = 0; for (;;) { sum += list[0] + list[729]; list[1] = sum; } }", Save = true };
+        // The two words lie 2 * 2187 trytes apart, so they push each other out of the data cache.
+        CompileRequest rivals = new CompileRequest { Name = "RIVALS", Source = "int list[2188];\nint main(void) { int sum = 0; for (;;) { sum += list[0] + list[2187]; list[1] = sum; } }", Save = true };
         (await fixture.Server.Http.PostAsJsonAsync("/api/compile", rivals)).EnsureSuccessStatusCode();
         await SystemFixture.Order(socket, @"{'t':'text','text':'CLS\nH:\\RIVALS\n'}");
         static bool Taken(JsonElement use) => use.GetProperty("held").ValueKind == JsonValueKind.Number;
@@ -100,7 +100,7 @@ public sealed class DebuggerViewTests(SystemFixture fixture) : IClassFixture<Sys
             Assert.False(use.GetProperty("hit").GetBoolean());
             int apart = use.GetProperty("held").GetInt32() - use.GetProperty("address").GetInt32();
             Assert.NotEqual(0, apart);
-            Assert.InRange(((apart % 729) + 729) % 729, 0, 1);
+            Assert.InRange(((apart % 2187) + 2187) % 2187, 0, 1);
         });
         await SystemFixture.Order(socket, "{'t':'key','code':67,'char':0,'down':true,'shift':false,'ctrl':true,'alt':false}");
     }

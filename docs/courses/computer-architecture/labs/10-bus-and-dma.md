@@ -25,16 +25,16 @@
 
 ## Part C. What does the processor lose? (25 minutes)
 
-6. Run `code/fill-overlap.asm` with WORK = 1000 and 4000 (TRYTES 4000), and again with TRYTES = 1 (the mover does almost nothing). Fill in:
+6. Run `code/fill-overlap.asm` with WORK = 1000 and 4000 (TRYTES 4000), and again with TRYTES = 1 (the mover does almost nothing). Do all of it with CONFIG = 121 (everything on) and with CONFIG = 13 (without the caches). Fill in:
 
-| | WORK 1000 | WORK 4000 |
-|---|---|---|
-| mover 4000, processor works | | |
-| mover 1, processor works | | |
-| mover 4000, WORK 1 | | |
+| | 121, WORK 1000 | 121, WORK 4000 | 13, WORK 1000 | 13, WORK 4000 |
+|---|---|---|---|---|
+| mover 4000, processor works | | | | |
+| mover 1, processor works | | | | |
+| mover 4000, WORK 1 | | | | |
 
-7. Cycles that the mover costs the processor: (row 1 − row 2) = ______ and ______ Compare with the cycles of the mover alone (row 3). The processor's share of the time while the mover works is about ______ %
-8. Do the two numbers of question 7 agree? ______ What would you expect if the processor and the mover never disturbed each other? ______
+7. Without the caches: cycles that the mover costs the processor (row 1 − row 2) = ______ and ______ Do they agree? ______ Compare with the cycles of the mover alone (row 3). The processor's share of the time while the mover works is about ______ %
+8. With the caches: is "both" the sum of the two times, or the larger of them? ______ Why does the processor lose nothing? ______ What would change if the loop stored a number in every round? ______
 
 ## Hand in
 

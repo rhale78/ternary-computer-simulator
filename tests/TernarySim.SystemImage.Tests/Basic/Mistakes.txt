@@ -87,6 +87,11 @@ Line 20: The calls inside each other need too much memory
 ---
 Line 20: The text is too long (19683 characters are the limit)
 20 a$ = a$ + a$: GOTO 20
+### too long by replacing
+10 a$ = REPLACE$(STRING$(19683, "a"), "a", STRING$(19683, "b"))
+---
+Line 10: The text is too long (19683 characters are the limit)
+10 a$ = REPLACE$(STRING$(19683, "a"), "a", STRING$(19683, "b"))
 ### many texts
 10 DIM a$(9000)
 20 FOR i% = 0 TO 9000: a$(i%) = STRING$(1000, "x"): NEXT

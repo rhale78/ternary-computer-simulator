@@ -105,7 +105,7 @@ The kernel reports loaded programs and task switches through port 98 (02-machine
 
 `devices` holds the registers of every chip with registers at the cycle on show (`DeviceReader`): keyboard queue, mouse, video with palette and beam, disk, host bridge, clock, sound, system port, serial port, network, counters, pins with what is connected outside, the block mover, and the cables behind their sockets. Reading it takes no key out of the queue, clears no flag and draws no random number. It is built only while somebody is subscribed to it.
 
-The message `pins` moves the switches outside the header J10. `levels` has 21 entries: the 18 pins (A0 to A8, B0 to B8), then IN of the counters -1, 0 and +1; `null` takes the wire off, and entries that are left out change nothing. `devices.pins.outside` gives the same list back. The switches are outside the computer: they work without power and while the machine stands still, where the wires show the new level at once, and a reset does not move them.
+The message `pins` moves the switches outside the header J10. With `held` the wires belong to this browser and come off when its connection ends. `levels` has 21 entries: the 18 pins (A0 to A8, B0 to B8), then IN of the counters -1, 0 and +1; `null` takes the wire off, and entries that are left out change nothing. `devices.pins.outside` gives the same list back. The switches are outside the computer: they work without power and while the machine stands still, where the wires show the new level at once, and a reset does not move them.
 
 `os` is read straight from memory at the kernel symbols `proctab`, `locktab` and the memory list, with the layouts from 04-os.md, without disturbing the machine.
 

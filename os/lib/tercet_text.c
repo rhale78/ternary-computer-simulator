@@ -373,6 +373,11 @@ int t_trim(int text)
     return t_text(t->at + from, to - from);
 }
 
+int t_like(int text, int pattern)
+{
+    return strlike(((struct t_text *)text)->at, ((struct t_text *)pattern)->at) ? 1 : -1;
+}
+
 int t_repeat(int text, int times, int line)
 {
     int mark = t_open(line);

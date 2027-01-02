@@ -1,4 +1,4 @@
-ASM file.asm [more.asm ...] [-o name.exe] [-l name.lst] [-q]
+ASM file.asm [more.asm ...] [/SHARED] [-o name.exe] [-l name.lst] [-q]
 
 Translates assembly programs into FILE.EXE, and into FILE.SYM with
 the names and lines for the debugger of the web page.
@@ -6,6 +6,8 @@ the names and lines for the debugger of the web page.
   -o   chooses the name of the result
   -l   writes a listing: every line with its address and trytes
   -q   says nothing when all went well
+  /SHARED  takes the C library from C:\STORE and not into the program. SET
+       SHARED=ON makes it the rule, and /COMPLETE is the opposite
 
 A name that is not in the files is taken from the C library in C:\LIB.
 The program starts at _start, or at main as in C.

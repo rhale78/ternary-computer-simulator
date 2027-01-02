@@ -84,9 +84,12 @@ internal sealed class VariableProbe : IStackSource
         }
     }
 
-    public static VariableProbe Compile(string text, bool optimize)
+    /// <param name="text">The source.</param>
+    /// <param name="optimize">False is -O0.</param>
+    /// <param name="faster">-O2, but every function keeps its calls, so that the two programs have the same ones.</param>
+    public static VariableProbe Compile(string text, bool optimize, bool faster = false)
     {
-        CompilerOutput output = TernCompiler.Compile(new SourceText("test.c", text), new CompilerOptions { Optimize = optimize, Debug = true });
+        CompilerOutput output = TernCompiler.Compile(new SourceText("test.c", text), new CompilerOptions { Optimize = optimize, Debug = true, Faster = faster, KeepCalls = true });
         Assert.True(output.Success, string.Join('\n', output.Diagnostics));
         AssemblyOutput program = Assembler.Assemble(
             [new SourceText("start.asm", CProgram.Start), new SourceText("test.asm", output.Assembly)], new AssemblerOptions());

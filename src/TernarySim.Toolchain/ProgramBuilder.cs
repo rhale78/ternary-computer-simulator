@@ -13,18 +13,30 @@ public static partial class ProgramBuilder
 {
     private const string StartFile = "crt0.asm";
 
+    /// <summary>For programs with shared libraries: main is in the program and the code that calls it is not, so this passes its address on.</summary>
+    private const string SharedStartFile = "start.asm";
+
     /// <summary>A piece of assembly with the names it defines and the names it mentions.</summary>
-    private sealed record Part(SourceText Assembly, HashSet<string> Public, HashSet<string> Private, HashSet<string> Mentioned);
+    internal sealed record Part(SourceText Assembly, HashSet<string> Public, HashSet<string> Private, HashSet<string> Mentioned)
+    {
+        /// <summary>In a shared library: what every program has for itself.</summary>
+        public IReadOnlyList<string> Variables { get; init; } = [];
+    }
 
     private sealed record Library(string Stamp, IReadOnlyList<Part> Parts, IReadOnlyList<Diagnostic> Diagnostics);
 
     private static readonly ConcurrentDictionary<string, Library> Libraries = new();
 
+    /// <summary>What is different when a library file becomes a part of a shared library: see <see cref="CompilerOptions.Library"/>.</summary>
+    internal sealed record SharedOptions(string Library, IReadOnlyDictionary<string, string> VariablesOfOthers, IReadOnlyDictionary<string, string> Defines);
+
     /// <summary>.c and .asm sources in, one program out. libFolder holds crt0.asm, the headers and the library sources.</summary>
     /// <param name="withRuntime">False for the kernel and the ROM: no crt0.asm and no library files, only the headers.</param>
     /// <param name="optimize">False compiles the given C sources to plain code that follows them line by line.</param>
+    /// <param name="faster">-O2 for the given C sources, see <see cref="CompilerOptions.Faster"/>. The library always has it.</param>
     /// <param name="checks">Which C sources get index checks (CC /B), by path; null for none. With any, the library and malloc check, too.</param>
     /// <param name="onlyLibrary">True for sources from elsewhere, such as a web page: see <see cref="LibraryIncludes"/>.</param>
+    /// <param name="shared">Shared libraries (docs/spec/14-shared-libraries.md), the C library first. What they have does not come into the program. None: a complete program.</param>
     public static AssemblyOutput Build(
         IReadOnlyList<SourceText> sources,
         string libFolder,
@@ -32,8 +44,11 @@ public static partial class ProgramBuilder
         bool withRuntime = true,
         bool optimize = true,
         bool onlyLibrary = false,
-        Func<string, bool>? checks = null)
+        Func<string, bool>? checks = null,
+        bool faster = false,
+        IReadOnlyList<SharedLibrary>? shared = null)
     {
+        shared ??= [];
         IncludeLoader include = onlyLibrary ? LibraryIncludes(libFolder) : Loader(libFolder, options?.Include);
         Library library = withRuntime ? LoadLibrary(libFolder, checks is not null) : new Library("", [], []);
         List<Diagnostic> diagnostics = [.. library.Diagnostics.Where(item => item.IsError)];
@@ -44,7 +59,7 @@ public static partial class ProgramBuilder
             taken.UnionWith(part.Public);
             taken.UnionWith(part.Private);
         }
-        (List<Part> parts, List<Diagnostic> messages, int boundsOff) = CompileAll(sources, include, taken, optimize, checks, options?.Stop ?? default);
+        (List<Part> parts, List<Diagnostic> messages, int boundsOff) = CompileAll(sources, include, taken, optimize, faster, checks, options?.Stop ?? default);
         diagnostics.AddRange(messages);
         if (diagnostics.Exists(item => item.IsError))
         {
@@ -54,16 +69,31 @@ public static partial class ProgramBuilder
         List<SourceText> assembly = [.. parts.Select(part => part.Assembly)];
         if (withRuntime)
         {
-            string startPath = Path.Combine(libFolder, StartFile);
+            string startPath = shared.Count == 0 ? Path.Combine(libFolder, StartFile) : Path.Combine(libFolder, "..", SharedLibraryBuilder.Folder, SharedStartFile);
             if (!File.Exists(startPath))
             {
-                diagnostics.Add(new Diagnostic(startPath, 0, "the start code crt0.asm is missing", true));
+                diagnostics.Add(new Diagnostic(startPath, 0, $"the start code {Path.GetFileName(startPath)} is missing", true));
                 return new AssemblyOutput(false, diagnostics, null, null);
             }
-            Part start = ReadAssembly(new SourceText("lib/" + StartFile, File.ReadAllText(startPath)));
+            Part start = ReadAssembly(new SourceText(shared.Count == 0 ? "lib/" + StartFile : SharedLibraryBuilder.Folder + "/" + SharedStartFile, File.ReadAllText(startPath)));
             assembly.Insert(0, start.Assembly);
             parts.Add(start);
-            assembly.AddRange(NeededParts(library, parts));
+            (List<SourceText> needed, HashSet<string> defined) = NeededParts(library, parts, shared);
+            assembly.AddRange(needed);
+            // Whoever writes a malloc of his own wants everybody to use it. The library would go on with its own, and only the program would call the new one.
+            // Names of the other libraries are not that well known: a function with the same name has nothing to do with theirs, and the program uses its own.
+            foreach (SharedLibrary one in shared.Take(1))
+            {
+                foreach (string twice in one.Reference.Names.Keys.Where(defined.Contains).Order(StringComparer.Ordinal))
+                {
+                    string from = sources.Count > 0 ? sources[0].Path : "";
+                    diagnostics.Add(new Diagnostic(from, 0, $"'{twice}' is in the program and in the shared library {one.File.Name}. A shared library cannot use a function of the program in place of its own: build this program without shared libraries.", true));
+                }
+            }
+            if (diagnostics.Exists(item => item.IsError))
+            {
+                return new AssemblyOutput(false, diagnostics, null, null);
+            }
         }
 
         AssemblerOptions wanted = options ?? new AssemblerOptions();
@@ -74,6 +104,7 @@ public static partial class ProgramBuilder
             EntrySymbol = wanted.EntrySymbol,
             StackSize = wanted.StackSize,
             Include = include,
+            Libraries = [.. shared.Select(one => one.Reference)],
             Stop = wanted.Stop,
         });
         return output with { Diagnostics = [.. diagnostics, .. output.Diagnostics], BoundsOff = boundsOff };
@@ -114,7 +145,7 @@ public static partial class ProgramBuilder
     // ---- compiling ----
 
     private static (List<Part> Parts, List<Diagnostic> Messages, int BoundsOff) CompileAll(
-        IReadOnlyList<SourceText> sources, IncludeLoader include, HashSet<string> taken, bool optimize, Func<string, bool>? checks, CancellationToken stop)
+        IReadOnlyList<SourceText> sources, IncludeLoader include, HashSet<string> taken, bool optimize, bool faster, Func<string, bool>? checks, CancellationToken stop)
     {
         string[] unitNames = UnitNames(sources);
         CompilerOutput?[] outputs = new CompilerOutput?[sources.Count];
@@ -128,6 +159,7 @@ public static partial class ProgramBuilder
                 TakenNames = names,
                 UnitName = unitNames[i],
                 Optimize = optimize,
+                Faster = faster,
                 // Not for the library: nobody steps through it, and its records would only make every program longer to load.
                 Debug = true,
                 Bounds = checks is not null && checks(sources[i].Path),
@@ -242,30 +274,38 @@ public static partial class ProgramBuilder
         Parallel.For(0, sources.Length, i =>
         {
             SourceText source = new("lib/" + Path.GetFileName(sources[i]), File.ReadAllText(sources[i]));
-            messages[i] = [];
-            if (!IsC(source.Path))
-            {
-                parts[i] = ReadAssembly(source, true);
-                return;
-            }
-            CompilerOutput output = TernCompiler.Compile(source, new CompilerOptions
-            {
-                Include = include,
-                Bounds = checks,
-                // Private names of the library always get the file name added, so they never meet those of a program.
-                DecorateStatics = true,
-                UnitName = "lib_" + NotInNames().Replace(Path.GetFileNameWithoutExtension(source.Path), "_"),
-            });
-            messages[i] = output.Diagnostics;
-            parts[i] = PartOf(source.Path, output, true);
+            (parts[i], messages[i]) = ReadLibraryFile(source, include, null, checks);
         });
         Library library = new(stamp, parts, [.. messages.SelectMany(item => item)]);
         Libraries[key] = library;
         return library;
     }
 
-    /// <summary>The library files that define something still missing, followed until nothing more is.</summary>
-    private static List<SourceText> NeededParts(Library library, List<Part> parts)
+    /// <summary>One file of the library as assembly.</summary>
+    internal static (Part Part, IReadOnlyList<Diagnostic> Messages) ReadLibraryFile(SourceText source, IncludeLoader include, SharedOptions? shared, bool checks = false)
+    {
+        if (!IsC(source.Path))
+        {
+            // The start code stays with the program.
+            return (ReadAssembly(shared is null ? source : source with { Text = RemoveBlock(source.Text, "_start") }, true), []);
+        }
+        CompilerOutput output = TernCompiler.Compile(source, new CompilerOptions
+        {
+            Include = include,
+            Faster = true,
+            Bounds = checks,
+            // Private names of the library always get the file name added, so they never meet those of a program.
+            DecorateStatics = true,
+            UnitName = "lib_" + NotInNames().Replace(Path.GetFileNameWithoutExtension(source.Path), "_"),
+            Library = shared?.Library,
+            VariablesOfOthers = shared?.VariablesOfOthers ?? new Dictionary<string, string>(),
+            Defines = shared?.Defines ?? new Dictionary<string, string>(),
+        });
+        return (PartOf(source.Path, output, true) with { Variables = output.Variables }, output.Diagnostics);
+    }
+
+    /// <summary>The library files that define something still missing, followed until nothing more is, and the names that the program defines with them.</summary>
+    private static (List<SourceText> Texts, HashSet<string> Defined) NeededParts(Library library, List<Part> parts, IReadOnlyList<SharedLibrary> shared)
     {
         HashSet<string> defined = [];
         Queue<string> missing = new();
@@ -292,7 +332,7 @@ public static partial class ProgramBuilder
         HashSet<Part> added = [];
         while (missing.TryDequeue(out string? name))
         {
-            if (defined.Contains(name) || !home.TryGetValue(name, out Part? part) || !added.Add(part))
+            if (defined.Contains(name) || shared.Any(one => one.Reference.Names.ContainsKey(name)) || !home.TryGetValue(name, out Part? part) || !added.Add(part))
             {
                 continue;
             }
@@ -309,7 +349,7 @@ public static partial class ProgramBuilder
                 missing.Enqueue(next);
             }
         }
-        return result;
+        return (result, defined);
     }
 
     private static string RemoveBlock(string text, string name)

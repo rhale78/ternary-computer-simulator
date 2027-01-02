@@ -64,7 +64,7 @@ internal static class BlockMoverChip
         // 2026-12-26: the module is shared with U12 and U16. This chip stands next to the processor, so what it hears is the answer of the processor itself.
         Sig asks = b.Wire("asks_for_bus", 1, NetRole.Control, true);
         ModuleInstance master = b.Add(BusMasterChip.Master.Value, "master",
-            ("START", orders["START"]), ("ASKS", asks), ("BUSY", busy), ("MOVED", moved), ("ALL_DONE", allDone), ("LENT", acknowledged), ("HOLD_IN", holdIn), ("HLDA_IN", acknowledged));
+            ("START", orders["START"]), ("ASKS", asks), ("BUSY", busy), ("MOVED", moved), ("ALL_DONE", allDone), ("LENT", b.Input("LENT", 1, NetRole.Control, true)), ("HOLD_IN", holdIn), ("HLDA_IN", acknowledged));
         b.Drive(asks, b.Or("asks", orders["START"], master["PAUSE_OVER"]));
         ModuleInstance steps = b.Add(StepsModule.Value, "steps",
             ("START", orders["START"]), ("OWNS", master["OWNS"]), ("READY", ready), ("FILL", orders["FILL"]), ("LOOKS", orders["IS_LOOK"]), ("ROW_OVER", rowOver), ("LAST_ROW", rows["IS_LAST"]));
@@ -101,7 +101,7 @@ internal static class BlockMoverChip
         b.Output("SIZE", pins["SIZE"], NetRole.Control, triState: true);
         b.Output("HOLD_OUT", master["HOLD_OUT"], NetRole.Control, true);
         b.Output("HLDA_OUT", master["HLDA_OUT"], NetRole.Control, true);
-        b.Output("FLUSH", pins["FLUSH"], NetRole.Control, true);
+        b.Output("DROP", pins["DROP"], NetRole.Control, true);
         b.Output("DONE", orders["DONE"], NetRole.Control, true);
         return b.Build();
     }
@@ -411,7 +411,7 @@ internal static class BlockMoverChip
             Summary = "Puts address, direction, size and data on the bus while the chip owns it.",
             Doc = "The processor lets go of these wires while HLDA is +, and U19 drives them only while OWNS is +. OWNS begins a cycle after HLDA, and it ends together with the request, so the two never drive a wire at the same time.\n\n"
                 + "RW is 0 for nothing while the chip aims and + during the first read. In the second half of a move it is the yes or no of LOOKS itself: + reads the other block, - writes. One MUX3 does it. The data drivers are on only during a write.\n\n"
-                + "The processor cannot know what changes in memory. FLUSH tells it to empty its caches with every write. A chip that only looks changes nothing, and the caches stay as they are.",
+                + "DROP is + with every write. The processor then reads the address along and drops these trytes from its caches. A chip that only looks changes nothing, and the caches stay as they are.",
         };
         Sig owns = b.Input("OWNS", 1, NetRole.Control, true);
         Sig phase = b.Input("PHASE", 1, NetRole.Control);
@@ -432,7 +432,7 @@ internal static class BlockMoverChip
         b.DriveBus("drive_data", bus, writes, buffer);
         b.Output("A", address, NetRole.Address, triState: true);
         b.Output("SIZE", size, NetRole.Control, triState: true);
-        b.Output("FLUSH", writes, NetRole.Control, true);
+        b.Output("DROP", writes, NetRole.Control, true);
         return b.Build();
     }
 }

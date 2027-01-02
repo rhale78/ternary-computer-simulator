@@ -13,7 +13,7 @@ public sealed class DiskChipTests
     private const int To = 5000;
 
     /// <summary>What the processor gets between two bursts.</summary>
-    private const int Pause = 162;
+    private const int Pause = 81;
 
     /// <summary>With a sleeping processor every register of the chip has the same value in every cycle, from the order to the pulse.</summary>
     [Theory]
@@ -31,6 +31,7 @@ public sealed class DiskChipTests
         computer.Cpu.Flags = 1;
         Computer model = Create(waits);
         Order(model, command, 3, to, count);
+        model.Cpu.Halted = true;
         GateEngine gates = new GateEngine(computer, new CpuOptions());
         gates.Load();
         bool isLent = false;
@@ -61,8 +62,8 @@ public sealed class DiskChipTests
             Assert.Equal(StopReason.Budget, gates.StepCycle());
             Assert.False(gates.Simulator.HasConflict);
         }
-        int bursts = 9 * count;
-        Assert.Equal(command == 3 ? (729 * count) + 1 : 81 + (bursts * (1 + (27 * (1 + waits)))) + (Pause * (bursts - 1)) + 1, cycles);
+        // 2027-01-01: without a pause between the nine bursts, because the processor sleeps. 81 cycles before each sector stay.
+        Assert.Equal(command == 3 ? (729 * count) + 1 : (count * (Pause + 1 + (243 * (1 + waits)))) + 1, cycles);
         Assert.Equal(Plain(model.Disk.State), Plain(gates.ReadDevices().Disk));
         Assert.Equal(1 << InterruptController.DiskLine, gates.ReadDevices().Pending);
         Assert.True(gates.Store());
@@ -186,11 +187,11 @@ public sealed class DiskChipTests
         {
             if (random.Next(150) == 0)
             {
-                board.Set("HOLD", board.Get("HOLD") > 0 ? -1 : 1);
+                board.Set("STOP", board.Get("STOP") > 0 ? -1 : 1);
                 board.Settle();
             }
             BoardDevices now = gates.ReadDevices();
-            bool[] owners = [board.Get("HLDA") > 0, now.Disk.Owns, now.Copy.Owns, now.Mover.Owns];
+            bool[] owners = [board.Get("STOPPED") > 0, now.Disk.Owns, now.Copy.Owns, now.Mover.Owns];
             Assert.True(owners.Count((bool o) => o) <= 1, $"cycle {cycle}: {string.Join(' ', owners)}");
             Assert.False(board.HasConflict);
             int owner = Array.IndexOf(owners, true);
@@ -248,11 +249,11 @@ public sealed class DiskChipTests
         {
             if (random.Next(40) == 0)
             {
-                board.Set("HOLD", board.Get("HOLD") > 0 ? -1 : 1);
+                board.Set("STOP", board.Get("STOP") > 0 ? -1 : 1);
                 board.Settle();
             }
             BoardDevices now = gates.ReadDevices();
-            int owner = Array.IndexOf([board.Get("HLDA") > 0, now.Disk.Owns, now.Copy.Owns, now.Mover.Owns], true);
+            int owner = Array.IndexOf([board.Get("STOPPED") > 0, now.Disk.Owns, now.Copy.Owns, now.Mover.Owns], true);
             if (owner >= 0)
             {
                 owned[owner]++;
@@ -279,7 +280,7 @@ public sealed class DiskChipTests
             computer.Cpu.Halted = true;
         }
         GateEngine[] engines = [new GateEngine(computers[0], new CpuOptions()), new GateEngine(computers[1], new CpuOptions(), CircuitLevel.Transistors)];
-        for (int cycle = 0; cycle < 285; cycle++)
+        for (int cycle = 0; cycle < 204; cycle++)
         {
             foreach (GateEngine engine in engines)
             {
@@ -288,7 +289,8 @@ public sealed class DiskChipTests
             }
             Assert.Equal(Plain(engines[0].ReadDevices().Disk), Plain(engines[1].ReadDevices().Disk));
         }
-        Assert.Equal(To + 120, engines[0].ReadDevices().Disk.Address);
+        // The fifth burst: the processor sleeps, so there was no pause since the first one.
+        Assert.Equal(To + 366, engines[0].ReadDevices().Disk.Address);
         Assert.True(computers[0].Memory.Ram.AsSpan().SequenceEqual(computers[1].Memory.Ram));
     }
 

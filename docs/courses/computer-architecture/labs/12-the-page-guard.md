@@ -22,8 +22,8 @@
 ## Part C. Demand paging (35 minutes)
 
 8. Run `os/bare/PAGES.ASM` (`tern run --bare`). Instructions ______ cycles ______ Copy the three rows of the screen: ______
-9. Compute: cycles per trap (use 41 traps and the program's own 4,581 cycles): (cycles − 4,581) / 41 = ______
-10. How many times as many cycles as the program itself needs? ______ (all cycles / 4,581)
+9. Compute: cycles per trap (use 41 traps and the program's own 4,635 cycles): (cycles − 4,635) / 41 = ______
+10. How many times as many cycles as the program itself needs? ______ (all cycles / 4,635)
 11. The page-in copies 729 trytes. With the mover of lesson 10 at 1.4 cycles per tryte, what would one copy cost, and how many copies are there (16 in, 8 out)? ______ Estimated total ______ Compare with the cycles per trap of question 9: ______
 12. Write one paragraph: when does a program thrash, and what are two remedies? ______
 

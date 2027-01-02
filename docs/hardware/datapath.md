@@ -135,9 +135,11 @@ Size: with ripple adders the ALU is 835 gates, 14,178 transistors, depth 46, 109
 
 The rows only **rotate**. The reason is that balanced counts mix directions: the count 2 is 3 − 1, so a plain shift would first move the word down one place and lose a trit there. After the last row a mask (made by a decoder on the count) clears the places that a shift must leave empty; ROL keeps them all. Shifting right drops trits, and in balanced ternary that rounds to the nearest number (`ternary.md`). Ports: A, N (count), RIGHT, ROT.
 
+**DOT** uses the MSK row. The 18 products leave the ALU as its result, and `Words.SumOfTrits`, a tree of full adders in the Memory stage, adds them up. In the ALU the tree would have to finish before the sign flag, and the clock would have fallen from 6.7 to 5.5 MHz.
+
 ## Multiplier and divider
 
-`MulDiv.Build(fastAdder)` does MUL, MULH, DIV and MOD one trit per cycle with one adder, three registers (`high`, `low`, `operand`) and a small state counter. It takes `MulDiv.Cycles` = 18 + 2 = **20 cycles** from the first cycle with START to the cycle with DONE (both included); a division by zero finishes after 2 cycles and raises ZERODIV. A and B are taken in the first cycle; START and OP must stay until DONE; dropping START abandons the work.
+`MulDiv.Build(fastAdder)` does MUL, MULH, DIV, MOD, MULW and DIVM one trit per cycle with one adder, three registers (`high`, `low`, `operand`) and a small state counter. It takes `MulDiv.Cycles` = 18 + 2 = **20 cycles** from the first cycle with START to the cycle with DONE (both included); a division by zero finishes after 2 cycles and raises ZERODIV. A and B are taken in the first cycle; START and OP must stay until DONE; dropping START abandons the work.
 
 **Multiplying.** The high and low words form a 36-trit register. Initially `high` is 0 and `low` is A. In every cycle:
 1. look at the lowest trit of `low`;
@@ -147,6 +149,8 @@ The rows only **rotate**. The reason is that balanced counts mix directions: the
 After 18 cycles `low` holds the low word of the product and `high` the high word. There are no partial products to prepare and no sign rules, because the digits are already signed. MUL gives `low`, MULH gives `high`. The three-trit state register `count` is −13 (`TTT`, all minus) while idle, which is also its reset value. A start loads −5 (`T11`), and it then counts up by one each cycle to +13 (`111`, all plus), where DONE is raised; one more step wraps back to −13. That is 19 values after idle; the first cycle with START only loads A and B.
 
 **Dividing** works the other way. It moves the dividend up into `high` one trit per cycle and tries to take the divisor away: each quotient trit may be −1, 0 or +1, so the remainder stays as close to zero as possible. That gives the *nearest* quotient, not the truncated one. The last cycle **repairs** it: if the remainder has the wrong sign (it must have the sign of the dividend), the same adder moves the remainder by one divisor or the quotient by one. The result equals `a / b` truncated toward zero and `a % b` with the sign of the dividend (`Semantics.Alu`).
+
+**Both halves at once.** When MULH is ready, the product's low word stands in `low`, and when MOD is ready, `low` holds the quotient, which may still be wrong by one. The adder is busy with the remainder in that cycle. So a chain of 18 half adders (`MulDivStep`) adds the missing 1 or −1 to `low` and gives it out as OTHER. MULW and DIVM keep both. OTHER leaves Execute on the wires for a value to store, which these two do not need, and the Memory stage passes it on as if it had been loaded.
 
 **Real trace**, multiplying 7 × 6 on the ripple version (`MulDiv.Build(false)`, gate simulator). `step` is the state register in trits (low trit last printed), `low` is the register that shifts down while the product arrives at the top:
 

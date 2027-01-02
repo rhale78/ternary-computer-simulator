@@ -6,10 +6,15 @@ import './design/tokens.css';
 import './design/base.css';
 import { App } from './app/App';
 import { startConsent } from './app/consent';
+import { IN_PAGE } from './local/mode';
 import { connection } from './net/client';
 
 startConsent();
-connection.connect();
+if (IN_PAGE) {
+  void import('./local/machine').then(({ openMachine }) => connection.connect(openMachine));
+} else {
+  connection.connect();
+}
 
 const root = document.getElementById('root');
 if (root) {

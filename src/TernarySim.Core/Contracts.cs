@@ -122,7 +122,11 @@ public enum HostForm
 /// <summary>Everything a program can see of the CPU. Either engine can start from it and hand it back.</summary>
 public sealed class CpuState
 {
+    /// <summary>Entries of the page guard as it is built usually, nine sets of three.</summary>
     public const int GuardEntries = 27;
+
+    /// <summary>With 27 sets, see <see cref="GuardSets"/>.</summary>
+    public const int MostGuardEntries = 81;
 
     /// <summary>An empty entry of <see cref="Guard"/>.</summary>
     public const int NoPage = -1;
@@ -153,14 +157,38 @@ public sealed class CpuState
 
     public int Cause { get; set; }
 
-    /// <summary>The page guard, index = 9 * way + set: way 0 to 2 for the groups -, 0 and +, set = low two trits of the page number + 4. An entry is 729 * page + right, right 0 to read, 1 to write as well. -1 is empty.</summary>
-    public int[] Guard { get; } = Enumerable.Repeat(NoPage, GuardEntries).ToArray();
+    /// <summary>
+    /// The page guard, index = sets * way + set: way 0 to 2 for the groups -, 0 and +, set = low two trits of the page number + 4, or with 27 sets the low
+    /// three + 13. An entry is 729 * page + right, right 0 to read, 1 to write as well. -1 is empty. What is behind sets * 3 stays empty.
+    /// </summary>
+    public int[] Guard { get; } = Enumerable.Repeat(NoPage, MostGuardEntries).ToArray();
+
+    /// <summary>9, or 27 when the processor was built with the large page guard. Programs see no difference but time.</summary>
+    public int GuardSets { get; private set; } = 9;
+
+    /// <summary>Another guard in the processor. It is empty.</summary>
+    public void BuildGuard(bool large)
+    {
+        int sets = large ? 27 : 9;
+        if (sets != GuardSets)
+        {
+            GuardSets = sets;
+            Array.Fill(Guard, NoPage);
+            Array.Clear(Frames);
+        }
+    }
+
+    /// <summary>Which set a page belongs to, from 0.</summary>
+    public int GuardSetOf(int page)
+    {
+        return T3.Mask(page, GuardSets / 2) + (GuardSets / 2);
+    }
 
     /// <summary>The trit that says into which group the next entry goes: -, 0 or +.</summary>
     public int GuardNext { get; set; } = -1;
 
     /// <summary>For each entry of <see cref="Guard"/> the frame in memory where the page is, counted like the pages. Only CFG.MAP makes use of it.</summary>
-    public int[] Frames { get; } = new int[GuardEntries];
+    public int[] Frames { get; } = new int[MostGuardEntries];
 
     /// <summary>The frame that the next new entry of the guard takes.</summary>
     public int Frame { get; set; }
@@ -202,6 +230,7 @@ public sealed class CpuState
         other.C = C;
         other.I = I;
         other.Mode = Mode;
+        other.BuildGuard(GuardSets == 27);
         Guard.CopyTo(other.Guard, 0);
         other.GuardNext = GuardNext;
         Frames.CopyTo(other.Frames, 0);

@@ -16,6 +16,12 @@ public sealed partial class GateEngine
 
     private readonly CacheSram[] _instructionBanks = new CacheSram[3];
     private readonly CacheSram[] _dataBanks = new CacheSram[3];
+
+    /// <summary>The tags once more for the bus listener: those of the instruction cache, then those of the data cache.</summary>
+    private readonly CacheTagCopy[] _tagCopies = new CacheTagCopy[6];
+
+    /// <summary>The cells of the large page guard, or null when this processor has the usual one.</summary>
+    private readonly GuardSram[]? _guard;
     private readonly List<PortBehavior> _portChips = new List<PortBehavior>();
     private SystemOutsideBehavior? _outside;
     private TimeReceiverBehavior? _receiver;
@@ -74,6 +80,7 @@ public sealed partial class GateEngine
             RefreshCache(_instructionBanks[bank], bank - 1, replaced || _flushes != _computer.CacheFlushes);
             RefreshCache(_dataBanks[bank], bank - 1, replaced || _flushes != _computer.CacheFlushes);
         }
+        CopyTags();
         foreach (PortBehavior chip in _portChips)
         {
             chip.Forget();
@@ -81,7 +88,7 @@ public sealed partial class GateEngine
         SetSwitches();
         _simulator.Set("CLK", -1);
         _simulator.Set("RST", -1);
-        T18.Load(_simulator, Board.CpuPath, _cpu);
+        T18.Load(_simulator, Board.CpuPath, _cpu, _guard);
         _probe.LoadDevices(_computer);
         foreach (IDeviceTransfer chip in _chips)
         {
@@ -90,7 +97,6 @@ public sealed partial class GateEngine
         LoadClock();
         _desk!.Forget();
         _outside!.Forget();
-        _system.Load();
         _video?.Load();
         _host.Load();
         InterruptTransfer.Withdraw(_computer.Interrupts, InterruptController.HostLine);
@@ -125,7 +131,7 @@ public sealed partial class GateEngine
         {
             return false;
         }
-        T18.Store(_simulator, Board.CpuPath, _cpu);
+        T18.Store(_simulator, Board.CpuPath, _cpu, _guard);
         StoreDevices();
         StopOnLeaving = JudgeAccess();
         _isLive = false;
@@ -209,7 +215,7 @@ public sealed partial class GateEngine
     private void Hold(bool on)
     {
         _isHeld = on;
-        _simulator.Set("HOLD", on ? 1 : -1);
+        _simulator.Set("STOP", on ? 1 : -1);
         _simulator.Settle();
     }
 
@@ -257,12 +263,26 @@ public sealed partial class GateEngine
         _simulator.Settle();
     }
 
-    /// <summary>Two engines that take turns must have the same caches, or the cycles would depend on who ran.</summary>
+    /// <summary>Two engines that take turns must have the same caches and the same page guard, or the cycles would depend on who ran.</summary>
     private void CheckCaches()
     {
         if (_computer.LargeCache != _hasLargeCache)
         {
             throw new InvalidOperationException($"The board has the {(_hasLargeCache ? "large" : "small")} caches, the computer reckons with the other ones.");
+        }
+        if (_computer.LargeGuard != _guard is not null)
+        {
+            throw new InvalidOperationException($"The board has the {(_guard is null ? "usual" : "large")} page guard, the computer reckons with the other one.");
+        }
+    }
+
+    /// <summary>After the caches were changed without the circuit.</summary>
+    private void CopyTags()
+    {
+        for (int bank = 0; bank < 3; bank++)
+        {
+            _tagCopies[bank].CopyFrom(_instructionBanks[bank]);
+            _tagCopies[bank + 3].CopyFrom(_dataBanks[bank]);
         }
     }
 
@@ -313,7 +333,7 @@ public sealed partial class GateEngine
             {
                 continue;
             }
-            T18.Store(_simulator, Board.CpuPath, _cpu);
+            T18.Store(_simulator, Board.CpuPath, _cpu, _guard);
             // A missing page means that the kernel comes next and not this instruction. The rule asks again when it comes back.
             Breakpoint? hit = Map.CanFetch(_cpu, _computer.Memory) ? Breakpoints.HitCode(pc, _computer) : null;
             _resumedAt = pc;
@@ -360,7 +380,7 @@ public sealed partial class GateEngine
         {
             return StopReason.Budget;
         }
-        T18.Store(_simulator, Board.CpuPath, _cpu);
+        T18.Store(_simulator, Board.CpuPath, _cpu, _guard);
         return JudgeAccess();
     }
 
@@ -396,10 +416,22 @@ public sealed partial class GateEngine
     private IMacroBehavior CreateMacro(InstanceNode node)
     {
         IMacroBehavior behavior = Board.CreateMacro(node, _computer);
-        if (behavior is CacheSram cache)
+        if (behavior is CacheSram or CacheTagCopy)
         {
-            CacheSram[] banks = node.Path.Contains("/icache/", StringComparison.Ordinal) ? _instructionBanks : _dataBanks;
-            banks[node.Path.Contains("bank_minus", StringComparison.Ordinal) ? 0 : node.Path.Contains("bank_zero", StringComparison.Ordinal) ? 1 : 2] = cache;
+            bool isCode = node.Path.Contains("/icache/", StringComparison.Ordinal);
+            int bank = node.Path.Contains("bank_minus", StringComparison.Ordinal) ? 0 : node.Path.Contains("bank_zero", StringComparison.Ordinal) ? 1 : 2;
+            if (behavior is CacheSram cache)
+            {
+                (isCode ? _instructionBanks : _dataBanks)[bank] = cache;
+            }
+            else
+            {
+                _tagCopies[isCode ? bank : bank + 3] = (CacheTagCopy)behavior;
+            }
+        }
+        else if (behavior is GuardSram guard)
+        {
+            _guard![PageGuard.GroupOf(node.Path)] = guard;
         }
         else if (behavior is TimeReceiverBehavior receiver)
         {
@@ -408,6 +440,12 @@ public sealed partial class GateEngine
         else if (behavior is SystemOutsideBehavior outside)
         {
             _outside = outside;
+            outside.BeforeSound = () =>
+            {
+                // The wires still show the voices from before this clock edge, and the write comes after it.
+                _system?.Store();
+                _computer.Sound.Advance(1);
+            };
         }
         else if (behavior is KeysAndMouseBehavior desk)
         {

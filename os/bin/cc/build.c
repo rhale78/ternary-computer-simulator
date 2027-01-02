@@ -369,6 +369,8 @@ int fold(int op, int a, int b)
         return a @ b;
     case N_CONSENSUS:
         return __cons(a, b);
+    case N_DOT:
+        return __dot(a, b);
     case N_SHL:
         return shift(a, b);
     case N_SHR:
@@ -394,7 +396,7 @@ int fold(int op, int a, int b)
 static const char *op_text(int op)
 {
     static const char *texts[] = {
-        "+", "-", "*", "*", "/", "%", "&", "|", "^", "@", "", "<<", ">>", "<=>", "==", "!=", "<", "<=", ">", ">="
+        "+", "-", "*", "*", "/", "%", "&", "|", "^", "@", "", "", "<<", ">>", "<=>", "==", "!=", "<", "<=", ">", ">="
     };
     return texts[op - N_ADD];
 }
@@ -1140,7 +1142,7 @@ struct node *builtin(int at, struct name *name, struct node *arguments, int coun
     static const struct { const char *name; char op; char least; char most; } builtins[] = {
         { "__in", N_IN, 1, 1 }, { "__out", N_OUT, 2, 2 }, { "__syscall", N_SYSCALL, 1, 5 }, { "__trit", N_TRIT, 2, 2 },
         { "__nti", N_NTI, 1, 1 }, { "__pti", N_PTI, 1, 1 }, { "__cons", N_CONSENSUS, 2, 2 }, { "__mulh", N_MULH, 2, 2 },
-        { "__swap", N_SWAP, 2, 2 }
+        { "__dot", N_DOT, 2, 2 }, { "__swap", N_SWAP, 2, 2 }
     };
     int i = 0;
     int least;
@@ -1180,6 +1182,7 @@ struct node *builtin(int at, struct name *name, struct node *arguments, int coun
         }
         return new_node(builtins[i].op, &type_int, a, NULL);
     case N_CONSENSUS:
+    case N_DOT:
     case N_MULH:
         return arithmetic(at, builtins[i].op, a, b);
     case N_TRIT:

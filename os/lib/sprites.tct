@@ -1,0 +1,48 @@
+# sprites.tct - use sprites: pieces of the picture that move over it. Inside of a graphics block:
+#   let ship = cut_out(0, 0, 20, 12)       what was drawn there is the sprite from now on
+#   ship.show(100, 50)                     draws it, and remembers what was there before
+#   ship.show(102, 50)                     puts that back, and draws it at the new place
+#   ship.hide()
+use "GRAPH.H"
+
+class Sprite
+    let width: int
+    let height: int
+    let look: pointer to tryte
+    let under: pointer to tryte
+    hidden var x = 0
+    hidden var y = 0
+    var shown = no
+    new(width, height, look, under)
+
+    # Sprites that lie over each other are hidden in the opposite order in which they were shown.
+    fun show(x: int, y: int)
+        hide()
+        self.x = x
+        self.y = y
+        gr_save(x, y, width, height, under)
+        gr_draw(x, y, width, height, look)
+        shown = yes
+    end fun
+
+    fun hide()
+        if shown then gr_draw(x, y, width, height, under)
+        shown = no
+    end fun
+
+    # Only draws it: a stamp that stays
+    fun stamp(x: int, y: int)
+        gr_draw(x, y, width, height, look)
+    end fun
+end class
+
+fun cut_out(x: int, y: int, width: int, height: int) -> Sprite
+    if width < 1 or height < 1 then fail "a sprite has at least one point, not {width} by {height}"
+    let size = gr_size(width, height)
+    let look = buffer(size)
+    gr_save(x, y, width, height, look)
+    return Sprite(width, height, look, buffer(size))
+end fun
+
+# A colour of the rainbow, 0 to 161
+fun rainbow(step: int) -> int = gr_hue(step)

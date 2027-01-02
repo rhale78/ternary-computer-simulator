@@ -1,4 +1,5 @@
 import { EMPTY, type Circuit, type End, type Part } from './circuit';
+import { isContact } from './contacts';
 import { addPart, connect } from './edit';
 import { isInstrument, type PartLibrary } from './library';
 
@@ -16,7 +17,7 @@ export function draw(library: PartLibrary, sketch: Sketch): Circuit {
   let circuit = EMPTY;
   const ids = new Map<string, number>();
   for (const [name, [type, x, y, more]] of Object.entries(sketch.parts)) {
-    circuit = addPart(circuit, library, { type, x, y, name: isInstrument(type) && type !== 'level' && type !== 'clock' ? name : '', ...more });
+    circuit = addPart(circuit, library, { type, x, y, name: isInstrument(type) && type !== 'level' && type !== 'clock' && !isContact(type) ? name : '', ...more });
     ids.set(name, circuit.parts.at(-1)!.id);
   }
   const end = (text: string): End => {

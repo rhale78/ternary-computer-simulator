@@ -11,7 +11,7 @@ The contract is in [02-machine.md](../spec/02-machine.md), sections k=3 and k=4.
 | Ports | keyboard 27 to 29, mouse 34 to 40 |
 | Interrupts | line 1 while a key waits, line 3 while the mouse has news |
 | Gates / flip-flops | 502 / 63 |
-| Transistors | 11,343 |
+| Transistors | 11,343<!--=u11.transistors--> |
 | Not made of gates | `u11/keys`, your keyboard and mouse, and the cells of the queue |
 
 Counted on 2026-12-26. Until that day the whole chip was a macro.

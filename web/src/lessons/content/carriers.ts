@@ -58,7 +58,7 @@ export const CARRIERS: Lesson[] = [
         text: `Rows three and four carry ten sectors from one place on the disk to another. In row three the controller [[u12|U12]] reads them into the memory and then writes them back.
           Nobody wants to look at them there, and yet every tryte goes over the bus twice.
 
-          That takes about 45,000 cycles. U12 is polite: after 27 moves it leaves the bus to the processor for 162 cycles, not 27. The program counts far more than in row two,
+          That takes about 30,000 cycles. U12 is polite: after 27 moves it leaves the bus to the processor for 81 cycles, not 27. The program counts far more than in row two,
           and the copy takes its time.`,
         widget: {
           kind: 'quiz',

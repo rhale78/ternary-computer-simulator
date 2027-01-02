@@ -4,7 +4,7 @@
 **Level:** College.
 **Time:** 75 minutes
 **You need:** the .NET SDK, lesson 14. `tern` stands for `dotnet run --project src/TernarySim.Cli --`.
-**You will have:** a table of what an ordinary program cannot do, the overhang measured, and a report on one repair.
+**You will have:** a table of what an ordinary program cannot do, and a report on a hole that was found and closed, with what the repair costs.
 
 ## Part A. Attempts (30 minutes)
 
@@ -23,18 +23,19 @@
 2. Page of the address 29889: ______ (729 × page − 4 = 29,885). Check: ______
 3. Add three attempts of your own and fill in: ______ ______ ______ Which did you expect to trap and not?  ______
 
-## Part B. The overhang (25 minutes)
+## Part B. The hole that was closed (25 minutes)
 
 4. Copy `docs/book/6-deep/examples/guard-overhang.asm` and run it with `tern run --bare`. Copy C, D, E: ______ ______ ______
-5. What is C divided by 3⁹ (19,683)? ______ What does it tell you? ______
-6. Change the marker of page 41 from 777 to 5 (`MOV A, 777`). C is now: ______ Check: 5 × 19,683 = ______
-7. Change the program so that the word load is at 29,523 instead of 29,524 (one tryte earlier). What happens to C? ______ Why? ______
-8. Which tryte of page 41 does the **store** overwrite? ______ Is that visible in the output? ______
+5. Which page does D name? ______ (D = 729 × page − 4.) The word begins in page 40. Why is that not the page in D? ______
+6. Before the repair the same program gave C = 15,293,691. Divide that by 3⁹ (19,683): ______ What had the program read? ______
+7. Change `LD C, [X]` to `LDT C, [X]`. Does the load trap now? ______ Which instruction traps instead? ______ Why does a tryte at 29,524 need no second page? ______
+8. Change X to 29,523 instead (and put `LD` back). Which instructions trap now? ______ Why? ______
 
-## Part C. A repair (20 minutes)
+## Part C. What the repair costs (20 minutes)
 
-9. Pick one repair from lesson 14 (a worthless first tryte, a gap page, or checking both trytes) and say how you would carry it out **in this program**. ______
-10. Carry out the first one: set the marker of page 41 to 0 before the ordinary program starts. Run it. C: ______ E: ______ What did the repair fix, and what did it not? ______
+9. Grant page 41 as well: put `MOV A, 29890` and one more `MTS CAUSE, A` behind the first `MTS CAUSE, A`. Replace the lines from `LD C, [X]` to `LDT D, [Y]` by a loop: `MOV D, 1000`, then `again:   LD C, [X]`, then `DJNZ D, again`. Run it with X = 29,522 and with X = 29,524. Cycles: ______ ______ Difference for each load: ______
+10. The data cache is on. Why does the load at 29,522 cost no waiting, and what are the two extra cycles at 29,524? (The book chapter says it.) ______
+11. Another repair would have been a page without an entry above every block. What does that cost, and who has to know the rule? ______
 
 ## Hand in
 

@@ -125,6 +125,13 @@ void __put(FILE *f, const char *from, int count)
     }
     while (count > 0) {
         int part = f->size - f->pos;
+        if (f->pos == 0 && count >= f->size) {
+            part = count - count % f->size;
+            write_out(f, from, part);      /* large pieces do not need the buffer */
+            from += part;
+            count -= part;
+            continue;
+        }
         if (part > count) {
             part = count;
         }
@@ -276,17 +283,13 @@ static int get_shared(FILE *f)
     return c;
 }
 
-int getc(FILE *f)
+/* 2027-01-01: getc, putc, fgetc and fputc are in chars.asm. This is what getc does when the buffer is empty or there are several threads. */
+int __getc_rest(FILE *f)
 {
     if (__lock) {
         return get_shared(f);
     }
     return f->writing || f->pos >= f->end ? first_of_next(f) : f->buffer[f->pos++];
-}
-
-int fgetc(FILE *f)
-{
-    return getc(f);
 }
 
 int getchar(void)
@@ -320,6 +323,18 @@ int fread(void *to, int size, int count, FILE *f)
     while (done < wanted) {
         int part;
         if (f->writing || f->pos >= f->end) {
+            if (!f->writing && f->buffer && !f->eof && f != stdin && wanted - done >= f->size) {
+                part = wanted - done;      /* as in __put: only the rest goes through the buffer */
+                part = __syscall(SYS_READ, f->handle, (int)(p + done), part - part % f->size, 0);
+                if (part > 0) {
+                    done += part;
+                    continue;
+                }
+                if (part == 0) {
+                    f->eof = 1;            /* do not ask again: a console says it only once */
+                    break;
+                }
+            }
             if (!fill(f)) {
                 break;
             }
@@ -336,21 +351,39 @@ int fread(void *to, int size, int count, FILE *f)
     return size > 0 ? done / size : 0;
 }
 
-char *fgets(char *line, int size, FILE *f)
+/* The rest of a line with its end, but at most room trytes: how many there were, 0 at the end of the file. */
+int __line(FILE *f, char *line, int room)
 {
     int used = 0;
     __enter(&f->lost);
-    while (used < size - 1) {
-        int c = f->writing || f->pos >= f->end ? first_of_next(f) : f->buffer[f->pos++];
-        if (c == EOF) {
+    while (used < room) {
+        int part;
+        char *end;
+        if ((f->writing || f->pos >= f->end) && !fill(f)) {
             break;
         }
-        line[used++] = c;
-        if (c == '\n') {
+        part = f->end - f->pos;
+        if (part > room - used) {
+            part = room - used;
+        }
+        end = memchr(f->buffer + f->pos, '\n', part);
+        if (end) {
+            part = end + 1 - (f->buffer + f->pos);
+        }
+        memcpy(line + used, f->buffer + f->pos, part);
+        f->pos += part;
+        used += part;
+        if (end) {
             break;
         }
     }
     __leave(&f->lost);
+    return used;
+}
+
+char *fgets(char *line, int size, FILE *f)
+{
+    int used = __line(f, line, size - 1);
     line[used] = 0;
     return used ? line : NULL;
 }
@@ -384,7 +417,8 @@ static int put_shared(FILE *f, const char *text, int count, int c)
     return f->error ? EOF : c;
 }
 
-int putc(int c, FILE *f)
+/* What putc of chars.asm leaves: the first character, a string, the end of the buffer or of a line, and several threads. */
+int __putc_rest(int c, FILE *f)
 {
     if (__lock) {
         return put_shared(f, NULL, 0, c);
@@ -403,11 +437,6 @@ int putc(int c, FILE *f)
         return empty(f) ? EOF : c;
     }
     return c;
-}
-
-int fputc(int c, FILE *f)
-{
-    return putc(c, f);
 }
 
 int putchar(int c)

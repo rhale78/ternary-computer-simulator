@@ -7,7 +7,7 @@ namespace TernarySim.Hardware.Datapath;
 /// <param name="FastAdder">Uses the carry-select adder instead of the ripple adder.</param>
 public sealed record AluOptions(bool FastAdder = false);
 
-/// <summary>The arithmetic and logic unit for ops 5 to 22 and 28 to 30.</summary>
+/// <summary>The arithmetic and logic unit for ops 5 to 22 and 28 to 30, and the products of DOT.</summary>
 public static class Alu
 {
     private const int Width = 18;
@@ -88,6 +88,8 @@ public static class Alu
             [Op.Nti] = -4, [Op.Sgn] = -3, [Op.Pti] = -2,
             [Op.And] = -1, [Op.Cns] = 0, [Op.Or] = 1,
             [Op.Msk] = 2, [Op.Xor] = 3, [Op.Abs] = 4,
+            // The Memory stage adds them up.
+            [Op.Dot] = 2,
         };
         return Logic.Synthesize(
             "AluDecoder",

@@ -15,6 +15,12 @@ public sealed class BlockMoverTests
     private const int Area = 4800;
     private const int AreaSize = 2400;
     private const int DiskArea = 9000;
+
+    /// <summary>
+    /// What the processor itself reads and writes at any time. 2026-12-31: that was in the middle of the area. Now the program goes on while another chip has the bus,
+    /// and what it sees of memory that is moving at that moment is not defined. It looks at the area only when everybody is done.
+    /// </summary>
+    private const int Private = 13_000;
     private const int Upper = RandomProgram.Upper;
 
     [Theory]
@@ -26,6 +32,14 @@ public sealed class BlockMoverTests
     public void Both_engines_need_the_same_cycles(int waits)
     {
         Compare(waits, 1000 * waits, 40);
+    }
+
+    /// <summary>Two chips that come first one after the other, and a loan that begins while HLT still waits behind a multiplication.</summary>
+    [Fact]
+    public void Programs_that_once_differed_need_the_same_cycles()
+    {
+        int[] programs = [383, 269, 395, 41, 105];
+        Compare(0, 200_000, programs.Length, only: programs);
     }
 
     /// <summary>Everything that is moved, looked for and drawn lies in the upper RAM, whose bytes the large caches keep and the small ones never do.</summary>
@@ -59,7 +73,7 @@ public sealed class BlockMoverTests
     {
         int busy = 0;
         int bursts = 0;
-        Parallel.For(0, 40, new ParallelOptions { MaxDegreeOfParallelism = 4 }, (int index) =>
+        Parallel.For(0, 40, new ParallelOptions { MaxDegreeOfParallelism = 6 }, (int index) =>
         {
             int seed = 50_000 + (100 * waits) + index;
             TestMemory image = Program(seed, interrupts: false, watchesClock: false, block);
@@ -122,15 +136,15 @@ public sealed class BlockMoverTests
         {
             if (random.Next(60) == 0)
             {
-                board.Set("HOLD", board.Get("HOLD") > 0 ? -1 : 1);
+                board.Set("STOP", board.Get("STOP") > 0 ? -1 : 1);
                 board.Settle();
             }
             bool owns = gates.ReadDevices().Mover.Owns;
-            Assert.False(owns && board.Get("HLDA") > 0, "HLDA is + although the block mover has the bus.");
+            Assert.False(owns && board.Get("STOPPED") > 0, "STOPPED is + although the block mover has the bus.");
             Assert.False(board.HasConflict);
-            waited = board.Get("HOLD") > 0 && board.Get("HLDA") < 0 ? waited + 1 : 0;
+            waited = board.Get("STOP") > 0 && board.Get("STOPPED") < 0 ? waited + 1 : 0;
             longest = Math.Max(longest, waited);
-            granted += board.Get("HLDA") > 0 ? 1 : 0;
+            granted += board.Get("STOPPED") > 0 ? 1 : 0;
             board.Step();
         }
         Assert.False(gates.ReadDevices().Mover.Status > 0, "The transfer has not come to its end.");
@@ -238,19 +252,32 @@ public sealed class BlockMoverTests
         Assert.True(seen.Count > 10);
     }
 
-    private static void Compare(int waits, int firstSeed, int programs, bool large = false, int block = 0)
+    /// <param name="only">Numbers of programs, when it is not all from the first one on.</param>
+    private static void Compare(int waits, int firstSeed, int programs, bool large = false, int block = 0, int[]? only = null)
     {
         Lock gate = new Lock();
         List<string> wrong = [];
         long lent = 0;
-        Parallel.For(0, programs, new ParallelOptions { MaxDegreeOfParallelism = 4 }, (int index) =>
+        Parallel.ForEach(only ?? [.. Enumerable.Range(0, programs)], new ParallelOptions { MaxDegreeOfParallelism = 6 }, (int index) =>
         {
             int seed = firstSeed + index;
             int features = index % 32;
-            TestMemory image = Program(seed, interrupts: index % 3 != 0, watchesClock: true, block);
+            TestMemory image = Program(seed, interrupts: index % 3 != 0, watchesClock: true, block, spoilsA: only is not null);
             Computer one = Create(image, features, waits, seed, large, block);
             FastEngine fast = new FastEngine(one);
-            StopReason modelEnds = fast.Run(1_000_000);
+            StopReason modelEnds;
+            try
+            {
+                modelEnds = fast.Run(1_000_000);
+            }
+            catch (InvalidOperationException e)
+            {
+                lock (gate)
+                {
+                    wrong.Add($"seed {seed} features {features}: {e.Message}");
+                }
+                return;
+            }
             Computer two = Create(image, features, waits, seed, large, block);
             GateEngine gates = new GateEngine(two, new CpuOptions(LargeCache: large)) { SkipIdleCycles = seed % 2 == 0 };
             StopReason circuitEnds = gates.Run(1_000_000);
@@ -274,7 +301,7 @@ public sealed class BlockMoverTests
                 : conflict ? "two drivers fight on a wire"
                 : same < log.Length ? $"note {same}: {log[same]}, on gates {logOnGates[same]}"
                 : !one.Cpu.Registers.SequenceEqual(two.Cpu.Registers) ? $"registers {string.Join(' ', one.Cpu.Registers)}, on gates {string.Join(' ', two.Cpu.Registers)}"
-                : !one.Memory.Ram.AsSpan().SequenceEqual(two.Memory.Ram) || !one.Memory.Upper.SequenceEqual(two.Memory.Upper) ? "memory differs"
+                : !one.Memory.Ram.AsSpan().SequenceEqual(two.Memory.Ram) || !one.Memory.Upper.SequenceEqual(two.Memory.Upper) ? "memory differs: " + string.Join(", ", Enumerable.Range(-MemorySystem.RamMax, 2 * MemorySystem.RamMax).Where((int a) => one.Memory.ReadTryte(a) != two.Memory.ReadTryte(a)).Take(8).Select((int a) => $"{a} is {one.Memory.ReadTryte(a)}, on gates {two.Memory.ReadTryte(a)}"))
                 : Differs(one, two) is string difference ? difference
                 : one.Dma.State != two.Dma.State ? $"{one.Dma.State}, on gates {two.Dma.State}"
                 : !model.SequenceEqual(circuit) ? $"causes {string.Join(' ', model)}, on gates {string.Join(' ', circuit)}" : "";
@@ -342,7 +369,7 @@ public sealed class BlockMoverTests
         computer.WritePort(-9, control);
     }
 
-    private static Computer Create(TestMemory image, int features, int waits, int seed, bool large = false, int block = 0)
+    internal static Computer Create(TestMemory image, int features, int waits, int seed, bool large = true, int block = 0)
     {
         Computer computer = new Computer(new ComputerOptions
         {
@@ -370,7 +397,8 @@ public sealed class BlockMoverTests
     /// <summary>
     /// A loop of all sorts of instructions, among them orders for the block mover and the disk in the memory that the loop reads and writes.
     /// </summary>
-    private static TestMemory Program(int seed, bool interrupts, bool watchesClock, int block = 0)
+    /// <param name="spoilsA">As it was until 2027-01-01: after an interrupt A is 0. Programs that were kept because they showed an error need it.</param>
+    internal static TestMemory Program(int seed, bool interrupts, bool watchesClock, int block = 0, bool spoilsA = false)
     {
         Random random = new Random(seed);
         TestMemory image = new TestMemory();
@@ -382,7 +410,7 @@ public sealed class BlockMoverTests
             Out(w, 10, 1);
             Out(w, 20, 1);
         }
-        w.Mov(Reg.Y, block + Area + 600).Mov(Reg.C, 3).Mov(Reg.D, 5).Mov(Reg.E, 7).L(Op.Mov, Reg.FP, Reg.A, 3);
+        w.Mov(Reg.Y, block + Private).Mov(Reg.C, 3).Mov(Reg.D, 5).Mov(Reg.E, 7).L(Op.Mov, Reg.FP, Reg.A, 3);
         w.R(Op.Sei, Reg.A, (Reg)(interrupts ? 1 : -1)).Label("again");
         Reg[] free = [Reg.C, Reg.D, Reg.E];
         for (int i = 0; i < 40; i++)
@@ -390,7 +418,7 @@ public sealed class BlockMoverTests
             Reg one = free[random.Next(3)];
             Reg two = free[random.Next(3)];
             string next = "next" + i;
-            switch (random.Next(22))
+            switch (random.Next(23))
             {
                 case 0:
                     w.R(Op.Mul, one, two);
@@ -406,6 +434,13 @@ public sealed class BlockMoverTests
                     break;
                 case 6 or 7 or 8:
                     Order(w, seed, random, i, always: !watchesClock, block + Area);
+                    break;
+                case 22:
+                    // Everything is done, and what the chips have written must be there, whatever the cache has kept from before.
+                    Wait(w, "quiet" + i);
+                    Wait(w, "rests" + i, 58);
+                    w.Label("still" + i).I(Op.In, Reg.A, Reg.A, 111).I(Op.Cmp, Reg.A, Reg.A, 15).To("still" + i, Op.Jmp, Cond.GT, Form.I);
+                    w.L(Op.Lda, one, Reg.A, block + Area + 700 + random.Next(300)).L(Op.Lda, two, Reg.A, block + DiskArea + random.Next(300)).R(Op.Xor, one, two);
                     break;
                 case 9:
                     w.To(next, Op.Jmp, random.Next(3) switch { 0 => Cond.AL, 1 => Cond.EQ, _ => Cond.GT }, Form.L).R(Op.Mul, one, two).Label(next);
@@ -446,7 +481,16 @@ public sealed class BlockMoverTests
         w.Label("tick").Special(Op.Mfs, Reg.B, SpecialReg.Cyc).R(Op.Stp, Reg.B, Reg.X).Special(Op.Mfs, Reg.B, SpecialReg.Epc).R(Op.Stp, Reg.B, Reg.X);
         w.R(Op.Stp, Reg.A, Reg.X);
         Out(w, 9, 1);
-        w.R(Op.Ldp, Reg.A, Reg.X).I(Op.Sub, Reg.X, Reg.X, 2);
+        // 2027-01-01: LDP came before SUB and so A was always 0 after an interrupt. A loop that waits for a chip could end too early then,
+        // and the program read memory that was being moved.
+        if (spoilsA)
+        {
+            w.R(Op.Ldp, Reg.A, Reg.X).I(Op.Sub, Reg.X, Reg.X, 2);
+        }
+        else
+        {
+            w.I(Op.Sub, Reg.X, Reg.X, 2).R(Op.Ldp, Reg.A, Reg.X);
+        }
         w.R(Op.Reti);
         w.At(Vectors - 90).To("tick", Op.Jmp, Cond.AL, Form.L);
         w.Finish();

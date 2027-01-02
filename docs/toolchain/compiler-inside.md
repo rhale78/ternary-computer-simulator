@@ -1227,6 +1227,116 @@ This works for the logic instructions (`AND`, `OR`, `XOR`, ...), whose `S` is al
 
 Other peephole results shown on this page: `JLE .L4` over a `RET` became `RETLE` (the example function and `sum`), and unused labels were removed everywhere.
 
+### The level `-O2`
+
+Everything above is what `tern cc` does by itself. `tern cc -O2` adds four passes. The system programs of TernDOS, its kernel and the C library are built with it; your programs and the listings in the books are not, unless you ask. Since 2027-01-01. `CC` in TernDOS does not have it.
+
+| Pass | Where | What it does |
+|---|---|---|
+| `Inliner` | before phase 6, when all functions of the file are in the linear form | writes the body of a tiny function where it is called |
+| `TailCalls` | after phase 6 | a call that is the last thing a function does becomes a jump |
+| `Divisions` | after `TailCalls` | `n / d` and `n % d` become one `DIVM` |
+| `Scheduler` | at the very end | puts something useful into the cycle after a load |
+
+**Tiny functions.** The way to a function and back is often longer than what it does there. And when the body stands in the caller, the other passes see both together:
+
+```c
+static int larger(int a, int b) { return a > b ? a : b; }
+int width(int w) { return larger(w, 20); }
+```
+
+```asm
+width:                          ; before: and larger has 6 more
+        PUSH  FP
+        MOV   FP, SP
+        LD    A, [FP+4]
+        MOV   B, 20
+        PUSH  B
+        PUSH  A
+        CALL  larger
+        ADD   SP, SP, 4
+        POP   FP
+        RET
+```
+
+```asm
+width:                          ; after
+        LD    A, [SP+2]
+        CMP   A, 20
+        RETGT
+        MOV   A, 20
+        RET
+```
+
+A function is tiny if it has at most 14 instructions in the linear form, no loop, no array and no `asm`. Why 14? The time of 20 everyday commands was measured for four limits:
+
+| Up to | 8 | 14 | 20 | 28 |
+|---|---|---|---|---|
+| less time | 3.0 % | **6.3 %** | 6.2 % | 6.8 % |
+
+With 28, `CC.EXE` grew by 18 %. More code means more misses in the instruction cache, and at some point the cure is worse than the illness.
+
+**The last call.** `find_after` has nothing left to do when `find` returns. So `find` may just as well return to the caller of `find_after`, and the argument goes where the old one was:
+
+```c
+int find(const char *s, int c);
+int find_after(const char *s, int c) { return find(s + 1, c); }
+```
+
+```asm
+find_after:                     ; before
+        PUSH  FP
+        MOV   FP, SP
+        LD    A, [FP+4]
+        LD    B, [FP+6]
+        PUSH  B
+        ADD   A, A, 1
+        PUSH  A
+        CALL  find
+        ADD   SP, SP, 4
+        POP   FP
+        RET
+```
+
+```asm
+find_after:                     ; after
+        LD    A, [SP+2]
+        ADD   A, A, 1
+        ST    [SP+2], A
+        JMP   find
+```
+
+`c` is not touched at all: it lies in the right place already. It stays a call when the other function takes more arguments than this one got, when somebody has the address of a local variable, and in a function that calls `setjmp`.
+
+**Two results from one division.** `DIVM` works out quotient and remainder together. `n / 10` beside `n % 10` needs only one division on every level ([above](#every-optimisation-before-and-after)), because 10 is a cheap factor. This pass is for the others, above all for a divisor that the compiler does not know:
+
+```c
+int digits(int n, int base) { int s = 0; while (n) { s += n % base; n /= base; } return s; }
+```
+
+```asm
+.L1:                            ; before        .L1:                    ; after
+        MOV   B, C                                      MOV   C, D
+        MOD   B, D              ; 20 cycles             DIVM  C, B      ; 20 cycles
+        ADD   A, B                                      ADD   A, B
+        DIV   C, D              ; 20 cycles             MOV   B, C
+```
+
+`i / d + i % d` in a loop takes 29 cycles for a round and not 48. It is rare: in 130 files of the system there are three such places.
+
+**The cycle after a load.** What a load brings is there one cycle too late for the next instruction. In `a[0] * 3 + b[1]` the multiplication would have to wait for the first load; now the second load fills the time:
+
+```asm
+        LD    A, [A]            ; before        LD    A, [A]            ; after
+        SHL   A, A, 1           ; waits         LD    B, [B+2]
+        LD    B, [B+2]                          SHL   A, A, 1
+        ADD   A, B              ; waits         ADD   A, B              ; waits
+```
+
+**What it costs you.** In the debugger, a function that was written into another one does not appear in the list of calls, and a function that ended with a jump is gone from it. To follow a program step by step, leave `-O2` out.
+
+**A mistake worth telling.** The first version of the second pass took an argument for "still in its place" if its register was written only once. That is right, until nobody reads the old value: then an earlier pass removes the load, and the one write left is a *new* value. `a = b * 3; return show(a);` showed the old `a`. Thousands of random programs had not found it, because in large functions nearly every parameter is read somewhere. A reviewer found it by asking what "written once" really proves. Now there are random programs with tiny functions that do nothing but change a parameter and pass it on.
+
 ### The code of `??` and `branch`
 
 A `branch` or `??` is one `CMP` or `TST` and a `BR3`; see [tern-c.md](tern-c.md#branch).
@@ -1247,7 +1357,7 @@ Tests are in `tests/TernarySim.Toolchain.Tests`. The central one is **differenti
 
 - `FuzzTests` builds random programs (as C text, together with a model of what they must print written in C#) and runs each one with the optimiser **off and on**, on `MiniCpu`, a small interpreter of the instruction set that is independent of the machine model. All outputs must equal the model. Settings: `TERNARYSIM_FUZZ="first,count"` chooses the seeds (default 1 to 300); each run has a 10 s timeout and a limit of 3 million instructions. Seed 16453 is a regression seed from a bug that was found and fixed.
 - `MemoryFuzzTests` does the same for programs with pointers, structs, arrays and side effects. It has no model; the output of the optimised program must equal the output of the plain one. `TERNARYSIM_FUZZ_MEMORY="first,count"` chooses the seeds (default 1 to 150), and `TERNARYSIM_FUZZ_OUT` names a folder where failing programs are written.
-- Every test that uses the helper `CProgram.Expect` runs its program in both modes.
+- Every test that uses the helper `CProgram.Expect` runs its program on all levels: `-O0`, the ordinary one, and `-O2` with two limits for tiny functions.
 
 The other test files check the pieces: `AssemblerTests` (27 tests), `FormatTests` (5), `MiniCpuTests` (3), `CodeShapeTests` (18, which check that the optimiser produces the shape of code it should: a `DJNZ` here, a `[X]+` there), `DiagnosticTests` (7), `PreprocessorTests` (8), `ProgramBuilderTests` (11), `ProgramTests` (28), `SuspectTests` (23), `SystemStyleTests` (31), and the two fuzz classes. (Counts are the number of `[Fact]` and `[Theory]` attributes in each file; a theory runs several cases.) The test run itself was not part of this documentation task; the examples in this chapter were each compiled and run, as the text says.
 

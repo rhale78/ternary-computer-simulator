@@ -6,6 +6,8 @@
 **You need:** the .NET SDK, lesson 9. `tern` stands for `dotnet run --project src/TernarySim.Cli --`.
 **You will have:** a map of the addresses that conflict, a measured hit gain for two array sizes, and a layout fix of your own.
 
+**Use the small caches in the whole lab:** `tern run --bare file --small-cache`. The standard ones are three times as large, and these programs would fit into them without a conflict.
+
 ## Part A. The conflict map (25 minutes)
 
 1. Run `code/two-loads.asm` for GAP = 6, 100, 727, 728, 729, 730, 731, 1000 and 1458 (edit `.equ GAP`). Cycles:
@@ -40,6 +42,10 @@
 9. Choose a new OFFSET so that the arrays use different places of the cache (hint: 729 is the size; half of it is 365). Which did you choose, and what do you get? ______
 10. Try OFFSET = 1500. Cycles: ______ The arrays overlap partly: why is the result between the other two? ______
 11. What would you tell a programmer who finds a loop much slower than its instruction count suggests, and who reads two arrays in it? ______
+
+## If you have time left
+
+12. Run `two-loads.asm` with GAP 729 and then 2187, both **without** `--small-cache`. Cycles: ______ and ______ Explain both with the size of the large caches. ______
 
 ## Hand in
 

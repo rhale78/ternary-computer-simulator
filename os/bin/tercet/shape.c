@@ -32,6 +32,8 @@ static const char *shows(struct type *t)
     case T_TUPLE: return "t_show_tuple";
     case T_OBJECT: return "t_show_object";
     case T_PACKED: return "t_show_packed";
+    case T_POINTER: return "t_show_pointer";
+    case T_STRUCT: return "t_show_struct";
     case T_MAYBE: return is_boxed(t) ? "t_show_maybe_box" : nothing_of(t) ? "t_show_maybe_word" : "t_show_maybe";
     }
     return "t_show_fn";
@@ -44,6 +46,8 @@ static const char *compares(struct type *t)
     case T_MAP: return "t_compare_map";
     case T_TUPLE: return "t_compare_tuple";
     case T_OBJECT: return "t_compare_object";
+    case T_POINTER: return "t_compare_pointer";
+    case T_STRUCT: return "t_compare_struct";
     case T_MAYBE: return is_boxed(t) ? "t_compare_maybe_box" : nothing_of(t) ? "t_compare_maybe_word" : "t_compare_maybe";
     }
     return "t_compare_word";
@@ -98,6 +102,15 @@ void put_type(struct type *t)
             out("%s", parts.at);
             dos_free(parts.at);
         }
+    } else if (t->kind == T_STRUCT) {
+        struct buffer parts = { NULL, 0, 0 };
+        out("(int)\"%s\", (int)y%d_parts };\n", t->class->name->text, d->number);
+        to = &parts;
+        out("static int y%d_parts[] = { ", d->number);
+        put_struct_parts(t->class);
+        to = &data;
+        put_buffer(&parts);
+        dos_free(parts.at);
     } else if (t->kind == T_PACKED) {
         out("(int)\"%s\", (int)y%d_parts };\n", t->class->name->text, d->number);
         to = &data;

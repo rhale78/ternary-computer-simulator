@@ -34,6 +34,7 @@ public static class Bench
         computer.Switches = features.ToCfg();
         computer.WaitStates = Math.Clamp(features.WaitStates, 0, 8);
         computer.LargeCache = features.LargeCache;
+        computer.LargeGuard = features.LargeGuard;
         computer.HasMathChip = features.MathChip;
         computer.Reset();
         if (!session.RunUntil((HeadlessSession s) => stop.IsCancellationRequested || AtPrompt(s), BootCycles))
@@ -46,7 +47,7 @@ public static class Bench
         Counters? end = null;
         computer.System.ProgramEvent += (ProgramNotice notice) =>
         {
-            if (notice.Kind == ProgramEventKind.Loaded && start is null)
+            if (notice is { Kind: ProgramEventKind.Loaded, Pid: > 0 } && start is null)
             {
                 pid = notice.Pid;
                 start = Read(session);

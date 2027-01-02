@@ -13,10 +13,10 @@ Text         FIND  GREP  search in text     HEAD  TAIL   first, last lines
 Network      NET LINK  share, copy, chat    PING FTP TELNET   HELP INTERNET
 Programs     CC ASM TCT   C, asm, Tercet    TB TIDE edit BASIC, Tercet
              DEBUG   look into memory       CALC    calculator
-             SHEET TERNARY  tables, trits   DRIFT WEAVE  puzzle, pattern
+             SHEET TERNARY  tables, trits   DRIFT WEAVE  CHECK  toys, exercises
 In windows   CALENDAR TASKS CARDS CHART LOGIC MUSIC CHARMAP VIEW  pictures
-System       PS  TOP running programs       KILL    end a program
-             MEM  BENCH  memory, speed      CHKDSK  check the disk
+System       PS  TOP running programs       KILL  STORE  end one, libraries
+             MEM  BENCH  memory, speed      CHKDSK BOOTABLE  check, make disks
              VER VOL version, name of disk  DATE TIME CAL AT  the time
 Settings     SET  variables   PATH  where programs are   PROMPT  its text
 Batch files  ECHO  PAUSE  REM  IF  FOR  GOTO  CALL  SHIFT  EXIT

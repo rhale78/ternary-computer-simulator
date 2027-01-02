@@ -59,6 +59,8 @@ The full plan with reading and links is in the [week plan](week-plan.md).
 | 12 | Protection and virtual memory | [12](labs/12-the-page-guard.md) | |
 | 13 | Floating point and counters | [13](labs/13-floats-and-counters.md) | 6 |
 | 14 | Security, real processors, review | [14](labs/14-attempts-and-leaks.md) | |
+| after 10 | Extra: binary and ternary side by side | [extra](labs/15-two-worlds.md) | |
+| after 12 | Extra: a page guard with 81 entries | [extra](labs/16-81-pages.md) | |
 
 ## Grading
 

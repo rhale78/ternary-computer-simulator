@@ -235,6 +235,6 @@
 <text x="1132" y="613" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">pins A, B (18 each)</text>
 <text x="1108" y="534" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">OUT, IN</text>
 <text x="14" y="650" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">Also shared but not drawn as rails: CLK and RST from U2 to every clocked chip, SEL_* from U2 to each device, REG (two address trits), nine interrupt lines to U9, three more to U24 behind it, IRQ and VEC to U1, FLUSH wires to U2,</text>
-<text x="14" y="662" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">and HOLD / HLDA, from J2 through U12, U16 and U19 to U1. The coloured chips above are code in the quick build, or gates (Video: every gate). See board-wires.svg for the whole list, read from the netlist.</text>
+<text x="14" y="662" text-anchor="start" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">and HOLD / HLDA, from U12 through U16 and U19 to U1. The coloured chips above are code in the quick build, or gates (Video: every gate). See board-wires.svg for the whole list, read from the netlist.</text>
 </g>
 </svg>

@@ -3,20 +3,22 @@
 ; The kernel starts a program with A = argc, B = argv and SP at the top of the stack. __libc_start (start.c)
 ; sets up the environment, calls main and passes its result to exit, so the CALL below never returns.
 
-        .text
+; A shared library leaves this one out, see os/store/start.asm.
+        .func _start
 _start:
         PUSH  B
         PUSH  A
         CALL  __libc_start
+        .endfunc
 
 ; --- memory ---------------------------------------------------------------------------------------------
 ; No frame is needed: the arguments are at [SP+2], [SP+4], [SP+6]. A to E may be changed freely.
 ;
-; Large blocks go to the block mover of the board, by way of the kernel. The limits were measured on 2026-12-25, see
+; Large blocks go to the block mover of the board, by way of the kernel. The limits were measured on 2026-12-31, see
 ; "Large blocks" in docs/os/c-library.md.
 
-        .equ  COPY_LARGE, 2916          ; from here on the chip is faster
-        .equ  FILL_LARGE, 19683
+        .equ  COPY_LARGE, 1944          ; from here on the chip is faster. 2916 and 19683 when it still emptied the caches
+        .equ  FILL_LARGE, 9477
 
         .func __blockmove               ; D to, B from, C trytes, E: 1 fills with A. JEQ after it: the kernel has done it
 __blockmove:                            ; B, C and D stay
@@ -53,8 +55,8 @@ memcpy:
         LD    C, [SP+6]
         CMP   C, COPY_LARGE
         JGE   .large
-.self:  DIV   E, C, 8                   ; whole blocks of 4 words
-        JLE   .rest
+.self:  SUB   C, 8                      ; whole blocks of 4 words. 2027-01-01: without DIV and MOD, which cost 40 cycles for every short copy
+        JLT   .rest
 .block: LD    A, [B]+
         ST    [D]+, A
         LD    A, [B]+
@@ -63,12 +65,18 @@ memcpy:
         ST    [D]+, A
         LD    A, [B]+
         ST    [D]+, A
-        DJNZ  E, .block
-.rest:  MOD   E, C, 8                   ; and the odd trytes at the end
-        JLE   .done
-.tail:  LDT   A, [B]+
+        SUB   C, 8
+        JGE   .block
+.rest:  ADD   C, 6                      ; how many are left, less the first word of them
+        JLT   .odd
+.word:  LD    A, [B]+
+        ST    [D]+, A
+        SUB   C, 2
+        JGE   .word
+.odd:   CMP   C, -1
+        JNE   .done
+        LDT   A, [B]+
         STT   [D]+, A
-        DJNZ  E, .tail
 .done:  LD    A, [SP+2]
         RET
 .large: MOV   E, 0
@@ -112,20 +120,25 @@ memset:
         LD    C, [SP+6]
         CMP   C, FILL_LARGE
         JGE   .large
-.self:  SHL   A, A, 9                   ; keep the low tryte only ...
-        SHR   A, A, 9
-        MUL   A, A, 19684               ; ... and repeat it in the high tryte: 19684 = 3^9 + 1
-        DIV   E, C, 8
-        JLE   .rest
+.self:  SHL   A, A, 9                   ; the low tryte alone, in the high one ...
+        SHR   E, A, 9                   ; ... and in the low one
+        ADD   A, E
+        SUB   C, 8
+        JLT   .rest
 .block: ST    [D]+, A
         ST    [D]+, A
         ST    [D]+, A
         ST    [D]+, A
-        DJNZ  E, .block
-.rest:  MOD   E, C, 8
-        JLE   .done
-.tail:  STT   [D]+, A
-        DJNZ  E, .tail
+        SUB   C, 8
+        JGE   .block
+.rest:  ADD   C, 6
+        JLT   .odd
+.word:  ST    [D]+, A
+        SUB   C, 2
+        JGE   .word
+.odd:   CMP   C, -1
+        JNE   .done
+        STT   [D]+, A
 .done:  LD    A, [SP+2]
         RET
 .large: MOV   E, 1

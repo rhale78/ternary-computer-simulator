@@ -401,7 +401,7 @@ public sealed class ProcessTests
             """));
         system.Run("many");
         Assert.Contains("started=20", system.Screen);       // 27 without idle, SYSTEM, three shells, MANY itself and the one kept for the user
-        Assert.Contains("error=-9", system.Screen);
+        Assert.Contains("error=-17", system.Screen);        // 2026-12-31: was -9, "Not enough memory", although memory was free
         system.Run("many");
     }
 

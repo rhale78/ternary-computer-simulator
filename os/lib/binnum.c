@@ -163,6 +163,9 @@ int bin_write_wide(char *bytes, const int *a, int words, int size, int how)
 
 /* --- 32 bits --- */
 
+#ifdef __SHARED__
+void __bits_ready(void) { }
+#else
 char __coded[256];                     /* the bits of a byte as 8 trits, see bits.h */
 char __plain[3281];                    /* and back */
 
@@ -177,6 +180,7 @@ void __bits_ready(void)
         __coded[i] = c;
     }
 }
+#endif
 
 int __u16_code(int half)
 {
@@ -230,12 +234,19 @@ static int times(int a, int b, int *carry)
     return low % 65536;
 }
 
+/* 2027-01-01: the binary coprocessor multiplies and divides, where there is one. All the others stay here: to bring two numbers into binary and one
+   back takes longer than they do, which is 330 to 430 cycles with the chip. */
 void u32_mul(int *r, const int *a, const int *b)
 {
     int carry;
     int other;
-    int low = times(a[0], b[0], &carry);
-    int high = carry + times(a[0], b[1], &other) + times(a[1], b[0], &other);
+    int low;
+    int high;
+    if (u32_order(r, a, b, U32_TIMES, NULL)) {
+        return;
+    }
+    low = times(a[0], b[0], &carry);
+    high = carry + times(a[0], b[1], &other) + times(a[1], b[0], &other);
     r[0] = low;
     r[1] = high % 65536;
 }
@@ -336,6 +347,37 @@ void u32_rol(int *r, const int *a, int n)
 void u32_ror(int *r, const int *a, int n)
 {
     u32_rol(r, a, -(n % 32));
+}
+
+/* As on paper, bit by bit: the rest moves up, takes the next bit of a, and where b fits into it, it is taken off. */
+void u32_div(int *quotient, int *rest, const int *a, const int *b)
+{
+    int left[2];
+    int r[2];
+    if (u32_order(quotient, a, b, U32_DIVIDE, rest)) {
+        return;
+    }
+    left[0] = a[0];
+    left[1] = a[1];
+    r[0] = r[1] = 0;
+    for (int i = 0; i < 32; i++) {
+        int over = r[1] >= 32768;      /* the 33rd bit of the rest */
+        int c0 = left[0] >= 32768;
+        int c1 = left[1] >= 32768;
+        int c2 = r[0] >= 32768;
+        r[1] = 2 * r[1] + c2 - over * 65536;
+        r[0] = 2 * r[0] + c1 - c2 * 65536;
+        left[1] = 2 * left[1] + c0 - c1 * 65536;
+        left[0] = 2 * left[0] - c0 * 65536;
+        if (over || r[1] > b[1] || r[1] == b[1] && r[0] >= b[0]) {
+            u32_sub(r, r, b);
+            left[0]++;
+        }
+    }
+    quotient[0] = left[0];
+    quotient[1] = left[1];
+    rest[0] = r[0];
+    rest[1] = r[1];
 }
 
 int u32_compare(const int *a, const int *b)

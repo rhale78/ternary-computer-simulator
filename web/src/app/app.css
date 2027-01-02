@@ -328,6 +328,23 @@
   color: var(--fault);
 }
 
+/* The machine is on its way into the page */
+.arrival {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--film-line);
+  background: var(--film-raised);
+  font-size: var(--text-s);
+}
+.arrival progress {
+  width: 160px;
+  height: 8px;
+  accent-color: var(--gold);
+}
+
 /* First visit */
 .welcome {
   display: flex;
@@ -497,13 +514,13 @@
   vertical-align: top;
 }
 
-@media (min-width: 1461px) {
+@media (min-width: 1531px) {
   .presets-narrow {
     display: none;
   }
 }
 
-@media (max-width: 1460px) {
+@media (max-width: 1530px) {
   .presets-wide {
     display: none;
   }
@@ -519,7 +536,7 @@
   }
 }
 
-@media (max-width: 1220px) {
+@media (max-width: 1300px) {
   .top {
     flex-wrap: wrap;
     row-gap: 0;

@@ -37,7 +37,7 @@ public sealed class CyclePaperTests
         { "copy", All, "Work 3, LoadUse 1, Data 1, Branch 1" },
         // CALL 1 slot, RET 3, DJNZ 1; the return address goes to memory and comes back out of the cache.
         { "call", All, "Work 4, Data 2, Branch 5" },
-        // Three trytes per instruction and exactly twice the size of the cache, so everything is always thrown out before it is needed again.
+        // Three trytes per instruction and exactly twice the size of the small cache, so everything is always thrown out before it is needed again.
         { "too large", All, "Work 487, Instructions 974, Branch 3" },
     };
 
@@ -84,6 +84,7 @@ public sealed class CyclePaperTests
     {
         const int start = 1000;
         Computer computer = Asm.NewComputer(cfg, Waits);
+        computer.LargeCache = name != "too large";
         computer.Cpu.Registers[Asm.E + 4] = rounds;
         computer.Cpu.Registers[Asm.X + 4] = 3000;
         computer.Cpu.Registers[Asm.Y + 4] = 6100;

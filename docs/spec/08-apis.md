@@ -147,13 +147,13 @@ public static class Snapshot
 
 ```csharp
 namespace TernarySim.Hardware;
-public sealed record CpuOptions(bool FastAdder = false, bool LargeCache = false);
+public sealed record CpuOptions(bool FastAdder = false, bool LargeCache = true, bool EveryGate = false, bool LargeGuard = false);
 public static class T18
 {
     public static ModuleDef Build(CpuOptions options);
     public static IReadOnlyDictionary<string, string> Registers { get; }   // "A", "PC", "S", "IVEC" ... -> register path inside the CPU
     public static IMacroBehavior? CreateMacro(InstanceNode node);          // the cache memories; null for any other part
-    // Load only while HLDA is +; Store gives a consistent state only then. After a change of memory, hold CFLUSH at + for one cycle before releasing HOLD.
+    // Load only while STOPPED is +; Store gives a consistent state only then. After a change of memory, hold CFLUSH at + for one cycle before releasing STOP.
     public static void Load(ICircuitSimulator simulator, string cpuPath, CpuState state);
     public static void Store(ICircuitSimulator simulator, string cpuPath, CpuState state);
 }
@@ -169,7 +169,7 @@ public sealed class PipelineCounters                     // adds snapshots up: C
 public static class Board
 {
     public const string CpuPath = "u1";
-    public static ModuleDef Build(CpuOptions options);   // the top module TERN1 (TERN1Fast with carry-select adders, TERN1Large with large caches, TERN1FastLarge with both)
+    public static ModuleDef Build(CpuOptions options);   // the top module TERN1 (TERN1Fast with carry-select adders, TERN1Small with small caches, TERN1FastSmall with both)
     public static Design Elaborate(CpuOptions options);  // the same expanded, made once and shared
     public static IMacroBehavior CreateMacro(InstanceNode node, Computer computer);
 }

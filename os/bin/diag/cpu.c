@@ -6,7 +6,7 @@ extern int diag_vectors[];                 /* vectors.asm */
 
 static const char *const registers[REGISTERS] = { "SP", "FP", "Y", "X", "A", "B", "C", "D", "E" };
 static const char *const names[] = { "MOV", "ADD", "SUB", "ADC", "SBB", "CMP", "NEG", "ABS", "SGN", "AND", "OR", "XOR", "MSK",
-    "SHL", "SHR", "ROL", "NTI", "PTI", "MUL", "MULH", "DIV", "MOD", "SET", "CNS", "DAA", "DAS" };      /* from 5 on */
+    "SHL", "SHR", "ROL", "NTI", "PTI", "MUL", "MULH", "DIV", "MOD", "SET", "CNS", "DAA", "DAS", "DOT" };      /* from 5 on */
 
 int want[REGISTERS];
 static char table[2 * PAGE];               /* room for 81 vectors at a multiple of 729 */
@@ -63,7 +63,7 @@ int is_right(const char *name, int path)
 {
     if (step_path != path) {
         if (step_path == TRAPPED) {
-            fail("%s: trap %d", name, step_cause @ 40);
+            fail("%s: trap %d, page %d", name, step_cause @ 40, step_cause >> 6);
         } else {
             fail("%s went the wrong way", name);
         }
@@ -97,7 +97,7 @@ static int has_form(int op, int form)
     if (op >= 18 && op <= 20) {
         return form == FORM_I;
     }
-    return op <= CMP || op >= 14 && op <= 17 || op >= 23 && op <= MOD || op == 28;
+    return op <= CMP || op >= 14 && op <= 17 || op >= 23 && op <= MOD || op == 28 || op == 31;
 }
 
 static void run_case(const int *v, int form, int n)
@@ -161,7 +161,7 @@ void test_arithmetic(void)
 
 void test_logic(void)
 {
-    run_cases(14, 22, 28, 0);
+    run_cases(14, 22, 28, 31);
     for (int i = 0; i < 300; i++) {
         one = dos_random();
         two = dos_random();
@@ -171,9 +171,33 @@ void test_logic(void)
     }
 }
 
+/* MULW and DIVM: rs and rd in, and a result for each of them. In one register there is room for the one of rd only. */
+static void run_pair(const char *name, int op, int n)
+{
+    int rd = n % 9;
+    int rs = n / 9 % 9;
+    int rest;
+    prepare();
+    step_in[rs] = dos_random();
+    step_in[rd] = dos_random() >> n % 14 | 1;
+    one = step_in[rs];
+    two = step_in[rd];
+    put(FORM_R, op, rd, rs, 0);
+    expect_all();
+    rest = op == MULW ? __mulh(one, two) : one % two;
+    want[rs] = rest;
+    want[rd] = op == MULW ? one * two : one / two;
+    go();
+    is_right(name, FELL) && same_flags(name, rest <=> 0);
+}
+
 void test_products(void)
 {
     run_cases(23, 26, 29, 30);
+    for (int i = 0; i < 162; i++) {
+        run_pair("MULW", MULW, i);
+        run_pair("DIVM", DIVM, i);
+    }
     for (int i = 0; i < 300; i++) {
         one = dos_random();
         two = dos_random() >> i % 14;
@@ -406,12 +430,13 @@ static void test_refused(const char *name, int form, int op, int rd, int rs, int
 }
 
 /* The guard has nine sets of three entries, and the lowest two trits of a page choose the set. step_run() needs up to four
-   pages itself. A page of another set cannot push one of them out. (Until 2026-12-26 there were 27 sets of one.) */
+   pages itself. A page of another set cannot push one of them out. (Until 2026-12-26 there were 27 sets of one.)
+   The large guard has 27 sets of three. Two pages in different sets of the nine are in different sets of the 27 as well. */
 int is_free_set(int page)
 {
     int used[4];
     used[0] = (int)step_in;
-    used[1] = (int)&step_guard;
+    used[1] = (int)step_in + 71;       /* the last tryte of old_vectors, see step.asm */
     used[2] = (int)step_code;
     used[3] = (int)step_end;
     for (int i = 0; i < 4; i++) {

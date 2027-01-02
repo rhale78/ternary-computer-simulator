@@ -35,6 +35,7 @@ public sealed record SystemBuildResult(
 public static partial class SystemBuilder
 {
     public const int RomBase = -1_604_164;
+    private const int RomSize = 19_683;
     public const int BootBase = -790_000;
     public const int KernelBase = -729_360;
     private const string VolumeLabel = "TERNDOS";
@@ -69,18 +70,29 @@ public static partial class SystemBuilder
         bool systemFits = TryStore("kernel", copyProblems, () => InstallSystem(volume, boot!, kernel!));
         CopyTree(volume, lib, @"C:\LIB", copyProblems);
         CopyTree(volume, Path.Combine(osFolder, "samples"), @"C:\SAMPLES", copyProblems);
+        CopyTree(volume, Path.Combine(osFolder, "alone"), @"C:\BOOT", copyProblems);
         CopyTree(volume, Path.Combine(osFolder, "disk"), @"C:\", copyProblems, keepCase: true);
         if (library is not null)
         {
             TryStore("LIBC.ASM", copyProblems, () => volume.WriteText(@"C:\LIB\LIBC.ASM", library.Text));
             TryStore("LIBC.IDX", copyProblems, () => volume.WriteText(@"C:\LIB\LIBC.IDX", IndexLibrary(library.Text)));
         }
-        List<string> failed = [];
+        SharedLibrarySet shared = SharedLibraryBuilder.BuildAll(osFolder);
+        copyProblems.AddRange(shared.Diagnostics);
         List<ProgramNames> names = [];
+        TryStore("STORE", copyProblems, () => names = InstallStore(volume, shared));
+        TryStore("SHARED.IDX", copyProblems, () =>
+        {
+            foreach ((string path, short[] trytes) in LibraryReferences(osFolder, shared))
+            {
+                volume.WriteFile(path, trytes);
+            }
+        });
+        List<string> failed = [];
         foreach (ProgramSource program in programs)
         {
             AssemblyOutput output = built[program.Target];
-            bool isSample = program.Target.StartsWith(@"C:\SAMPLES\", StringComparison.Ordinal);
+            bool isSample = program.Target.StartsWith(@"C:\SAMPLES\", StringComparison.Ordinal) || program.Target.StartsWith(@"C:\BOOT\", StringComparison.Ordinal);
             if (!output.Success || !TryStore(program.Target, copyProblems, () => InstallProgram(volume, program.Target, output, isSample)))
             {
                 failed.Add(program.Target);
@@ -112,7 +124,18 @@ public static partial class SystemBuilder
 
     public static AssemblyOutput BuildRom(string osFolder)
     {
-        return AssembleAbsolute(osFolder, Path.Combine(osFolder, "bios", "bios.asm"), RomBase, 19_683);
+        string folder = Path.Combine(osFolder, "bios");
+        string first = Path.Combine(folder, "bios.asm");
+        // 2026-12-31: first stood in front. The processor starts at the centre of the ROM, and the lower half was empty but for the vectors. Now the C part
+        // lies there. What the assembler adds, the library and all constants, comes at the end. A .org that goes back says when the half is full.
+        // List<string> files = [first, .. SourcesIn(folder).Where(file => !file.Equals(first, StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal)];
+        List<string> files = [.. SourcesIn(folder).Where(file => !file.Equals(first, StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal), first];
+        AssemblerOptions options = new() { AbsoluteBase = RomBase, Include = Beside(osFolder) };
+        AssemblyOutput output = ProgramBuilder.Build([.. files.Select(file => Read(osFolder, file))], Path.Combine(osFolder, "lib"), options, withRuntime: false);
+        int size = (output.Program?.Image.Length ?? 0) + (output.Program?.BssSize ?? 0);
+        return size > RomSize || output.Program?.BssSize > 0
+            ? output with { Success = false, Diagnostics = [.. output.Diagnostics, new Diagnostic(first, 0, size > RomSize ? $"{size} trytes do not fit into the {RomSize} of the ROM." : "Nobody can write to a ROM: a variable of the file is not possible there.", true)] }
+            : output;
     }
 
     public static AssemblyOutput BuildBoot(string osFolder)
@@ -120,15 +143,19 @@ public static partial class SystemBuilder
         return AssembleAbsolute(osFolder, Path.Combine(osFolder, "boot", "boot.asm"), BootBase, 729);
     }
 
-    /// <summary>trap.asm comes first, because the kernel begins with its vector table, and zend.asm last, because it marks the end.</summary>
+    /// <summary>
+    /// trap.asm comes first, because the kernel begins with its vector table, and zend.asm last, because it marks the end. library.c stands before it: it only
+    /// runs while a program is loaded, and between the others it moved what runs all the time to places in the small instruction cache that drive each other
+    /// out (measured on 2027-01-01: a system call took 343 cycles there and 200 here).
+    /// </summary>
     public static AssemblyOutput BuildKernel(string osFolder)
     {
         string folder = Path.Combine(osFolder, "kernel");
         List<string> files = [.. SourcesIn(folder)
-            .OrderBy(file => Path.GetFileName(file) switch { "trap.asm" => 0, "zend.asm" => 2, _ => 1 })
+            .OrderBy(file => Path.GetFileName(file) switch { "trap.asm" => 0, "library.c" => 2, "zend.asm" => 3, _ => 1 })
             .ThenBy(file => file, StringComparer.Ordinal)];
         AssemblerOptions options = new() { AbsoluteBase = KernelBase, Include = Beside(osFolder) };
-        return ProgramBuilder.Build([.. files.Select(file => Read(osFolder, file))], Path.Combine(osFolder, "lib"), options, withRuntime: false);
+        return ProgramBuilder.Build([.. files.Select(file => Read(osFolder, file))], Path.Combine(osFolder, "lib"), options, withRuntime: false, faster: true);
     }
 
     /// <summary>
@@ -146,6 +173,18 @@ public static partial class SystemBuilder
         ["samples/OVERRUN.C"] = null,
     };
 
+    /// <summary>
+    /// The programs in C:\BIN use the shared libraries. Not those that are wanted when something is broken: a damaged store must lock nobody out. And not
+    /// the samples, which are as CC on the machine makes them.
+    /// </summary>
+    private static readonly HashSet<string> CompletePrograms = new(StringComparer.OrdinalIgnoreCase) { "chkdsk", "diag", "restart", "store", "undelete" };
+
+    private static bool IsShared(List<SourceText> sources)
+    {
+        string[] parts = sources.Count > 0 ? sources[0].Path.Replace('\\', '/').Split('/') : [];
+        return parts is ["bin", string name, ..] && !CompletePrograms.Contains(Path.GetFileNameWithoutExtension(name));
+    }
+
     private static Func<string, bool>? ChecksFor(string path)
     {
         string folder = Path.GetDirectoryName(path)!.Replace('\\', '/');
@@ -153,13 +192,22 @@ public static partial class SystemBuilder
     }
 
     /// <summary>One program from .c and .asm files. An assembly program that brings its own _start gets no C runtime.</summary>
-    public static AssemblyOutput BuildProgram(IReadOnlyList<string> files, string libFolder)
+    /// <param name="files">Its sources.</param>
+    /// <param name="libFolder">The C library.</param>
+    /// <param name="complete">True: without shared libraries, also when it is a program of the system that usually has them.</param>
+    public static AssemblyOutput BuildProgram(IReadOnlyList<string> files, string libFolder, bool complete = false)
     {
         string osFolder = Path.GetDirectoryName(Path.GetFullPath(libFolder))!;
         List<SourceText> sources = [.. files.Select(file => Read(osFolder, file))];
+        Func<string, bool>? checks = sources.Count > 0 ? ChecksFor(sources[0].Path) : null;
         bool ownStart = sources.All(source => source.Path.EndsWith(".asm", StringComparison.OrdinalIgnoreCase))
             && sources.Any(source => OwnStart().IsMatch(source.Text));
-        return ProgramBuilder.Build(sources, libFolder, new AssemblerOptions { Include = Beside(osFolder) }, withRuntime: !ownStart, checks: sources.Count > 0 ? ChecksFor(sources[0].Path) : null);
+        return ProgramBuilder.Build(sources, libFolder, new AssemblerOptions { Include = Beside(osFolder) }, withRuntime: !ownStart,
+            checks: checks,
+            // Checks bring a malloc of their own, and a shared library cannot use it.
+            shared: !complete && checks is null && !ownStart && IsShared(sources) ? SharedLibraryBuilder.BuildAll(osFolder).Libraries : null,
+            // The programs of the system are fast, and the samples are as CC on the machine makes them: the books show their code and count their cycles.
+            faster: sources.Exists(source => source.Path.Replace('\\', '/').StartsWith("bin/", StringComparison.Ordinal)));
     }
 
     /// <summary>Boot sector, kernel sectors and the parameter block that ties them together.</summary>
@@ -173,6 +221,51 @@ public static partial class SystemBuilder
         {
             volume.InstallKernel(kernel.Program.Image, KernelBase, KernelBase + kernel.Program.EntryOffset);
         }
+    }
+
+    /// <summary>Puts the shared libraries into C:\STORE, where the programs in C:\BIN look for them. Returns their names for the debugger.</summary>
+    public static List<ProgramNames> InstallStore(TfsVolume volume, SharedLibrarySet libraries)
+    {
+        List<ProgramNames> names = [];
+        foreach (SharedLibrary library in libraries.Libraries)
+        {
+            string path = $@"C:\STORE\{library.File.Name}\{library.File.Version}\{library.File.Checksum}.LIB";
+            short[] trytes = library.File.ToTrytes();
+            volume.WriteFile(path, trytes);
+            names.Add(new ProgramNames(path, SymbolFolder.MarkOf(trytes), library.Symbols));
+        }
+        return names;
+    }
+
+    /// <summary>
+    /// What ASM /SHARED on the machine has to know about the shared libraries, for C:\LIB: the names, what a program says about each library, and the start
+    /// code. os/bin/asm/shared.c reads them.
+    /// </summary>
+    public static IReadOnlyList<(string Path, short[] Trytes)> LibraryReferences(string osFolder, SharedLibrarySet shared)
+    {
+        if (shared.Libraries.Count == 0)
+        {
+            return [];
+        }
+        IEnumerable<(string Name, string Line)> names = shared.Libraries.SelectMany((SharedLibrary library, int i) => library.Reference.Names
+            .Select((KeyValuePair<string, LibraryName> name) => (name.Key, $"{name.Key} {(2 * i) + (name.Value.Part == LibraryPart.Own ? 1 : 0)} {name.Value.Offset}\n")));
+        List<short> records = [(short)shared.Libraries.Count, 0];
+        foreach (SharedLibrary library in shared.Libraries)
+        {
+            LibraryUse use = new()
+            {
+                Name = library.File.Name, Version = library.File.Version, Checksum = library.File.Checksum, Digest = library.File.Digest, VariablesSize = library.File.VariablesSize,
+            };
+            records.AddRange(LibraryFile.RecordOf(use));
+            records.AddRange(Enumerable.Range(0, ExecutableFile.MaxLibraries)
+                .Select(k => k < shared.Libraries.Count && library.Reference.Needs!.Contains(shared.Libraries[k].File.Name) ? (short)1 : (short)0));
+        }
+        return
+        [
+            (@"C:\LIB\SHARED.IDX", TryteText.Encode(string.Concat(names.OrderBy(name => name.Name, StringComparer.Ordinal).Select(name => name.Line)))),
+            (@"C:\LIB\SHARED.REF", [.. records]),
+            (@"C:\LIB\SHARED.ASM", TryteText.Encode(File.ReadAllText(Path.Combine(osFolder, SharedLibraryBuilder.Folder, "start.asm")).ReplaceLineEndings("\n"))),
+        ];
     }
 
     /// <summary>Writes NAME.EXE and NAME.SYM. A program that failed leaves nothing behind.</summary>
@@ -213,7 +306,15 @@ public static partial class SystemBuilder
         }
         foreach (string file in SourcesIn(Path.Combine(osFolder, "samples")))
         {
+            if (File.Exists(Path.ChangeExtension(file, ".TCT")) || File.Exists(Path.ChangeExtension(file, ".tct")))
+            {
+                continue;                   // functions for the Tercet program of that name: it takes them with `use "NAME.C"`
+            }
             programs.Add(new ProgramSource($@"C:\SAMPLES\{Path.GetFileNameWithoutExtension(file).ToUpperInvariant()}.EXE", [file]));
+        }
+        foreach (string file in SourcesIn(Path.Combine(osFolder, "alone")))
+        {
+            programs.Add(new ProgramSource($@"C:\BOOT\{Path.GetFileNameWithoutExtension(file).ToUpperInvariant()}.EXE", [file]));
         }
         return programs;
     }

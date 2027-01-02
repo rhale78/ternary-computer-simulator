@@ -82,7 +82,7 @@ High trit + means "S equals the low trit"; high trit - means "S differs from the
 | 12 | ABS | R | rd = abs(rs) | S, C=0 |
 | 13 | SGN | R | rd = sign of rs as -1, 0, 1 | S, C=0 |
 
-### Logic (14..22, 28..30), tritwise
+### Logic (14..22, 28..31), tritwise
 | op | Name | Forms | Action | Flags |
 |---|---|---|---|---|
 | 14 | AND | R I L | minimum | S, C=0 |
@@ -95,8 +95,11 @@ High trit + means "S equals the low trit"; high trit - means "S differs from the
 | 21 | NTI | R | + where rs is -, else - | S, C=0 |
 | 22 | PTI | R | - where rs is +, else + | S, C=0 |
 | 28 | CNS | R I L | consensus: the trit where both agree, else 0 | S, C=0 |
+| 31 | DOT | R I L | sum of the 18 tritwise products, -18 to 18 | unchanged |
 | 29 | DAA | R | decimal adjust after ADD or ADC of coded decimal numbers with the same sign | S, C |
 | 30 | DAS | R | decimal adjust after their sum with different signs, or after SUB with the same sign | S, C |
+
+**DOT (2026-12-31)** is a sum with weights of -1, 0 and +1: with 18 values in one word and 18 weights in the other, each value is added, left out or subtracted. Execute multiplies trit by trit, as for MSK, and a tree of adders in the Memory stage sums up. So DOT takes one cycle, the next instruction waits one more if it needs rd, and S and C, which are settled in Execute, stay as they are. Values of several trits are handled place by place: the sum over place p times 3^p. The sum of the trits of a word is DOT with 0t111111111111111111.
 
 The shift count n is the low 3 trits of src (-13..13). A negative count shifts the other way. Shifting right drops low trits, which **rounds to nearest**.
 
@@ -107,7 +110,7 @@ The shift count n is the low 3 trits of src (-13..13). A negative count shifts t
 
 The digits get the sign back. C is the seventh digit, with the sign; S is C, or the sign of the result when C is 0. `ADD, DAA, ADC, DAA` adds numbers of several words. A difference of several words is a sum with the nine's complement, `0z999999 - b`, and a carry of 1 to begin with, because the sign of the whole number is not known at the lowest word.
 
-### Multiply, divide, set (23..27)
+### Multiply, divide, set (23..27, 33, 35)
 | op | Name | Forms | Action | Flags |
 |---|---|---|---|---|
 | 23 | MUL | R I L | low word of a × src | C = sign of the high word, S as defined |
@@ -115,8 +118,12 @@ The digits get the sign back. C is the seventh digit, with the sign; S is C, or 
 | 25 | DIV | R I L | a / src, truncated toward zero | S, C=0 |
 | 26 | MOD | R I L | remainder, sign of the dividend | S, C=0 |
 | 27 | SET | R | rd = 1 if cc(rs) else 0 | none |
+| 33 | MULW | R | rd = low word of rs × rd, rs = high word | S of the high word, C=0 |
+| 35 | DIVM | R | rd = rs / rd, truncated toward zero; rs = the remainder, sign of the dividend | S of the remainder, C=0 |
 
-DIV and MOD by zero trap to vector -2; rd is unchanged.
+DIV, MOD and DIVM by zero trap to vector -2; the registers are unchanged.
+
+**Two results (2026-12-31).** The lowest two trits of 33 and 35 are those of MULH and MOD, so the multiplier takes the two for these without a gate more. MULW and DIVM do one calculation of 20 cycles and keep what MUL and MULH, or DIV and MOD, would have to work out twice. The dividend stands in rs and the divisor in rd, the other way round than for DIV: the second write port of the register file writes the register that operand A came from, as LDP does with its stepped address, and here that is rs. The result in rd takes the way of a loaded word, so the next instruction waits one cycle if it needs rd, but not if it needs rs. If rd and rs are the same register, the result for rd wins. S = 0 means for MULW that the product fits into one word, and for DIVM that nothing is left over.
 
 ### Control flow (-5..-9)
 Relative targets are measured from the **next** instruction.
@@ -188,9 +195,9 @@ M decides what a program may do. Every trap sets it to -; RETI and `MTS FLAGS` r
 | 0 trusted | all | through the page guard |
 | + ordinary | not HLT, RETI, EI, DI, MTS, IN, OUT: these trap to vector -3 | through the page guard |
 
-A page is 729 trytes; page p is the addresses 729p - 364 .. 729p + 364, so its number is trits 6..17 of the address. The page guard holds 27 entries, nine sets of three. The low 2 trits of the page number choose the set, and the page may stand in any of its three entries. An entry holds the page number and a right: + read and write, 0 read only. `MTS CAUSE, r` with r = 729 * page + right writes an entry; with right = - it empties all 27. One trit for the whole guard, NEXT, says which of the three it is. Every entry written moves it on, from - to 0 to + to -; a reset sets it to -, and emptying leaves it as it is. (Until 2026-12-26 the low 3 trits chose one entry.)
+A page is 729 trytes; page p is the addresses 729p - 364 .. 729p + 364, so its number is trits 6..17 of the address. The page guard holds 27 entries, nine sets of three. The low 2 trits of the page number choose the set, and the page may stand in any of its three entries. An entry holds the page number and a right: + read and write, 0 read only. `MTS CAUSE, r` with r = 729 * page + right writes an entry; with right = - it empties all 27. One trit for the whole guard, NEXT, says which of the three it is. Every entry written moves it on, from - to 0 to + to -; a reset sets it to -, and emptying leaves it as it is. (Until 2026-12-26 the low 3 trits chose one entry.) A processor can be built with the large guard (since 2027-01-02): 81 entries, 27 sets of three, chosen by the low 3 trits. Everything else is the same, so a program must not count on the number of sets.
 
-With M not - and GUARD +, every load and store looks at the three entries of the set. A word belongs to the page of its first tryte. Instruction fetches are not checked (with MAP on both is different, see below). If none of them holds the page, the access traps to vector -4. If one that holds it allows the access, it goes on, so when a page was entered twice the wider right counts. Otherwise it is a store to a page that is read only, and it traps to vector -5. A refused access reaches neither cache nor bus, changes no register (also not the pointer of a push, pop or postincrement), and takes one cycle in the Memory stage.
+With M not - and GUARD +, every load and store looks at the three entries of the set. A word whose two trytes lie in two pages needs both: they are asked for in the order of the addresses, before anything is read or written, and CAUSE names the page that is missing or read only. Such a word goes past the data cache and has the bus for one cycle more. (Until 2026-12-31 only its first page was asked for.) Instruction fetches are not checked (with MAP on both is different, see below). If none of them holds the page, the access traps to vector -4. If one that holds it allows the access, it goes on, so when a page was entered twice the wider right counts. Otherwise it is a store to a page that is read only, and it traps to vector -5. A refused access reaches neither cache nor bus, changes no register (also not the pointer of a push, pop or postincrement), and takes one cycle in the Memory stage.
 
 ## Virtual memory
 

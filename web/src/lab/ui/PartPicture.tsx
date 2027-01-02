@@ -142,6 +142,20 @@ const INSTRUMENT_PICTURES: Record<Instrument, ReactNode> = {
       <path d="M0 20H10M14 28h8v-8h8v-8h9v16h8v-8h7" />
     </>
   ),
+  frompin: (
+    <>
+      <path className="lab-symbol-body" d="M4 9H50V31H4Z" />
+      <path d="M50 20H60M9 16h8v8h-8z" />
+      <text x="22" y="26" className="lab-symbol-large">A0</text>
+    </>
+  ),
+  topin: (
+    <>
+      <path className="lab-symbol-body" d="M10 9H56V31H10Z" />
+      <path d="M0 20H10M43 16h8v8h-8z" />
+      <text x="14" y="26" className="lab-symbol-large">B0</text>
+    </>
+  ),
   text: (
     <text x="8" y="27" className="lab-symbol-large">
       Note

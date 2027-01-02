@@ -52,6 +52,22 @@ describe('PictureBuffer', () => {
     expect(bright(1)).toBeGreaterThan(bright(2) * 2);
   });
 
+  it('leans a character and strikes it through when the trits for blink and underline are -', () => {
+    put(0, 'I', WHITE_ON_BLACK);
+    put(1, 'I', WHITE_ON_BLACK - 729 * 3);
+    put(2, ' ', WHITE_ON_BLACK - 729);
+    const buffer = new PictureBuffer();
+    buffer.draw(picture, false);
+    const row = (cell: number, y: number): number[] => Array.from({ length: 9 }, (_, x) => at(buffer, cell * 9 + x, y)[0]);
+    for (let y = 0; y < 16; y++) {
+      const upright = row(0, y);
+      const leaned = y < 6 ? [0, ...upright.slice(0, 8)] : y < 9 ? upright : [...upright.slice(1), 0];
+      expect(row(1, y), `row ${y}`).toEqual(leaned);
+      expect(row(2, y), `row ${y}`).toEqual(new Array(9).fill(y === 8 ? 255 : 0));
+    }
+    expect(buffer.blinks).toBe(false);
+  });
+
   it('blinks the cursor and blinking cells only', () => {
     picture[1] = 5;
     picture[2] = 0;

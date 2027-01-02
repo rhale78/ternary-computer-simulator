@@ -6,6 +6,7 @@
 
 void __put(FILE *f, const char *from, int count);
 void __settle(FILE *f);
+int __print_plain(FILE *f, const char **format, va_list *args);          /* plain.asm */
 
 /* One conversion such as %-8.3d, taken apart. */
 struct format {
@@ -15,6 +16,17 @@ struct format {
     int width;
     int precision;                         /* -1 when absent */
 };
+
+/* Room for so many characters in the buffer, all in one piece, or NULL: then they go by __put, one part after the other. */
+static char *room(FILE *f, int count)
+{
+    char *place = f->buffer + f->pos;
+    if (f->handle >= 0 && !f->writing || f->size - f->pos <= count) {
+        return NULL;
+    }
+    f->pos += count;
+    return place;
+}
 
 static void pad(FILE *f, int c, int count)
 {
@@ -36,6 +48,28 @@ static int field(FILE *f, struct format *how, const char *prefix, int zeros, con
     int front = strlen(prefix);
     int total = front + zeros + length;
     int spaces = how->width > total ? how->width - total : 0;
+    char *to = room(f, total + spaces);
+    if (to) {
+        if (!how->left) {
+            for (int i = spaces; i > 0; i--) {
+                *to++ = ' ';
+            }
+        }
+        if (front) {
+            *to++ = *prefix;               /* never more than a sign */
+        }
+        while (zeros-- > 0) {
+            *to++ = '0';
+        }
+        memcpy(to, text, length);
+        if (how->left) {
+            to += length;
+            for (int i = spaces; i > 0; i--) {
+                *to++ = ' ';
+            }
+        }
+        return total + spaces;
+    }
     if (!how->left) {
         pad(f, ' ', spaces);
     }
@@ -79,8 +113,12 @@ static int text(FILE *f, struct format *how, const char *s)
     if (s == NULL) {
         s = "(null)";
     }
-    while ((how->precision < 0 || length < how->precision) && s[length]) {
-        length++;
+    if (how->precision < 0) {
+        length = strlen(s);
+    } else {
+        while (length < how->precision && s[length]) {
+            length++;
+        }
     }
     return field(f, how, "", 0, s, length);
 }
@@ -115,9 +153,12 @@ static int format_all(FILE *f, const char *p, va_list args)
     int count = 0;
     for (;;) {
         struct format how;
-        const char *start = p;
+        const char *start;
         int flag = 1;
         int base;
+        /* 2027-01-01: text, %d %x %t %z %s %c with - or 0 and a width go the short way, in assembly. It stops in front of everything else. */
+        count += __print_plain(f, &p, &args);
+        start = p;
         while (*p && *p != '%') {
             p++;
         }
@@ -195,10 +236,16 @@ static int format_all(FILE *f, const char *p, va_list args)
 int vfprintf(FILE *f, const char *format, va_list args)
 {
     int count;
-    __enter(&f->lost);
+    if (__lock) {
+        (*__lock)(&f->lost);
+    }
     count = format_all(f, format, args);
-    __settle(f);
-    __leave(&f->lost);
+    if (f->bylines) {                      /* -1 is not known yet */
+        __settle(f);
+    }
+    if (__unlock) {
+        (*__unlock)(&f->lost);
+    }
     return f->error ? EOF : count;
 }
 
@@ -206,10 +253,12 @@ int vsnprintf(char *to, int size, const char *format, va_list args)
 {
     FILE f;
     int count;
-    memset(&f, 0, sizeof(FILE));
     f.handle = -1;                         /* marks a string */
     f.buffer = to;
     f.size = size > 0 ? size - 1 : 0;
+    f.pos = 0;
+    f.writing = 0;
+    f.lost = 0;
     count = format_all(&f, format, args);
     if (size > 0) {
         to[f.pos] = 0;

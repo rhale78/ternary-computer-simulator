@@ -48,6 +48,8 @@ pins_mode on A0 as input: 0
 
 Open the *Pins* view in the web page ([chapter 2](../2-using/02-the-web-page.md)) while the program runs, and the lamp B0 follows the levels. `C:\SAMPLES\LIGHTS.C` is a running light on A0 to A8 steered by two buttons on B0 and B1, and shows the pattern: `pins_wait` sleeps until a button moves or the time for the next step is up.
 
+**Your own circuit at the pins.** In the *Lab* the group **Computer** has two parts. *From pin* gives the circuit what your program puts on a pin; *To pin* gives your program what the circuit answers. Open the example *Half adder at the computer*, put the screen beside it, and type `\SAMPLES\TRUTH 2 2`: the program tries all nine pairs of trits and prints the truth table of whatever you have built. The lab looks at the pins about 30 times in a second, and only while it is open, so give it a tenth of a second for an answer.
+
 There are also three **counters** (`counter_start`, `counter_wait`...) that count down by themselves and drive a pin: a pulse generator with no program running. The header [`pins.h`](../../../os/lib/pins.h) is the list.
 
 ## 2. Graphics
@@ -155,6 +157,7 @@ Every device has **ports**: numbered places the processor reaches with the instr
 | network | 108 |
 | counters | 117 |
 | math chip | 144 (a program asks the kernel with `INT 34` instead, see section 5) |
+| binary coprocessor | 135 (with `INT 35`, or `u32_order` in `binary.h`) |
 
 An ordinary program may not use `IN` and `OUT`, because a wrong write could ruin the disk or confuse another program. TernDOS stops it, and says what to do. A few harmless ports (the clock, the keys held down, the mouse position, random numbers, the speed, the palette) are served for it by the kernel.
 

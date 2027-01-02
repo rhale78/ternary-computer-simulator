@@ -10,11 +10,13 @@ Memory is slow; a cache is a small fast copy of what you used lately. This lesso
 
 ## Try it first
 
-`two-loads.asm` reads two words in every round, from addresses `GAP` trytes apart. Run it with `.equ GAP, 100` and with `.equ GAP, 729`. Same instructions, same loop. How different are the cycles?
+`two-loads.asm` reads two words in every round, from addresses `GAP` trytes apart. Run it with the **small caches** (`--small-cache`; on the web page: **Hardware**, **Large caches** off), once with `.equ GAP, 100` and once with `.equ GAP, 729`. Same instructions, same loop. How different are the cycles?
 
 > **Notes.** 4,026 and 7,024. Slide 4 has the full table.
 
 ## The rule
+
+The T18 comes with caches of 2,187 trytes. This lesson measures the **small** ones of 729: a program of a few lines already fills them, and the numbers are easy to do by hand. For the large ones put 2,187 for 729 and seven trits for six; nothing else changes. All runs of this lesson use `tern run --bare file --small-cache`.
 
 | Item | T18, small caches |
 |---|---|
@@ -116,7 +118,7 @@ A **direct-mapped** cache is the cheapest and has the conflict problem you measu
 
 ## Summary
 
-- Direct mapped, 729 trytes, index = low six trits, miss fills three trytes.
+- Direct mapped, 729 trytes (large: 2,187), index = low six trits (seven), miss fills three trytes.
 - Words in order always miss the first time; a loop in the cache misses once.
 - Two loads 728 to 730 apart: 7,024 against 4,026 cycles. Conflict.
 - An array of 600 trytes: cache saves 1.8 cycles per load. 800 trytes: 1.5.

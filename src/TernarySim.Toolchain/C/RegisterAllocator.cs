@@ -877,7 +877,7 @@ internal sealed class RegisterAllocator
         if (ins.D >= 0 && spilled[ins.D])
         {
             int v = ins.D;
-            bool overwrites = current.TryGetValue(v, out int register) && ins.A.IsReg && ins.A.Id == register;
+            bool overwrites = current.TryGetValue(v, out int register) && ((ins.A.IsReg && ins.A.Id == register) || (ins.Op == IrOp.DivideBoth && ins.B.Id == register));
             if (!overwrites)
             {
                 register = NewRegister((byte)(SplitLevel(v) >= 1 ? 2 : 1), _function.Narrow[v]);

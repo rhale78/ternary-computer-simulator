@@ -300,6 +300,105 @@ public sealed class DeviceTests
         Assert.Equal(["-1:440/13/0", "-1:440/13/-1"], heard);
     }
 
+    /// <summary>Louder, louder, stay, softer: the volume follows the row of trits by itself, a step every 3 to the power of 7 cycles at the highest speed.</summary>
+    [Fact]
+    public void AnEnvelopeMovesTheVolume()
+    {
+        Computer computer = Asm.NewComputer();
+        List<int> heard = [];
+        computer.WritePort(83, 5);
+        computer.Sound.Changed += (int _, VoiceState state) => heard.Add(state.Volume);
+        computer.WritePort(80, (1 + 3 + 0 - 27) - (4 * T3.Pow3(16)));
+        const int step = 2187;
+        int[] volumes = new int[6];
+        for (int i = 0; i < 6; i++)
+        {
+            computer.Advance(i == 0 ? step - 1 : step);
+            volumes[i] = computer.ReadPort(83);
+        }
+        Assert.Equal([5, 6, 7, 7, 6, 6], volumes);
+        // What is left: no steps, only the speed. The program has written once.
+        Assert.Equal(-4 * T3.Pow3(16), computer.ReadPort(80));
+        Assert.Equal([5], heard);
+        Assert.False(computer.Sound.IsBusy);
+    }
+
+    [Fact]
+    public void AnEnvelopeStopsAtBothEnds_AndEachVoiceHasItsOwn()
+    {
+        Computer computer = Asm.NewComputer();
+        computer.WritePort(81, -1);
+        computer.WritePort(83, 2);
+        computer.WritePort(80, -1 - 3 - 9 - 27 + 81);
+        computer.WritePort(81, 1);
+        computer.WritePort(80, 1 + T3.Pow3(16));
+        computer.Advance(4 * T3.Pow3(11));
+        Assert.Equal((0, 13, 13), (computer.Sound.Voices[0].Volume, computer.Sound.Voices[1].Volume, computer.Sound.Voices[2].Volume));
+        computer.Advance(T3.Pow3(11));
+        Assert.Equal(1, computer.Sound.Voices[0].Volume);
+        Assert.True(computer.Sound.Voices[2].Row == 0);
+    }
+
+    [Fact]
+    public void ASnapshotKeepsAnEnvelopeInTheMiddle_AndAnOldOneHasNone()
+    {
+        Computer computer = Asm.NewComputer();
+        computer.WritePort(82, 440);
+        computer.WritePort(85, -1);
+        computer.WritePort(80, -1 - 3 - 9 - (2 * T3.Pow3(16)));
+        computer.Advance(T3.Pow3(9) + 100);
+        byte[] saved = Snapshot.Save(computer);
+        Computer other = Asm.NewComputer();
+        Snapshot.Restore(other, saved);
+        Assert.Equal(new VoiceState(440, 12, 0, -1, -1 - 3 - (2 * T3.Pow3(16)), 100), other.Sound.Voices[1]);
+        other.Advance(T3.Pow3(9) - 100);
+        Assert.Equal(11, other.Sound.Voices[1].Volume);
+        Snapshot.Restore(other, DmaTests.Pack(OldSnapshots.Version14(saved), 14));
+        Assert.Equal(new VoiceState(440, 12, 0), other.Sound.Voices[1]);
+        Assert.False(other.Sound.IsBusy);
+    }
+
+    [Fact]
+    public void TheSameNoteTwiceIsPlayedTwice()
+    {
+        Computer computer = Asm.NewComputer();
+        computer.WritePort(80, -1);
+        int number = computer.Sound.Played[1].Number;
+        computer.WritePort(80, -1);
+        Assert.Equal(number + 1, computer.Sound.Played[1].Number);
+        computer.WritePort(85, 5);
+        Assert.Equal(-1, computer.ReadPort(85));
+        Assert.Equal(-1, computer.Sound.Played[1].State.Side);
+    }
+
+    /// <summary>Whoever makes the sound hears where a note is now, not how it began: after a pause, and after steps back.</summary>
+    [Fact]
+    public void ANoteGoesOnWhereItWas()
+    {
+        Computer computer = Asm.NewComputer();
+        computer.WritePort(82, 440);
+        computer.WritePort(80, -(T3.Pow3(16) - 1) / 2);
+        PlayedVoice begun = computer.Sound.Played[1];
+        PlayedVoice other = computer.Sound.Played[0];
+        computer.Sound.PlayFrom(computer.Sound.State);
+        Assert.Equal(begun, computer.Sound.Played[1]);
+        ClockedNote early = computer.NoteClocked();
+        computer.Advance(5L * T3.Pow3(11));
+        Assert.Equal(begun, computer.Sound.Played[1]);
+        computer.Sound.PlayFrom(computer.Sound.State);
+        Assert.Equal((8, begun.Number + 1), (computer.Sound.Played[1].State.Volume, computer.Sound.Played[1].Number));
+        Assert.Equal(computer.Sound.Voices[1], computer.Sound.Played[1].State);
+
+        List<int> heard = [];
+        computer.Sound.Changed += (int voice, VoiceState state) => heard.Add(state.Volume);
+        computer.GoBack(early, 0);
+        Assert.Equal((13, begun.Number + 2), (computer.Sound.Played[1].State.Volume, computer.Sound.Played[1].Number));
+        Assert.Equal([13], heard);
+        Assert.Equal(other, computer.Sound.Played[0]);
+        computer.Reset();
+        Assert.Equal(0, computer.Sound.Played[1].State.Frequency);
+    }
+
     [Fact]
     public void System_ReportsTextProgramsAndPower()
     {

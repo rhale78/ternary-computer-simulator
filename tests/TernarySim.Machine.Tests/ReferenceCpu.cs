@@ -26,6 +26,12 @@ internal static class ReferenceCpu
         bool holds = Semantics.Holds((Cond)i.Rs, cpu.S, cpu.C);
         int target = reg ? rd : T3.Wrap18((long)next + i.Imm);
         int step = InstructionSet.Get(i.Op).IsTryteAccess ? 1 : 2;
+        if (cpu.Mode > 0 && i.Op is Op.Hlt or Op.Reti or Op.Sei or Op.Mts or Op.In or Op.Out)
+        {
+            // An ordinary program.
+            Trap(cpu, -3, pc);
+            return;
+        }
         switch (i.Op)
         {
             case Op.Nop:
@@ -176,6 +182,23 @@ internal static class ReferenceCpu
                 Set(cpu, i.Rs, before ? address : T3.Wrap18(rs + step));
                 break;
             }
+            case Op.Mulw:
+            case Op.Divm:
+            {
+                if (i.Op == Op.Divm && rd == 0)
+                {
+                    Trap(cpu, -2, pc);
+                    break;
+                }
+                (long first, long second) = (rs, rd);
+                int whole = i.Op == Op.Divm ? (int)(first / second) : T3.Wrap18(first * second);
+                int rest = (int)(i.Op == Op.Divm ? first % second : ((first * second) - whole) / T3.WordMod);
+                Set(cpu, i.Rs, rest);
+                Set(cpu, i.Rd, whole);
+                cpu.S = Math.Sign(rest);
+                cpu.C = 0;
+                break;
+            }
             case Op.In:
                 Set(cpu, i.Rd, computer.ReadPort(reg ? rs : i.Imm));
                 break;
@@ -189,7 +212,7 @@ internal static class ReferenceCpu
                     Trap(cpu, -2, pc);
                     break;
                 }
-                if (i.Op != Op.Mov)
+                if (i.Op is not (Op.Mov or Op.Dot))
                 {
                     cpu.S = result.S;
                     cpu.C = result.C;

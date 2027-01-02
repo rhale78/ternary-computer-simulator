@@ -23,6 +23,40 @@ public sealed class FineGraphicsTests(ITestOutputHelper log)
 
         """;
 
+    /// <summary>
+    /// Pictures that end exactly where the memory of the program ends. The rows were read, and written, in whole words, so the last one reached one
+    /// tryte into the next page. The page guard found that on 2026-12-31: it had stopped WIN, which showed the pictures of a web page.
+    /// </summary>
+    [Fact]
+    public void APictureAtTheEndOfABlock_IsReadAndWrittenToItsLastTryteOnly()
+    {
+        ShellSystem system = BootWith("""
+            int main(void) {
+                char *block = dos_alloc(700);
+                char *last = (char *)(((int)block >> 6 << 6) + 364);
+                int wrong = 0;
+                gr_openfine();
+                for (int width = 1; width <= 14; width++) {
+                    for (int x = 0; x < 6; x++) {
+                        int size = gr_size(width, 2);
+                        char *picture = last + 1 - size;
+                        for (int i = 0; i < 40; i++) { gr_pixel(i, 0, next(27) - 13); gr_pixel(i, 1, next(27) - 13); }
+                        gr_save(x, 0, width, 2, picture);
+                        for (int to = 0; to < 6; to++) {
+                            gr_draw(to + 60, 5, width, 2, picture);
+                            for (int i = 0; i < 2 * width; i++) wrong += gr_get(to + 60 + i % width, 5 + i / width) != gr_get(x + i % width, i / width);
+                        }
+                    }
+                }
+                gr_close();
+                printf("wrong %d", wrong);
+                return 0;
+            }
+            """);
+        string output = system.Run(@"\t\test", 1_000_000_000);
+        Assert.True(output.EndsWith("wrong 0", StringComparison.Ordinal), output);
+    }
+
     /// <summary>The same numbers as next() of the programs.</summary>
     private sealed class Dice(int seed)
     {
@@ -91,6 +125,59 @@ public sealed class FineGraphicsTests(ITestOutputHelper log)
             }
         }
 
+        public void Line(int x1, int y1, int x2, int y2, int colour)
+        {
+            int dx = Math.Abs(x2 - x1);
+            int dy = Math.Abs(y2 - y1);
+            int error = dx - dy;
+            while (true)
+            {
+                Pixel(x1, y1, colour);
+                if (x1 == x2 && y1 == y2)
+                {
+                    return;
+                }
+                int twice = 2 * error;
+                if (twice > -dy)
+                {
+                    error -= dy;
+                    x1 += Math.Sign(x2 - x1);
+                }
+                if (twice < dx)
+                {
+                    error += dx;
+                    y1 += Math.Sign(y2 - y1);
+                }
+            }
+        }
+
+        public void Circle(int cx, int cy, int radius, int colour, bool isFilled)
+        {
+            int x = radius;
+            int error = 1 - radius;
+            for (int y = 0; x >= y;)
+            {
+                foreach ((int across, int down) in new[] { (x, y), (x, -y), (y, x), (y, -x) })
+                {
+                    if (isFilled)
+                    {
+                        Fill(cx - across, cy + down, (2 * across) + 1, 1, colour);
+                    }
+                    else
+                    {
+                        Pixel(cx - across, cy + down, colour);
+                        Pixel(cx + across, cy + down, colour);
+                    }
+                }
+                y++;
+                if (error >= 0)
+                {
+                    x--;
+                }
+                error += error < 0 ? (2 * y) + 1 : (2 * (y - x)) + 1;
+            }
+        }
+
         public void Copy(int x, int y, int width, int height, int toX, int toY)
         {
             int[,] before = (int[,])Pixels.Clone();
@@ -135,7 +222,7 @@ public sealed class FineGraphicsTests(ITestOutputHelper log)
             int count = atoi(argv[3]);
             if ((fine ? gr_openfine() : gr_open()) < 0) return 1;
             for (int i = 0; i < count; i++) {
-                int what = next(9);
+                int what = next(10);
                 int x = next(gr_width + 80) - 40;
                 int y = next(gr_height + 80) - 40;
                 int w = next(5) ? next(60) : next(gr_width);
@@ -163,6 +250,12 @@ public sealed class FineGraphicsTests(ITestOutputHelper log)
                     gr_stamp(x, y, w, h, mask, color, next(2) ? color / 2 : GR_NONE);
                     break;
                 case 7: gr_print(x, y, "Balanced!", color, next(2) ? color / 2 : GR_NONE, NULL); break;
+                case 9:
+                    w = w % 25 + 1; h = h % 10 + 1;
+                    for (int k = 0; k < 60; k++) bits[k] = next(19683) - 9841;
+                    { int plus = next(3) ? color : GR_NONE; int zero = next(3) ? GR_NONE : -color; int minus = next(3) ? color / 3 : GR_NONE;
+                      gr_sprite(x, y, w, h, bits, plus, zero, minus); }
+                    break;
                 case 8: gr_pixel(x, y, color); gr_hline(to_x, to_y, w, color); gr_vline(to_x, y, h, color); break;
                 }
             }
@@ -218,32 +311,34 @@ public sealed class FineGraphicsTests(ITestOutputHelper log)
     /// direction and with every kind of edge: the order of the parts matters then. The small ones of the test above never get there.
     /// </summary>
     [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
-    public void LargeRectangles_MatchThePixelsOfAModel(int seed)
+    [InlineData(true, 1)]
+    [InlineData(true, 2)]
+    [InlineData(true, 3)]
+    [InlineData(false, 4)]
+    [InlineData(false, 5)]
+    public void LargeRectangles_MatchThePixelsOfAModel(bool isFine, int seed)
     {
         ShellSystem system = BootWith($$"""
             int main(void) {
                 seed = {{seed}};
-                gr_openfine();
+                {{(isFine ? "gr_openfine" : "gr_open")}}();
                 for (int i = 0; i < 600; i++) {
-                    int left = next(648);           /* the order in which arguments are worked out is open */
-                    int top = next(486);
+                    int left = next(gr_width);           /* the order in which arguments are worked out is open */
+                    int top = next(gr_height);
                     int width = 1 + next(60);
                     int height = 1 + next(19);
                     gr_fill(left, top, width, height, next(27) - 13);
                 }
                 for (int i = 0; i < 12; i++) {
-                    int x = next(300);
-                    int y = next(200);
-                    int w = 60 + next(280);
-                    int h = 40 + next(200);
+                    int x = next(gr_width / 2);
+                    int y = next(gr_height / 2);
+                    int w = 60 + next(gr_width / 2);
+                    int h = 40 + next(gr_height / 2);
                     int right = 3 * (next(21) - 10);
                     int down = next(41) - 20;
                     gr_copy(x, y, w, h, x + right, y + down);
-                    x = next(600);
-                    y = next(400);
+                    x = next(gr_width);
+                    y = next(gr_height);
                     w = 9 + next(150);
                     h = 40 + next(100);
                     gr_fill(x, y, w, h, next(27) - 13);
@@ -258,45 +353,203 @@ public sealed class FineGraphicsTests(ITestOutputHelper log)
         system.Session.Type("\\t\\test\n");
         Assert.True(system.Session.RunUntil(s => s.Computer.Video.Mode != 0 && s.Computer.Video.Palette[13] == 1234, 3_000_000_000), system.Screen);
         Dice dice = new Dice(seed);
-        Model model = new Model(true);
+        Model model = new Model(isFine);
+        (int fullWidth, int fullHeight) = isFine ? (648, 486) : (243, 162);
         for (int i = 0; i < 600; i++)
         {
-            int left = dice.Next(648);
-            int top = dice.Next(486);
+            int left = dice.Next(fullWidth);
+            int top = dice.Next(fullHeight);
             int width = 1 + dice.Next(60);
             int height = 1 + dice.Next(19);
             model.Fill(left, top, width, height, dice.Next(27) - 13);
         }
         for (int i = 0; i < 12; i++)
         {
-            int x = dice.Next(300);
-            int y = dice.Next(200);
-            int w = 60 + dice.Next(280);
-            int h = 40 + dice.Next(200);
+            int x = dice.Next(fullWidth / 2);
+            int y = dice.Next(fullHeight / 2);
+            int w = 60 + dice.Next(fullWidth / 2);
+            int h = 40 + dice.Next(fullHeight / 2);
             int right = 3 * (dice.Next(21) - 10);
             int down = dice.Next(41) - 20;
             model.Copy(x, y, w, h, x + right, y + down);
-            x = dice.Next(600);
-            y = dice.Next(400);
+            x = dice.Next(fullWidth);
+            y = dice.Next(fullHeight);
             w = 9 + dice.Next(150);
             h = 40 + dice.Next(100);
             model.Fill(x, y, w, h, dice.Next(27) - 13);
         }
         int wrong = 0;
-        for (int y = 0; y < 486; y++)
+        for (int y = 0; y < fullHeight; y++)
         {
-            for (int x = 0; x < 648; x++)
+            for (int x = 0; x < fullWidth; x++)
             {
-                wrong += Pixel(computer, true, x, y) == model.Pixels[x, y] ? 0 : 1;
+                wrong += Pixel(computer, isFine, x, y) == model.Pixels[x, y] ? 0 : 1;
             }
         }
         Assert.Equal(0, wrong);
+    }
+
+    /// <summary>Lines in all directions, circles and discs, whole and cut at every side: the loops in assembly against the method from the book.</summary>
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(true, 2)]
+    [InlineData(false, 3)]
+    [InlineData(false, 4)]
+    public void LinesAndCircles_MatchThePixelsOfAModel(bool isFine, int seed)
+    {
+        ShellSystem system = BootWith($$"""
+            int main(void) {
+                seed = {{seed}};
+                if ({{(isFine ? "gr_openfine()" : "gr_open()")}} < 0) return 1;
+                for (int i = 0; i < 500; i++) {
+                    int what = next(8);
+                    int x = next(gr_width + 60) - 30;
+                    int y = next(gr_height + 60) - 30;
+                    int w = next(3) ? next(40) - 20 : next(2 * gr_width) - gr_width;
+                    int h = next(3) ? next(40) - 20 : next(2 * gr_height) - gr_height;
+                    int color = next(27) - 13;
+                    if (what == 0 && next(3) == 0) gr_clip(x, y, 150, 100);
+                    else if (what == 1) gr_noclip();
+                    else if (what == 2) gr_circle(x, y, abs(h) % 60, color);
+                    else if (what == 3) gr_disc(x, y, abs(h) % 30, color);
+                    else if (what == 4) gr_line(x, y, x + w, y + (w < 0 ? -w : w), color);
+                    else if (what == 5) gr_line(x, y, x, y + h, color);
+                    else gr_line(x, y, x + w, y + h, color);
+                }
+                gr_palette(0, 1234);
+                con_getch();
+                gr_close();
+                return 0;
+            }
+            """);
+        Computer computer = system.Session.Computer;
+        system.Session.Type("\\t\\test\n");
+        Assert.True(system.Session.RunUntil(s => s.Computer.Video.Mode != 0 && s.Computer.Video.Palette[13] == 1234, 3_000_000_000), system.Screen);
+        Dice dice = new Dice(seed);
+        Model model = new Model(isFine);
+        (int width, int height) = isFine ? (648, 486) : (243, 162);
+        for (int i = 0; i < 500; i++)
+        {
+            int what = dice.Next(8);
+            int x = dice.Next(width + 60) - 30;
+            int y = dice.Next(height + 60) - 30;
+            int w = dice.Next(3) != 0 ? dice.Next(40) - 20 : dice.Next(2 * width) - width;
+            int h = dice.Next(3) != 0 ? dice.Next(40) - 20 : dice.Next(2 * height) - height;
+            int colour = dice.Next(27) - 13;
+            if (what == 0 && dice.Next(3) == 0)
+            {
+                model.Clip(x, y, 150, 100);
+            }
+            else if (what == 1)
+            {
+                model.NoClip();
+            }
+            else if (what is 2 or 3)
+            {
+                model.Circle(x, y, Math.Abs(h) % (what == 2 ? 60 : 30), colour, what == 3);
+            }
+            else
+            {
+                model.Line(x, y, what == 5 ? x : x + w, what == 4 ? y + Math.Abs(w) : y + h, colour);
+            }
+        }
+        List<string> wrong = [];
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int real = Pixel(computer, isFine, x, y);
+                if (real != model.Pixels[x, y])
+                {
+                    wrong.Add($"{x},{y}: {real} instead of {model.Pixels[x, y]}");
+                }
+            }
+        }
+        Assert.True(wrong.Count == 0, $"{wrong.Count} wrong pixels: {string.Join("; ", wrong.Take(9))}");
+    }
+
+    /// <summary>Where the calculations of the cut could overflow, and colours that are no tryte. The page guard stops a program that writes outside the picture.</summary>
+    [Fact]
+    public void WildNumbersStayInThePicture()
+    {
+        ShellSystem system = BootWith("""
+            int main(void) {
+                int wrong = 0;
+                for (int fine = 0; fine < 2; fine++) {
+                    if (fine) gr_openfine(); else gr_open();
+                    int black = gr_get(0, 0);
+                    gr_line(0, -32286, 6000, -26286, 5);
+                    gr_line(-32286, 0, -26286, 6000, 5);
+                    gr_line(100000, -100, 105000, 300, 5);
+                    gr_line(0, 20000000, 5000, 20000100, 5);
+                    gr_line(-3000, 3, -1, 2000, 5);
+                    gr_circle(193710240, 80, 20, 5);
+                    gr_circle(-193710240, 80, 20, 5);
+                    gr_circle(80, 193710240, 20, 5);
+                    for (int y = 0; y < gr_height; y += 3) for (int x = 0; x < gr_width; x += 3) wrong += gr_get(x, y) != black;
+                    gr_line(-3000, 0, 3001, 1, 5);
+                    for (int x = 1; x < gr_width; x += 7) wrong += gr_get(x, 1) != 5 || gr_get(x, 0) != black;
+                    if (!fine) {
+                        gr_fill(10, 10, 9, 9, 19690);
+                        for (int i = 0; i < 81; i++) wrong += gr_get(10 + i % 9, 10 + i / 9) != 7;
+                    }
+                    gr_close();
+                }
+                printf("wrong %d", wrong);
+                return 0;
+            }
+            """);
+        string output = system.Run(@"\t\test", 1_000_000_000);
+        Assert.True(output.EndsWith("wrong 0", StringComparison.Ordinal), output);
+    }
+
+    /// <summary>The same for normal graphics, where until 2027-01-01 every pixel of a line, a circle or a letter was a call of its own.</summary>
+    [Fact]
+    public void DrawingInNormalGraphicsIsFastEnough()
+    {
+        ShellSystem system = BootWith("""
+            char kept[6000], bits[40];
+            int began, cycles;
+            FILE *out;
+            int now(void) { asm("MFS A, CYC\n ST [cycles], A"); return cycles; }
+            void done(char *what, int limit) { int took = now() - began; fprintf(out, "%s %d %d\n", what, took, limit); began = now(); }
+            int main(void) {
+                const char *text = "The quick brown fox jumps";
+                for (int i = 0; i < 40; i++) bits[i] = 3000 + 77 * i;
+                out = fopen("\\T\\COST.TXT", "w");
+                gr_open();
+                gr_text(0, 0, "A", 3);
+                began = now(); done("nothing", 10000);
+                for (int i = 0; i < 10; i++) gr_line(5, 5, 155, 105, i); done("line-150", 33000);
+                for (int i = 0; i < 10; i++) gr_line(5, 155, 55, 5, i); done("line-150-steep", 40000);
+                for (int i = 0; i < 10; i++) gr_line(-5, -5, 145, 95, i); done("line-150-cut", 33000);
+                for (int i = 0; i < 10; i++) gr_vline(5, 5, 150, i); done("vline-150", 25000);
+                for (int i = 0; i < 10; i++) gr_hline(5, 5, 150, i); done("hline-150", 7000);
+                for (int i = 0; i < 10; i++) gr_circle(80, 80, 60, i); done("circle-60", 42000);
+                gr_disc(80, 80, 60, 5); done("disc-60", 68000);
+                gr_box(5, 5, 150, 150, 3); done("box-150", 7000);
+                gr_fill(5, 5, 150, 150, 3); done("fill-150x150", 42000);
+                for (int i = 0; i < 10; i++) gr_fill(5, 5, 20, 20, i); done("fill-20x20", 16000);
+                gr_copy(0, 8, 243, 154, 0, 0); done("scroll-screen", 105000);
+                gr_copy(0, 0, 243, 154, 0, 8); done("scroll-down", 105000);
+                for (int i = 0; i < 10; i++) gr_sprite(20 + i, 20, 18, 18, bits, 3, GR_NONE, 5); done("sprite-18x18", 70000);
+                for (int i = 0; i < 10; i++) gr_text(5 + i, 20, text, 3); done("text-25", 100000);
+                for (int i = 0; i < 10; i++) gr_char(5 + i, 20, 'A', 3); done("char", 12000);
+                gr_close();
+                fclose(out);
+                return 0;
+            }
+            """);
+        system.Run("\\t\\test");
+        Measured(system, 15);
     }
 
     /// <summary>
     /// What a desktop does all day must feel immediate at 5 MHz. The limits are a little above what was measured on 2026-12-25; the
     /// log has the numbers for docs/os/c-library.md. With the block mover clearing and scrolling got lower limits, and the disc a higher one:
     /// the same code took 163,000 to 213,000 cycles in three programs, depending on where it lay in the caches.
+    /// 2027-01-01: the same for the diagonal line, 22,400 to 35,000 cycles; its limit was 28,000. And for the circle, 30,600 with a kernel that was
+    /// a few trytes longer; its limit was 25,000.
     /// </summary>
     [Fact]
     public void DrawingIsFastEnough()
@@ -340,10 +593,10 @@ public sealed class FineGraphicsTests(ITestOutputHelper log)
                 gr_draw(13, 13, 12, 18, kept); done("draw-12x18", 8000);
                 gr_box(10, 10, 300, 200, 13); done("box-300x200", 19000);
                 gr_hline(0, 5, 648, 13); done("hline-648", 1300);
-                gr_vline(5, 0, 486, 13); done("vline-486", 20000);
-                gr_line(0, 0, 647, 485, 13); done("line-648-diagonal", 160000);
-                gr_circle(300, 240, 100, 13); done("circle-100", 140000);
-                gr_disc(300, 240, 100, 13); done("disc-100", 230000);
+                for (int i = 0; i < 3; i++) gr_vline(5 + i, 0, 486, 13); done("vline-486-three-times", 72000);
+                gr_line(0, 0, 647, 485, 13); done("line-648-diagonal", 45000);
+                gr_circle(300, 240, 100, 13); done("circle-100", 34000);
+                gr_disc(300, 240, 100, 13); done("disc-100", 160000);
                 for (int i = 0; i < 1000; i++) gr_pixel(i & 0t1111, 50, 3);
                 done("pixel-1000", 95000);
                 gr_close();
@@ -352,6 +605,11 @@ public sealed class FineGraphicsTests(ITestOutputHelper log)
             }
             """);
         system.Run("\\t\\test");
+        Measured(system, 20);
+    }
+
+    private void Measured(ShellSystem system, int least)
+    {
         string[] lines = system.CheckedVolume().ReadText(@"C:\T\COST.TXT").Split('\n', StringSplitOptions.RemoveEmptyEntries);
         List<string> slow = [];
         foreach (string[] parts in lines.Select(l => l.Split(' ')))
@@ -363,7 +621,7 @@ public sealed class FineGraphicsTests(ITestOutputHelper log)
                 slow.Add(parts[0]);
             }
         }
-        Assert.True(lines.Length > 20, string.Join('\n', lines));
+        Assert.True(lines.Length > least, string.Join('\n', lines));
         Assert.Empty(slow);
     }
 
@@ -422,7 +680,7 @@ public sealed class FineGraphicsTests(ITestOutputHelper log)
         (int width, int height) = isFine ? (648, 486) : (243, 162);
         for (int i = 0; i < count; i++)
         {
-            int what = dice.Next(9);
+            int what = dice.Next(10);
             int x = dice.Next(width + 80) - 40;
             int y = dice.Next(height + 80) - 40;
             int w = dice.Next(5) != 0 ? dice.Next(60) : dice.Next(width);
@@ -495,6 +753,25 @@ public sealed class FineGraphicsTests(ITestOutputHelper log)
                             }
                         }
                         x += 6;
+                    }
+                    break;
+                case 9:
+                    w = (w % 25) + 1;
+                    h = (h % 10) + 1;
+                    int[] art = [.. Enumerable.Range(0, 60).Select(_ => dice.Next(19683) - 9841)];
+                    int? plus = dice.Next(3) != 0 ? colour : null;
+                    int? zero = dice.Next(3) != 0 ? null : -colour;
+                    int? minus = dice.Next(3) != 0 ? colour / 3 : null;
+                    for (int row = 0; row < h; row++)
+                    {
+                        for (int column = 0; column < w; column++)
+                        {
+                            int trit = T3.GetTrit(art[(row * ((w + 8) / 9)) + (column / 9)], column % 9);
+                            if ((trit > 0 ? plus : trit < 0 ? minus : zero) is int seen)
+                            {
+                                model.Pixel(x + column, y + row, seen);
+                            }
+                        }
                     }
                     break;
                 default:

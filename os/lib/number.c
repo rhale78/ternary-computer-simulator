@@ -7,7 +7,7 @@
 #include "internal.h"
 
 /* Base-27 digits from -13 to 13. O is left out because it looks like 0. */
-static const char balanced_digits[] = "MNPQRSTUVWXYZ0123456789ABCD";
+const char __digits27[] = "MNPQRSTUVWXYZ0123456789ABCD";     /* not static: plain.asm uses it */
 static const char binary_digits[] = "0123456789abcdefghijklmnopqrstuvwxyz";
 
 char *__digits(char *end, int value, int base, int capitals)
@@ -18,12 +18,20 @@ char *__digits(char *end, int value, int base, int capitals)
             /* >> rounds to nearest, so what is left over is exactly the balanced lowest digit. */
             int rest = value >> trits;
             int digit = value - rest * base;
-            *--end = base == 27 ? balanced_digits[digit + 13] : digit < 0 ? 'T' : '0' + digit;
+            *--end = base == 27 ? __digits27[digit + 13] : digit < 0 ? 'T' : '0' + digit;
             value = rest;
         } while (value);
         return end;
     }
     value = abs(value);
+    if (base == 10) {
+        /* By itself, because the compiler knows a constant: one division for both, and ten times the quotient is a shift and an addition. */
+        do {
+            *--end = '0' + value % 10;
+            value /= 10;
+        } while (value);
+        return end;
+    }
     do {
         char c = binary_digits[value % base];
         *--end = capitals ? toupper(c) : c;
@@ -55,8 +63,8 @@ int __digit_value(int c, int base)
     }
     c = toupper(c);
     if (base == 27) {
-        char *found = strchr(balanced_digits, c);
-        return found ? found - balanced_digits - 13 : 99;
+        char *found = strchr(__digits27, c);
+        return found ? found - __digits27 - 13 : 99;
     }
     if (isdigit(c)) {
         value = c - '0';
@@ -66,9 +74,10 @@ int __digit_value(int c, int base)
     return value < base ? value : 99;
 }
 
-/* A number that is too large becomes the largest one, and errno says E_INVALID.
+/* 2027-01-01: strtol is in numbers.asm and reads ordinary decimal numbers. This is for all others.
+   A number that is too large becomes the largest one, and errno says E_INVALID.
    In ternary + and - are digits only when the first digit is one of them: "0t+-0" is 6, but "0t1-1" ends after 0t1. */
-int strtol(const char *s, char **end, int base)
+int __strtol_rest(const char *s, char **end, int base)
 {
     const char *start = s;
     int negative = 0;

@@ -18,7 +18,7 @@ public static class MulDiv
     private static readonly ConcurrentDictionary<bool, ModuleDef> Cache = new();
 
     /// <summary>
-    /// START, OP(4), A, B -> Y, S(1), C(1), DONE, ZERODIV. A and B are taken in the first cycle; START and OP must stay
+    /// START, OP(4), A, B -> Y, OTHER, S(1), C(1), DONE, ZERODIV. With MULH and MOD, OTHER is what MUL and DIV would give. A and B are taken in the first cycle; START and OP must stay
     /// until DONE. The results are valid in the cycle with DONE. DONE does not depend on START within a cycle, and
     /// dropping START abandons the work.
     /// </summary>
@@ -102,6 +102,9 @@ public static class MulDiv
         Sig carryFlag = b.Gate(Gates.Gate0, "carry_flag", decode["CARRY"], highSign);
         Sig resultSign = b.Add(Words.Sign(Width), "result_sign", ("A", sum))["S"];
         b.Output("Y", sum);
+        // 2026-12-31: for MULW and DIVM. With HIGH the adder repairs the remainder in the last cycle, so the quotient has a small one of its own.
+        Sig otherRepair = b.Gate(Gates.Gate0, "other_repair", decode["DIVIDE"], b.Gate(Gates.Sti, "other_way", repair));
+        b.Output("OTHER", b.Add(CreateStep(), "other", ("A", low), ("BY", otherRepair))["S"]);
         b.Output("S", b.Gate(Gates.Lead, "sign_flag", carryFlag, resultSign), NetRole.Flag);
         b.Output("C", carryFlag, NetRole.Flag);
         b.Output("DONE", control["DONE"], NetRole.Control, true);
@@ -118,15 +121,39 @@ public static class MulDiv
             (int[] v) => (Op)v[0] switch
             {
                 Op.Mul => [-1, -1, 1],
-                Op.Mulh => [-1, 1, -1],
+                Op.Mulh or Op.Mulw => [-1, 1, -1],
                 Op.Div => [1, -1, -1],
-                Op.Mod => [1, 1, -1],
+                Op.Mod or Op.Divm => [1, 1, -1],
                 _ => null,
             },
             "Operation decoder",
-            "Tells the four operations apart.",
+            "Tells the operations apart.",
             "DIVIDE chooses between the two procedures. HIGH says that the answer is in the high word, which holds the upper half of a product or the remainder of a division. "
-                + "Only MUL sets the carry flag. The other 77 operation numbers never start this unit, so the table leaves them open and a few gates are enough.");
+                + "Only MUL sets the carry flag. For this unit MULW is a MULH and DIVM a MOD; that both results are kept is decided outside. The other 75 operation numbers never start this unit, so the table leaves them open and a few gates are enough.");
+    }
+
+    private static ModuleDef CreateStep()
+    {
+        ModuleBuilder b = new ModuleBuilder("MulDivStep")
+        {
+            Title = "One more or less",
+            Summary = "Adds a single trit to a word: 1, 0 or -1.",
+            Doc = "The low word holds the quotient while the main adder is busy with the remainder. All that can be missing is 1, up or down, and for that a chain of half adders is enough: "
+                + "SUM makes the trit, CONS the carry. The carry is a trit like any other, so the same chain counts up and down.",
+        };
+        Sig number = b.Input("A", Width);
+        Sig carry = b.Input("BY", 1);
+        List<Sig> sums = new List<Sig>();
+        for (int i = 0; i < Width; i++)
+        {
+            sums.Add(b.Gate(Gates.Sum, "sum" + i, number[i], carry));
+            if (i < Width - 1)
+            {
+                carry = b.Gate(Gates.Cons, "carry" + i, number[i], carry);
+            }
+        }
+        b.Output("S", Sig.Concat(sums));
+        return b.Build();
     }
 
     private static ModuleDef CreateCounter()

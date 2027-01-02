@@ -4,9 +4,10 @@ import { CopyIcon } from '@phosphor-icons/react/dist/csr/Copy';
 import { FlipHorizontalIcon } from '@phosphor-icons/react/dist/csr/FlipHorizontal';
 import { TrashIcon } from '@phosphor-icons/react/dist/csr/Trash';
 import { useSettings } from '../../app/settings';
-import { Button, Choice, classes, IconButton, KeyHint, Slider, Toggle, TritText } from '../../design';
+import { Button, Choice, classes, IconButton, KeyHint, Select, Slider, Toggle, TritText } from '../../design';
 import { LEVEL_PLUS } from '../../net/protocol';
 import { JOINT, partOf, type Part } from '../model/circuit';
+import { CONTACTS, contactWords } from '../model/contacts';
 import { flopKind, flopType, isInstrument, MAX_WIDTH, type FlopKind } from '../model/library';
 import { callPart, noun } from '../sim/problems';
 import { levelWords, list, signOf } from '../sim/words';
@@ -114,6 +115,9 @@ function Settings({ bench, part }: { bench: Bench; part: Part }) {
       return <Choice label="Level" value={part.value ?? 0} options={TRITS} onChange={(value) => bench.alter(part.id, { value })} />;
     case 'switch':
       return <Choice label="Position" value={bench.sim.input(part.id)} options={TRITS} onChange={(value) => bench.setInput(part.id, value)} />;
+    case 'frompin':
+    case 'topin':
+      return <ContactSetting bench={bench} part={part} />;
     case 'trits':
     case 'decimal': {
       const width = part.width ?? 3;
@@ -143,6 +147,28 @@ function Settings({ bench, part }: { bench: Bench; part: Part }) {
     default:
       return null;
   }
+}
+
+function ContactSetting({ bench, part }: { bench: Bench; part: Part }) {
+  const contact = part.value ?? 0;
+  const from = part.type === 'frompin';
+  const twin = !from && bench.circuit.parts.some((other) => other.id !== part.id && other.type === 'topin' && (other.value ?? 0) === contact);
+  return (
+    <div className="lab-setting">
+      <Select
+        label="On the header J10"
+        showLabel
+        value={contact}
+        options={Array.from({ length: CONTACTS }, (_, value) => ({ value, label: contactWords(value, part.type) }))}
+        onChange={(value) => bench.alter(part.id, { value }, `contact:${part.id}`)}
+      />
+      {twin && <p className="lab-note">Another part is on this pin, too. While they differ, nothing is on it.</p>}
+      <p className="help">
+        {from ? 'A program sets the pin with pin_write, or a counter does.' : 'A program reads the pin with pin_read. While the wire floats, nothing is connected and the program reads 0.'} The lab looks about 30 times in a second,
+        and only while it is open.
+      </p>
+    </div>
+  );
 }
 
 function FlopSettings({ bench, part, kind }: { bench: Bench; part: Part; kind: FlopKind }) {

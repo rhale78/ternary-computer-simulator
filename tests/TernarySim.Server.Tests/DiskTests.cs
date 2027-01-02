@@ -251,4 +251,39 @@ public sealed class DiskTests : IDisposable
         Assert.Equal("tool", after.ReadText(@"C:\BIN\MYTOOL.EXE"));
         Assert.Equal("changed by me", after.ReadText(@"C:\AUTOEXEC.BAT"));
     }
+
+    /// <summary>In a page there is no file and no thread. Somebody takes what has changed, and a disk with that on top is the same one.</summary>
+    [Fact]
+    public void ADiskInMemoryHandsOverWhatHasChanged()
+    {
+        short[] system = new short[5 * 729];
+        Random random = new Random(3);
+        for (int i = 0; i < system.Length; i++)
+        {
+            system[i] = (short)random.Next(-9841, 9842);
+        }
+        using BufferedDisk disk = new BufferedDisk((short[])system.Clone());
+        Assert.Equal(5, disk.SectorCount);
+        Assert.Empty(disk.TakeWritten(10));
+        short[] sector = new short[729];
+        for (int i = 0; i < 3; i++)
+        {
+            Array.Fill(sector, (short)(100 + i));
+            disk.WriteSector(4, sector);
+            disk.WriteSector(i, sector);
+        }
+        byte[] first = disk.TakeWritten(3);
+        byte[] rest = disk.TakeWritten(3);
+        Assert.Equal(3 * (4 + 1458), first.Length);
+        Assert.Equal(4 + 1458, rest.Length);
+        Assert.Empty(disk.TakeWritten(3));
+
+        using BufferedDisk again = new BufferedDisk((short[])system.Clone());
+        again.PutWritten(first);
+        again.PutWritten(rest);
+        Assert.Equal(disk.Copy(), again.Copy());
+        Assert.Empty(again.TakeWritten(10));
+        Assert.Throws<InvalidDataException>(() => again.PutWritten(new byte[100]));
+        Assert.Throws<InvalidDataException>(() => again.PutWritten([99, 0, 0, 0, .. new byte[1458]]));
+    }
 }

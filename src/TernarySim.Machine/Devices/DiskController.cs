@@ -32,14 +32,17 @@ public sealed record DiskState
 
     public bool Owns { get; init; }
 
+    /// <summary>The processor slept when the present burst began, so the next one of the sector follows without a pause.</summary>
+    public bool Stays { get; init; }
+
     /// <summary>-13 to 13: moves of this burst, or cycles of a pause.</summary>
     public int Beat { get; init; } = -BusMove.HalfBurst;
 
     /// <summary>-4 to 4: the burst within the sector.</summary>
     public int Burst { get; init; } = -DiskController.HalfSector;
 
-    /// <summary>-4 to 4: counts the pauses of 27 cycles before a burst. The chip asks for the bus when the one with number 4 is over.</summary>
-    public int Round { get; init; } = 4;
+    /// <summary>-1 to 1: counts the three pauses of 27 cycles before a burst. The chip asks for the bus when the one with number 1 is over.</summary>
+    public int Round { get; init; } = -1;
 
     public DiskVerdict Verdict { get; init; }
 
@@ -74,15 +77,13 @@ public sealed class DiskController : IPortDevice
 
     private readonly MemorySystem _memory;
     private readonly InterruptController _interrupts;
-    private readonly Action _flushCaches;
     private readonly DiskWork _work;
     private DiskState? _state;
 
-    internal DiskController(MemorySystem memory, InterruptController interrupts, ISectorStore? store, Func<int> waits, Action flushCaches)
+    internal DiskController(MemorySystem memory, InterruptController interrupts, ISectorStore? store, Func<int> waits)
     {
         _memory = memory;
         _interrupts = interrupts;
-        _flushCaches = flushCaches;
         _work = new DiskWork(this, waits);
         Store = store;
     }
@@ -122,6 +123,9 @@ public sealed class DiskController : IPortDevice
 
     internal IBusMaster Master => _work;
 
+    /// <summary>Did the processor sleep in the cycle that ended so many cycles before the end of the time that is just passing?</summary>
+    internal Func<long, bool> Sleeps { get; set; } = (long _) => false;
+
     /// <summary>The drive could not do what it was asked for last.</summary>
     internal bool HasFailed { get; private set; }
 
@@ -140,6 +144,7 @@ public sealed class DiskController : IPortDevice
             Status = _work.Status,
             Wants = _work.Wants,
             Owns = _work.Owns,
+            Stays = _work.Stays,
             Beat = _work.Beat,
             Burst = _work.Burst,
             Round = _work.Round,
@@ -170,7 +175,7 @@ public sealed class DiskController : IPortDevice
     public void Insert(ISectorStore? store)
     {
         Store = store;
-        State = State with { Status = Ready, Wants = false, Owns = false, Beat = -BusMove.HalfBurst, Burst = -HalfSector, Round = 4, Verdict = DiskVerdict.None, HasFailed = false };
+        State = State with { Status = Ready, Wants = false, Owns = false, Stays = false, Beat = -BusMove.HalfBurst, Burst = -HalfSector, Round = -1, Verdict = DiskVerdict.None, HasFailed = false };
     }
 
     public int Read(int register)
@@ -190,7 +195,7 @@ public sealed class DiskController : IPortDevice
     /// <summary>All registers are locked while a transfer runs.</summary>
     public void Write(int register, int value)
     {
-        if (_work.IsBusy)
+        if (_work.IsBusy || _work.HasJustEnded)
         {
             return;
         }
@@ -284,7 +289,7 @@ public sealed class DiskController : IPortDevice
 
     internal void SaveWork(BinaryWriter writer)
     {
-        writer.Write((sbyte)(_work.Owns ? 2 : _work.Wants ? 1 : 0));
+        writer.Write((sbyte)((_work.Owns ? 2 : _work.Wants ? 1 : 0) + (_work.Stays ? 3 : 0))); // 3 to 5 since 2027-01-01
         writer.Write((sbyte)_work.Beat);
         writer.Write((sbyte)_work.Burst);
         writer.Write((sbyte)_work.Round);
@@ -300,17 +305,26 @@ public sealed class DiskController : IPortDevice
         }
     }
 
+    /// <summary>Until 2027-01-01 the count went from -4 to 4 and stood at 4 while the chip had the bus or asked for it. Today it has gone back to -1 by then.</summary>
+    private static int RoundOf(int saved, bool hasOrWantsBus)
+    {
+        return hasOrWantsBus ? -1 : Math.Clamp(saved, -1, 1);
+    }
+
     /// <summary>Comes after <see cref="Load"/>.</summary>
     internal void LoadWork(BinaryReader reader)
     {
         int bus = reader.ReadSByte();
+        bool stays = bus > 2;
+        bus %= 3;
         DiskState state = State with
         {
             Wants = bus > 0,
             Owns = bus > 1,
+            Stays = stays,
             Beat = reader.ReadSByte(),
             Burst = reader.ReadSByte(),
-            Round = reader.ReadSByte(),
+            Round = RoundOf(reader.ReadSByte(), bus > 0),
             Verdict = (DiskVerdict)reader.ReadSByte(),
             HasFailed = reader.ReadBoolean(),
         };
@@ -323,7 +337,7 @@ public sealed class DiskController : IPortDevice
             }
         }
         // Without a disk the transfer has nowhere to go.
-        State = state.Status == Busy ? state with { Buffer = buffer } : state with { Buffer = buffer, Wants = false, Owns = false, Verdict = DiskVerdict.None };
+        State = state.Status == Busy ? state with { Buffer = buffer } : state with { Buffer = buffer, Wants = false, Owns = false, Round = -1, Verdict = DiskVerdict.None };
     }
 
     /// <summary>A snapshot from the time when a transfer was one moment at its end: one that was running begins now.</summary>
@@ -402,11 +416,11 @@ public sealed class DiskController : IPortDevice
     /// <summary>The time of the chip: preparation, bursts, pauses, and the look at the drive after every sector.</summary>
     private sealed class DiskWork : BurstMaster
     {
-        // Round counts pauses of 27 cycles up to LastRound: three while the disk gets ready, six between two bursts.
-        // 2026-12-26: between bursts it was one, and a program had a quarter of the time while the disk worked. Now it has two thirds.
-        private const int FirstRound = 2;
-        private const int NextRound = -1;
-        private const int LastRound = 4;
+        // Round counts pauses of 27 cycles up to LastRound: always three, while the disk gets ready and between two bursts.
+        // 2026-12-26: between bursts it was one, and a program without caches had a quarter of the time while the disk worked. Then it was six, and two thirds.
+        // 2027-01-01: three, and half of the time. A program that runs from its caches does not notice the disk any more, so the longer pause only made it slow.
+        private const int FirstRound = -1;
+        private const int LastRound = 1;
 
         private readonly DiskController _disk;
 
@@ -420,9 +434,12 @@ public sealed class DiskController : IPortDevice
 
         public int Burst { get; private set; } = -HalfSector;
 
-        public int Round { get; private set; } = LastRound;
+        public int Round { get; private set; } = FirstRound;
 
         public DiskVerdict Verdict { get; private set; }
+
+        /// <summary>2027-01-01. Noted when a burst begins: then the engine knows for sure whether the processor sleeps. What it does during a burst comes later.</summary>
+        public bool Stays { get; private set; }
 
         public override bool IsBusy => Status == Busy;
 
@@ -431,6 +448,14 @@ public sealed class DiskController : IPortDevice
         protected override bool WillEnd => (Verdict != DiskVerdict.None && _disk.HasFailed) || (Verdict == DiskVerdict.Moved && _disk.Count == 0);
 
         protected override bool NeverAsks => Copies;
+
+        /// <summary>The ninth burst is always followed by a pause, in which the disk gets the next sector ready.</summary>
+        protected override bool GoesOn => Stays && Burst != HalfSector;
+
+        protected override void BeginBurst(long left)
+        {
+            Stays = _disk.Sleeps(left);
+        }
 
         protected override int MorePauses => LastRound - Round;
 
@@ -454,6 +479,7 @@ public sealed class DiskController : IPortDevice
             Burst = state.Burst;
             Round = state.Round;
             Verdict = state.Verdict;
+            Stays = state.Stays;
             SetTurn(state.Wants, state.Owns, state.Beat);
         }
 
@@ -478,24 +504,24 @@ public sealed class DiskController : IPortDevice
                 Round++;
                 return false;
             }
+            Round = FirstRound;
             if (!Copies)
             {
                 return true;
             }
-            Round = FirstRound;
             EndPart();
             return false;
         }
 
-        protected override void Move()
+        protected override void Move(long left)
         {
+            _disk._memory.CyclesLeft = left;
             // The turn has gone on already, so this is the move before.
             int beat = Beat == -BusMove.HalfBurst ? BusMove.HalfBurst : Beat - 1;
             int place = 3 * (beat + BusMove.HalfBurst + (BusMove.Burst * (Burst + HalfSector)));
             if (Loads)
             {
                 BusMove.Store(_disk._memory, _disk.Address, BusMove.Join(_disk.Buffer, place), 3);
-                _disk._flushCaches();
             }
             else
             {
@@ -506,7 +532,6 @@ public sealed class DiskController : IPortDevice
             {
                 return;
             }
-            Round = NextRound;
             EndPart();
         }
 

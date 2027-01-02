@@ -16,7 +16,8 @@ internal static class BareCommand
 {
     public const string Usage =
         """
-        tern run --bare file [--address n] [--start n] [--trace] [--engine fast|gates|transistors] [--every-gate] [--seconds n]
+        tern run --bare file [--address n] [--start n] [--trace] [--engine fast|gates|transistors] [--every-gate]
+                        [--small-cache] [--large-guard] [--seconds n]
 
           Runs machine code without TernDOS: memory is empty apart from the program, no interrupts, SP below the program.
           file       assembly, numbers (trytes, with "address:" where a new place begins) or an .exe
@@ -25,6 +26,8 @@ internal static class BareCommand
           --trace    print each instruction and what it changed
           --engine   default fast; the other two compute every gate or every transistor
           --every-gate  with one of these two: video and the chips around the memory cells are made of gates too
+          --small-cache caches of 729 trytes each, for the RAM only, instead of 2,187
+          --large-guard the page guard with 81 entries instead of 27
           --seconds  give up after this much time on the machine's 5 MHz clock, default 20, on the circuits 0.02
           HLT with interrupts held off ends the program. Then the registers are printed, and the screen if anything is on it.
         """;
@@ -36,7 +39,7 @@ internal static class BareCommand
 
     public static int Run(IReadOnlyList<string> arguments, TextWriter output, TextWriter errors)
     {
-        CommandArguments parsed = CommandArguments.Parse(arguments, ["--bare", "--trace", "--every-gate"], ["--address", "--start", "--engine", "--seconds"]).Expect(1, 1);
+        CommandArguments parsed = CommandArguments.Parse(arguments, ["--bare", "--trace", "--every-gate", "--small-cache", "--large-guard"], ["--address", "--start", "--engine", "--seconds"]).Expect(1, 1);
         string engineName = parsed.Value("--engine") ?? "fast";
         if (engineName is not ("fast" or "gates" or "transistors"))
         {
@@ -67,10 +70,10 @@ internal static class BareCommand
             return Refuse(e, errors);
         }
 
-        Computer computer = new Computer(new ComputerOptions());
+        Computer computer = new Computer(new ComputerOptions { LargeCache = !parsed.Has("--small-cache"), LargeGuard = parsed.Has("--large-guard") });
         BareMachine.Load(computer, program);
         GateEngine? circuit = engineName == "fast"
-            ? null : new GateEngine(computer, new CpuOptions(EveryGate: parsed.Has("--every-gate")), engineName == "gates" ? CircuitLevel.Gates : CircuitLevel.Transistors);
+            ? null : new GateEngine(computer, new CpuOptions(LargeCache: computer.LargeCache, EveryGate: parsed.Has("--every-gate"), LargeGuard: computer.LargeGuard), engineName == "gates" ? CircuitLevel.Gates : CircuitLevel.Transistors);
         FastEngine fast = new FastEngine(computer);
         for (int vector = 1; vector <= BareMachine.TrapVectors; vector++)
         {

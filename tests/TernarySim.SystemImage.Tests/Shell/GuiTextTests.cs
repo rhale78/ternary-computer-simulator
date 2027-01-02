@@ -51,6 +51,29 @@ public sealed class GuiTextTests
         }
     }
 
+    /// <summary>Every key draws the whole picture anew. In VIEW that took 396,000 cycles until 2027-01-01, now 253,000.</summary>
+    [Fact]
+    public void AKeyIsAnsweredSoon()
+    {
+        _shell.Session.Type("view\n");
+        _shell.Expect("File, Open shows a picture");
+        _shell.Session.RunFor(3_000_000);
+        long busy = 0;
+        for (int i = 0; i < 10; i++)
+        {
+            _shell.Session.Press(40);
+            for (long slept = 0; slept < 60_000;)
+            {
+                long before = _shell.Session.Computer.Cpu.Cycles;
+                _shell.Session.RunFor(100);
+                long passed = _shell.Session.Computer.Cpu.Cycles - before;
+                slept += _shell.Session.Computer.Cpu.Halted ? passed : 0;
+                busy += _shell.Session.Computer.Cpu.Halted ? 0 : passed;
+            }
+        }
+        Assert.InRange(busy / 10, 10_000, 300_000);
+    }
+
     [Fact]
     public void All_controls_work_with_the_mouse()
     {

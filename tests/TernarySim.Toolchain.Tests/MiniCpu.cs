@@ -86,6 +86,34 @@ public sealed class MiniCpu
         return cpu;
     }
 
+    /// <summary>Loads a shared library that has a _start: its code to one place and its variables to another, as the kernel does.</summary>
+    public static MiniCpu LoadApart(ExecutableFile library, int address, int variables)
+    {
+        MiniCpu cpu = new();
+        int[] image = [.. library.Image.Select(tryte => (int)tryte)];
+        void Add(int[] places, int distance)
+        {
+            foreach (int place in places)
+            {
+                int word = T3.Wrap18((long)T3.Join(image[place], image[place + 1]) + distance);
+                (image[place], image[place + 1]) = (T3.Lo(word), T3.Hi(word));
+            }
+        }
+        Add(library.Relocations, address);
+        Add(library.SharedAddresses, address);
+        Add(library.OwnAddresses, variables);
+        for (int i = 0; i < image.Length; i++)
+        {
+            cpu.WriteTryte(i < library.TextSize ? address + i : variables + i - library.TextSize, (short)image[i]);
+        }
+        // The base word is the first thing in a library.
+        cpu.WriteTryte(address, (short)T3.Lo(variables));
+        cpu.WriteTryte(address + 1, (short)T3.Hi(variables));
+        cpu.Pc = address + library.EntryOffset;
+        cpu[Reg.SP] = variables + image.Length - library.TextSize + library.BssSize + library.StackSize;
+        return cpu;
+    }
+
     public void Stop(int exitCode = 0)
     {
         _stopped = true;
@@ -264,6 +292,22 @@ public sealed class MiniCpu
             case Op.Out:
                 PortWrite?.Invoke(registerForm ? this[rs] : imm, this[rd]);
                 break;
+
+            case Op.Divm:
+            {
+                // rs / rd: the quotient takes the place of the divisor, the remainder that of the number.
+                int by = this[rd];
+                int number = this[rs];
+                if (by == 0)
+                {
+                    throw Fail("division by zero");
+                }
+                this[rd] = number / by;
+                this[rs] = number % by;
+                S = Math.Sign(number % by);
+                C = 0;
+                break;
+            }
 
             default:
                 Compute(instruction, rd, rs);

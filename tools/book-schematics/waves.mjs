@@ -194,9 +194,9 @@ export function wavePictures() {
   // ---- hand-over of the bus (captured: block-mover.md, gate-level board, two wait states)
   {
     const rows = [
-      [36, '-', '-', '-', '-'], [37, '-', '-', '-', '-'], [38, '-', '-', '-', '-'], [39, '+', '-', '-', '0'], [40, '+', '-', '-', '+'], [41, '+', '-', '-', '+'], [42, '+', '-', '-', '+'],
-      [43, '+', '-', '-', '0'], [44, '+', '+', '-', '0'], [45, '+', '+', '+', '0'], [46, '+', '+', '+', '+'], [47, '+', '+', '+', '+'], [48, '+', '+', '+', '+'], [49, '+', '+', '+', '-'],
-      [50, '+', '+', '+', '-'], [51, '+', '+', '+', '-'], [52, '+', '+', '+', '+'], [64, '-', '-', '-', '+'],
+      [36, '-', '-', '-', '-'], [37, '-', '-', '-', '-'], [38, '-', '-', '-', '-'], [39, '+', '+', '-', '0'], [40, '+', '+', '+', '0'], [41, '+', '+', '+', '+'], [42, '+', '+', '+', '+'],
+      [43, '+', '+', '+', '+'], [44, '+', '+', '+', '-'], [45, '+', '+', '+', '-'], [46, '+', '+', '+', '-'], [47, '+', '+', '+', '+'], [48, '+', '+', '+', '+'], [49, '+', '+', '+', '+'],
+      [50, '+', '+', '+', '-'], [51, '+', '+', '+', '-'], [52, '+', '+', '+', '-'], [59, '-', '-', '-', '+'],
     ];
     const v = (s) => (s === '+' ? 1 : s === '-' ? -1 : 0);
     const { body, W, H } = waveform(
@@ -208,9 +208,9 @@ export function wavePictures() {
       ],
       rows.length,
       40,
-      { ticks: rows.map((r) => String(r[0])), notes: ['Captured on the gate-level board, two wait states, U19 copying seven trytes (docs/hardware/block-mover.md). Cycles 53 to 63 are left out (dotted).', 'Cycle 44: HLDA is +, OWNS still -: nobody drives A, RW, SIZE. Cycle 45: U19 drives. Two drivers never meet on a wire.'] },
+      { ticks: rows.map((r) => String(r[0])), notes: ['Captured on the gate-level board, two wait states, U19 copying seven trytes (docs/hardware/block-mover.md). Cycles 53 to 58 are left out (dotted).', 'Cycle 39: HLDA is +, OWNS still -: nobody drives A, RW, SIZE. Cycle 40: U19 drives. Two drivers never meet on a wire.'] },
     );
-    pictures.push(['wave-bus-handover.svg', document(W, H + 30, 'Hand-over of the bus to U19', 'HOLD, HLDA, the ownership flip-flop of U19 and RW over cycles 36 to 52 and 64 of a block copy.', text(14, 20, 'The bus changes hands: HOLD, HLDA, OWNS', { weight: 'bold', size: 13 }) + '\n' + body), 'DMA hand-over, data captured by the author of block-mover.md']);
+    pictures.push(['wave-bus-handover.svg', document(W, H + 30, 'Hand-over of the bus to U19', 'HOLD, HLDA, the ownership flip-flop of U19 and RW over cycles 36 to 52 and 59 of a block copy.', text(14, 20, 'The bus changes hands: HOLD, HLDA, OWNS', { weight: 'bold', size: 13 }) + '\n' + body), 'DMA hand-over, data captured by the author of block-mover.md']);
   }
 
   // ---- the check of the network (the register of NetworkPort.NextCheck)

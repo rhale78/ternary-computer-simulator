@@ -34,6 +34,11 @@ struct type *set_of(struct type *item)
     return type_new(T_MAP, item, &t_nothing);
 }
 
+struct type *pointer_to(struct type *shown)
+{
+    return type_new(T_POINTER, shown, NULL);
+}
+
 int is_a_set(struct type *t)
 {
     return t->kind == T_MAP && t->b == &t_nothing;
@@ -48,7 +53,7 @@ struct type *maybe_of(struct type *a)
 struct type *object_of(struct class *class)
 {
     if (class->type == NULL) {
-        class->type = type_new(class->kind == C_PACKED ? T_PACKED : T_OBJECT, NULL, NULL);
+        class->type = type_new(class->kind == C_PACKED ? T_PACKED : class->kind == C_STRUCT ? T_STRUCT : T_OBJECT, NULL, NULL);
         class->type->class = class;
     }
     return class->type;
@@ -184,7 +189,7 @@ int is_address(struct type *t)
     t = real_type(t);
     switch (t->kind) {
     case T_TEXT: case T_DECIMAL: case T_BIG: case T_LIST: case T_MAP: case T_TUPLE: case T_FN: case T_OBJECT: case T_WATCH: case T_EVENT:
-    case T_SERIES:
+    case T_SERIES: case T_POINTER: case T_STRUCT:
         return 1;
     case T_MAYBE:
         return is_boxed(t) || is_address(t->a);
@@ -264,12 +269,20 @@ void type_text(struct type *t, char *to, int size)
             add_type(to, end, t->b);
         }
         return;
-    case T_MAYBE:
-        to = add_type(to, end, t->a);
-        add_text(to, end, "?");
+    case T_POINTER:
+        to = add_text(to, end, "pointer to ");
+        add_type(to, end, t->a);
         return;
+    case T_MAYBE: {
+        int brackets = real_type(t->a)->kind == T_POINTER || real_type(t->a)->kind == T_FN;
+        to = add_text(to, end, brackets ? "(" : "");
+        to = add_type(to, end, t->a);
+        add_text(to, end, brackets ? ")?" : "?");
+        return;
+    }
     case T_OBJECT:
     case T_PACKED:
+    case T_STRUCT:
         strlcpy(to, t->class->name->text, size);
         return;
     case T_WATCH:
@@ -319,6 +332,7 @@ struct type *type_from(struct node *n)
             return t;
         }
         s = find(n->name);
+        s = s ? s : foreign_class(n->name);
         if (s && s->kind == S_CLASS && s->class->kind == C_GENERIC) {
             error(n->at, "%n needs its types: %n of int", n->name, n->name);
             return &t_error;
@@ -351,6 +365,8 @@ struct type *type_from(struct node *n)
             error(n->at, "a set has int or text in it, not %t", t);
         }
         return set_of(t);
+    case N_T_POINTER:
+        return pointer_to(type_from(n->a));
     case N_T_MAYBE:
         return maybe_of(type_from(n->a));
     case N_T_SERIES:

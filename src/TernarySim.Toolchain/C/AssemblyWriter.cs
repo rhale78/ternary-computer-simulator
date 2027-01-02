@@ -12,11 +12,16 @@ internal sealed class AssemblyWriter
     private readonly string[]? _sourceLines;
     private readonly DebugNotes? _notes;
 
+    /// <summary>Where constants go: in a shared library beside the code, because that part is there once.</summary>
+    private readonly string _constants;
+
     /// <param name="source">The C file.</param>
     /// <param name="optimize">Without it, the C lines go along.</param>
     /// <param name="notes">Writes what the debugger wants to know, or null.</param>
-    public AssemblyWriter(SourceText source, bool optimize, DebugNotes? notes)
+    /// <param name="isLibrary">For the code of a shared library.</param>
+    public AssemblyWriter(SourceText source, bool optimize, DebugNotes? notes, bool isLibrary)
     {
+        _constants = isLibrary ? ".text" : ".data";
         _notes = notes;
         _source = source;
         if (!optimize)
@@ -106,7 +111,7 @@ internal sealed class AssemblyWriter
         }
         if (tables.Count > 0)
         {
-            _text.Append("        .data\n");
+            _text.Append("        ").Append(_constants).Append('\n');
             foreach ((string label, int[] entries) in tables)
             {
                 _text.Append(label).Append(":\n");
@@ -121,11 +126,11 @@ internal sealed class AssemblyWriter
         DataLayout layout = new();
         foreach (GlobalVariable variable in unit.Variables)
         {
-            Object(variable.Symbol.Label, variable.Symbol.Type.Size, variable.Initializer, layout.Describe(variable.Symbol.Type), variable.Symbol.Type);
+            Object(variable.Symbol.Label, variable.Symbol.Type.Size, variable.Initializer, layout.Describe(variable.Symbol.Type), variable.Symbol.Type, variable.Symbol.IsConstant);
         }
         foreach ((string label, int size, Initializer contents) in images.Items)
         {
-            Object(label, size, contents, "");
+            Object(label, size, contents, "", null, true);
         }
         foreach ((string file, string label) in images.CheckHelpers)
         {
@@ -133,7 +138,7 @@ internal sealed class AssemblyWriter
         }
         foreach (StringLiteral literal in unit.Strings)
         {
-            Begin(literal.Label, ".data");
+            Begin(literal.Label, _constants);
             Characters([.. literal.Characters, 0]);
             _text.Append("        .endfunc\n");
         }
@@ -151,7 +156,7 @@ internal sealed class AssemblyWriter
     /// </summary>
     private void CheckHelper(string file, string label)
     {
-        Begin(label + "f", ".data");
+        Begin(label + "f", _constants);
         Characters([.. file.Select(c => (int)c), 0]);
         _text.Append("        .endfunc\n");
         Begin(label, ".text");
@@ -169,17 +174,19 @@ internal sealed class AssemblyWriter
     /// <param name="contents">The first values, or null for zeros.</param>
     /// <param name="type">What .type says about it.</param>
     /// <param name="declared">The type of a variable of the program.</param>
-    private void Object(string label, int size, Initializer? contents, string type, CType? declared = null)
+    /// <param name="isConstant">Nobody changes it.</param>
+    private void Object(string label, int size, Initializer? contents, string type, CType? declared = null, bool isConstant = false)
     {
+        string section = isConstant ? _constants : ".data";
         List<InitializerItem> items = contents?.Items ?? [];
         if (items.TrueForAll(item => item.Value is NumberExpr { Value: 0 }))
         {
-            Begin(label, ".bss");
+            Begin(label, section == ".data" ? ".bss" : section);
             Type(type, declared);
             _text.Append("        .space ").Append(size).Append("\n        .endfunc\n");
             return;
         }
-        Begin(label, ".data");
+        Begin(label, section);
         Type(type, declared);
         int at = 0;
         int index = 0;

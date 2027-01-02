@@ -19,7 +19,7 @@ internal static class PipelineControl
             Doc = "A stage may hand its work on only if the stage after it has room, so waiting spreads backwards. If Memory waits for the bus, everything behind it waits too, and Writeback holds its value so that forwarding still finds it. "
                 + "If only the multiplier is busy, Memory and Writeback carry on and a bubble follows them.\n\n"
                 + "ISSUE lets an instruction go from Decode to Execute. A waiting instruction, or one that turned out to be on the wrong path, leaves a bubble instead.\n\n"
-                + "With HOLD at + no new instruction is fetched. Once the last one has left, HLDA answers +, and the registers can be read or replaced from outside.",
+                + "With STOP at + no new instruction is fetched. Once the last one has left, STOPPED answers +, and the registers can be read or replaced from outside.",
         };
         Sig decodeValid = b.Input("D_VALID", 1, NetRole.Control, true);
         Sig executeValid = b.Input("X_VALID", 1, NetRole.Control, true);
@@ -35,10 +35,10 @@ internal static class PipelineControl
         Sig inFlight = b.Input("IN_FLIGHT", 1, NetRole.Control, true);
         Sig pipelined = b.Input("PIPE", 1, NetRole.Control, true);
         Sig asleep = b.Input("ASLEEP", 1, NetRole.Control, true);
-        Sig hold = b.Input("HOLD", 1, NetRole.Control, true);
+        Sig stop = b.Input("STOP", 1, NetRole.Control, true);
         ModuleInstance interrupt = b.Add(InterruptModule.Value, "interrupt",
             ("IRQ", b.Input("IRQ", 1, NetRole.Control, true)), ("I", b.Input("I", 1, NetRole.Flag)),
-            ("D_VALID", decodeValid), ("D_HALT", b.Input("D_HALT", 1, NetRole.Control, true)), ("ASLEEP", asleep), ("HOLD", hold),
+            ("D_VALID", decodeValid), ("D_HALT", b.Input("D_HALT", 1, NetRole.Control, true)), ("ASLEEP", asleep), ("STOP", stop),
             ("X_LIVE", b.Input("X_LIVE", 1, NetRole.Control, true)), ("X_SEI", b.Input("X_SEI", 1, NetRole.Control, true)), ("X_MTS", b.Input("X_MTS", 1, NetRole.Control, true)),
             ("X_ACCESS", b.Input("X_ACCESS", 1, NetRole.Control)), ("X_MEMORY", b.Input("X_MEMORY", 1, NetRole.Control, true)),
             ("M_ACCESS", b.Input("M_ACCESS", 1, NetRole.Control)), ("M_MEMORY", b.Input("M_MEMORY", 1, NetRole.Control, true)));
@@ -55,10 +55,10 @@ internal static class PipelineControl
         Sig empty = b.Not("empty", anyValid);
 
         // 2026-12-26: does not ask any longer whether the page guard refuses an access. The bus stays with Memory in that cycle, and what a cache answers is thrown away.
-        // A mapped program looks up the frame first. Once such a fetch has begun, HOLD waits until the instruction is there.
+        // A mapped program looks up the frame first. Once such a fetch has begun, STOP waits until the instruction is there.
         Sig mapped = b.Input("MAPPED", 1, NetRole.Control, true);
         Sig started = b.Input("STARTED", 1, NetRole.Control, true);
-        Sig notHeld = b.Or("not_held", b.Not("no_hold", hold), started);
+        Sig notHeld = b.Or("not_held", b.Not("no_hold", stop), started);
         Sig awake = b.Not("awake", asleep);
         Sig noReset = b.Not("no_reset", b.Reset);
         Sig noRead = b.Not("bus_quiet", inFlight);
@@ -74,7 +74,7 @@ internal static class PipelineControl
         b.Output("MOVE_MEMORY", moveMemory);
         b.Output("REDIRECT", redirect);
         b.Output("PREDICT", b.And("predict", guess, leavesDecode, b.Not("not_replaced", take)));
-        b.Output("HLDA", b.And("hlda", hold, empty, noRead, b.Not("between_fetches", started)));
+        b.Output("STOPPED", b.And("stopped", stop, empty, noRead, b.Not("not_lent", b.Input("LENT", 1, NetRole.Control, true)), b.Not("between_fetches", started)));
         return b.Build();
     }
 
@@ -95,7 +95,7 @@ internal static class PipelineControl
         Sig decodeValid = b.Input("D_VALID", 1, NetRole.Control, true);
         Sig halts = b.Input("D_HALT", 1, NetRole.Control, true);
         Sig asleep = b.Input("ASLEEP", 1, NetRole.Control, true);
-        Sig hold = b.Input("HOLD", 1, NetRole.Control, true);
+        Sig stop = b.Input("STOP", 1, NetRole.Control, true);
         Sig live = b.Input("X_LIVE", 1, NetRole.Control, true);
         Sig switches = b.Input("X_SEI", 1, NetRole.Control, true);
         Sig writesSpecial = b.Input("X_MTS", 1, NetRole.Control, true);
@@ -108,7 +108,7 @@ internal static class PipelineControl
         Sig executeBlocks = b.And("execute_blocks", live, b.Or("may_matter", switches, writesSpecial, outInExecute));
         Sig outInMemory = b.And("out_in_memory", b.Gate(Gates.Nti, "memory_writes", memoryAccess), b.Not("memory_port", memoryMemory));
         Sig clear = b.Gate(Gates.Nor2, "nothing_pending", executeBlocks, outInMemory);
-        Sig wake = b.And("wake", asleep, b.Not("not_held", hold));
+        Sig wake = b.And("wake", asleep, b.Not("not_held", stop));
         Sig replaceable = b.And("replaceable", decodeValid, b.Not("not_halt", halts));
         Sig place = b.Or("place", replaceable, wake);
         b.Output("TAKE", b.And("take", request, b.Gate(Gates.IsPlus, "enabled", enabled), place, clear), NetRole.Control, true);

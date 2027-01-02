@@ -10,8 +10,6 @@ public static class DebugApi
 {
     private const int MaxLines = 2000;
     private const int MaxExpression = 500;
-    private const int MaxStrings = 500;
-    private const int MaxText = 300;
 
     public static void Map(WebApplication app, Services services)
     {
@@ -38,7 +36,7 @@ public static class DebugApi
             await oneSearch.WaitAsync(context.RequestAborted);
             try
             {
-                return Answer.Json(await FindStrings(host, from ?? 0, Math.Clamp(count ?? 0, 0, MemorySystem.UpperSize), wanted, Math.Clamp(min ?? 4, 1, 1000)), WireJson.Default.StringsDto);
+                return Answer.Json(await StringQuery.Run(host, from ?? 0, Math.Clamp(count ?? 0, 0, MemorySystem.UpperSize), wanted, Math.Clamp(min ?? 4, 1, 1000)), WireJson.Default.StringsDto);
             }
             finally
             {
@@ -94,27 +92,5 @@ public static class DebugApi
             }
             return Answer.Json(await host.Ask(() => host.SetBreakpoints(wanted)), WireJson.Default.BreakpointDtoArray);
         });
-    }
-
-    private static async Task<StringsDto> FindStrings(Machine.MachineHost host, int from, int count, Packing? packing, int least)
-    {
-        // The machine only waits for the copy.
-        (short[] memory, HashSet<int> labels) = await host.Inspect((DebugInfo debug) =>
-        {
-            short[] copy = new short[count];
-            host.Computer.Memory.ReadBlock(T3.Wrap18(from), copy);
-            return (copy, debug.Labels());
-        });
-        List<FoundString> found = await Task.Run(() => StringFinder.Find(memory, from, packing, least, labels.Contains));
-        FoundString[] first = found.Take(MaxStrings).ToArray();
-        string?[] names = await host.Inspect((DebugInfo debug) => first.Select((FoundString f) => debug.At(f.Address) is null ? null : debug.NameWithOffset(f.Address)).ToArray());
-        StringDto[] strings = first.Select((FoundString f, int i) => new StringDto(
-            f.Address, f.Length, f.Packing is Packing named ? PackedText.Names[(int)named] : "self", Clip(f.Text), names[i])).ToArray();
-        return new StringsDto(strings, found.Count, count);
-    }
-
-    private static string Clip(string text)
-    {
-        return text.Length <= MaxText ? text : text[..(char.IsHighSurrogate(text[MaxText - 1]) ? MaxText - 1 : MaxText)];
     }
 }

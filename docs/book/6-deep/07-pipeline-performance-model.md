@@ -34,7 +34,7 @@ The costs per event, from [docs/hardware/processor.md](../../hardware/processor.
 | `JMP [reg]`, `BR3` away from the fall-through | 2 empty slots |
 | `RET` | 3 empty slots |
 | Load-use: the next instruction needs the loaded register | 1 stall |
-| `MUL`, `MULH`, `DIV`, `MOD` | 19 extra cycles (20 in Execute) |
+| `MUL`, `MULH`, `DIV`, `MOD`, `MULW`, `DIVM` | 19 extra cycles (20 in Execute) |
 | A store | 3 cycles (1 + 2) in total in the measurement table |
 | Data-cache miss, W wait states | 0, 1, 3, 5, 7 stall cycles for W = 0 … 4 (that is 2W − 1 for W ≥ 1) |
 | No pipeline (CFG 0) | 5 cycles per instruction |
@@ -82,7 +82,7 @@ Two lessons:
 
 ## From cycles to time
 
-The time is cycles × clock period. The board's crystal gives 5 MHz, a period of 200 ns. The timing analysis (`docs/hardware/timing.md`, `board.md`) finds a **minimum period** of 183.9 ns (5.44 MHz) with ripple adders and 147.4 ns (6.78 MHz) with carry-select adders, so the 5 MHz clock leaves 8 per cent of margin on the slower design.
+The time is cycles × clock period. The board's crystal gives 5 MHz, a period of 200 ns. The timing analysis (`docs/hardware/timing.md`, `board.md`) finds a **minimum period** of 189.1<!--=board.ns--> ns (5.29<!--=board.mhz--> MHz) with ripple adders and 152.5<!--=fast.ns--> ns (6.56<!--=fast.mhz--> MHz) with carry-select adders, so the 5 MHz clock leaves 8 per cent of margin on the slower design.
 
 | Program | CPI | Instructions per second at 5 MHz |
 |---|---|---|
@@ -93,7 +93,7 @@ The time is cycles × clock period. The board's crystal gives 5 MHz, a period of
 
 The speed-up of the pipeline for the reordered loop is 5 / 1.255 = **4.0**; this compares two different programs (the 5 cycles per instruction are the documented figure for CFG 0), so it is an estimate, not a measurement of one program run both ways.
 
-A faster adder buys a faster clock, not a different CPI: carry-select adders raise the allowed clock from 5.44 to 6.78 MHz (+25 per cent) and cost 2.8 times the transistors of the adder alone (chapter 5). The board does not run faster unless its crystal is changed, because the clock is a given.
+A faster adder buys a faster clock, not a different CPI: carry-select adders raise the allowed clock from 5.29<!--=board.mhz--> to 6.56<!--=fast.mhz--> MHz (+24 per cent) and cost 2.8 times the transistors of the adder alone (chapter 5). The board does not run faster unless its crystal is changed, because the clock is a given.
 
 > **And in binary?** Today's processors face the same trade and solve it differently. Their pipelines are much longer (some ten to twenty stages and more) so that each stage is short and the clock fast, and they pay with a branch that is wrong, which empties a long pipeline. So their predictors are far better than 27 counters: they remember the history of many branches and look it up with a hash. They do not take their clock from a crystal of their own speed: a crystal of some tens of MHz is multiplied by a circuit (a PLL) to some GHz, and the clock speed changes with the load. The T18's pipeline is five stages, its crystal is its clock, and its guess is a counter of one trit: it is a model to understand, and not a design that would compete.
 

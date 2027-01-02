@@ -24,6 +24,7 @@ internal static class SystemCommands
         BareCommand.Usage + "\n\n" +
         """
         tern run [disk.tfs] [--type text]... [--until text] [--seconds n] [--share folder] [--write] [--rom file]
+                     [--small-cache] [--large-guard]
 
           Starts the machine, types, waits, and prints the text screen.
           --type     a line to type at the prompt, Enter included; may be repeated
@@ -32,6 +33,8 @@ internal static class SystemCommands
           --share    a folder on this computer to use as drive H:
           --write    keep changes to the disk image; otherwise the machine works on a copy
           --rom      the ROM; default rom.trytes beside the image, or built from the os folder
+          --small-cache  caches of 729 trytes each, for the RAM only, instead of 2,187
+          --large-guard  the page guard with 81 entries instead of 27
           Without an image the system is built in memory first.
         """;
 
@@ -63,7 +66,7 @@ internal static class SystemCommands
         {
             return BareCommand.Run(arguments, output, errors);
         }
-        CommandArguments parsed = CommandArguments.Parse(arguments, ["--write"], ["--type", "--until", "--seconds", "--share", "--rom"]).Expect(0, 1);
+        CommandArguments parsed = CommandArguments.Parse(arguments, ["--write", "--small-cache", "--large-guard"], ["--type", "--until", "--seconds", "--share", "--rom"]).Expect(0, 1);
         double seconds = 20;
         if (parsed.Value("--seconds") is string text
             && (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out seconds) || seconds is not (> 0 and < 1e9)))
@@ -97,6 +100,8 @@ internal static class SystemCommands
         using HostFolder? share = parsed.Value("--share") is string folder ? new HostFolder(folder) : null;
 
         HeadlessSession session = new(rom, disk, share);
+        session.Computer.LargeCache = !parsed.Has("--small-cache");
+        session.Computer.LargeGuard = parsed.Has("--large-guard");
         long end = (long)(seconds * CyclesPerSecond);
         long Left()
         {

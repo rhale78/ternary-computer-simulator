@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { IN_PAGE } from '../local/mode';
 import { startDiagnostics } from './diagnostics';
 
 /**
@@ -57,6 +58,10 @@ function apply(): void {
   } else {
     stopDiagnostics?.();
     stopDiagnostics = null;
+    if (IN_PAGE) {
+      // There the reports lie in this browser, and Reject means those from before, too.
+      void import('../local/reports').then(({ forgetReports }) => forgetReports()).catch(() => undefined);
+    }
   }
 }
 

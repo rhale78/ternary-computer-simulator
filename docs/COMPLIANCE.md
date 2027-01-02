@@ -8,7 +8,7 @@ This is an engineering record, not legal advice. The entries below were made one
 
 | Question | Determination | Rests on |
 |---|---|---|
-| AI laws (SB 942 as amended, AB 2013, SB 243 and SB 1119, NY GBL Art. 47 and 48, CO SB 26-189 and HB 26-1263) | Do not apply | There is still no AI feature: no model is called, trained or included, and nothing answers in free text. Being public does not change that. The laws were last read for this file on 2026-12-24, and nothing in this change pointed to a new reading |
+| AI laws (SB 942 as amended, AB 2013, SB 243 and SB 1119, NY GBL Art. 47 and 48, CO SB 26-189 and HB 26-1263) | Do not apply | On that day there was no AI feature: no model was called, trained or included, and nothing answered in free text. (Since 2026-12-31 there is a small one, see below the tables.) Being public does not change that. The laws were last read for this file on 2026-12-24, and nothing in this change pointed to a new reading |
 | Cookies, tracking, consent | The gate stays as it is. No sale or sharing, no advertising, no third party | The table below is complete. The maintainer gets no data from users: diagnostics stay in the database on the user's computer, and only after Accept. Since 2026-12-26 the question is also the first thing the Tab key reaches (`web/e2e/consent.spec.ts`) |
 | Minors, COPPA | No duty found | COPPA is about collecting personal information from children online. This program collects none and sends none to the maintainer. Lesson progress stays on the computer. GitHub's issues are GitHub's service under its own rules (accounts from 13); the forms ask for no names of students |
 | Content from the internet, for minors | Decided: the gateway stays off and its list empty after installation, and nothing in the lessons needs it. There is **no filter**, and the documents say so to teachers. Since later that day `-NoInternet` locks the gateway off for one run | [SECURITY.md](../SECURITY.md), [guide/teaching.md](guide/teaching.md). An adult has to decide about it, and on a pupil's own computer the pupil can start it without the lock and switch it on. A school with a duty to filter has to do that in its network |
@@ -25,6 +25,22 @@ This is an engineering record, not legal advice. The entries below were made one
 | Headings | The page had none of the first level (repaired) |
 | Less motion | The setting of the system is honoured |
 | **Known gaps** | The circuit drawing is a canvas: a screen reader gets the inspector's text, not the drawing. The screen of TernDOS is a picture, too. Contrast was not measured. No claim of conformity with WCAG is made |
+
+**A package that only has to be started** (2026-12-31): `tools/package.mjs` can make one, with the .NET runtime inside. Making it changes nothing here. Publishing it would be "a build is distributed instead of source", so before the first one is offered for download, a dated entry has to answer: the licences (the runtime is under MIT, its texts and those of its parts go along in `licences`), the export rules for the encryption that is part of the .NET runtime, and what Windows and virus scanners say about a program without a signature. None of the three has been looked at yet.
+
+**A page without a server** (2026-12-31): `tools/page.mjs` builds the simulator as a folder of files that runs in the browser of the visitor. Building it changes nothing here. Publishing it would be a hosted copy **and** a build instead of source, so before that a dated entry has to answer: the **licences** of what is in it (the .NET runtime and the fonts want their notices beside them), **minors** (still nothing is collected: the page asks no other address for anything, `web/tools/page-check.mjs` proves it, and what a visitor writes stays in their browser; whoever hosts the files sees the addresses of visitors, under its own rules), and the **privacy question** (it is there, with Accept and Reject, and controls the reports that are kept in the browser).
+
+**A net that names a drawn digit** (2026-12-31): the sample `os/samples/DIGIT.C` is the first thing here that can be called an AI feature. What it does: the user draws on a pad of 81 by 81 dots, and 54 units with weights of -1, 0 and +1 say which of the ten digits it looks like. It runs in the simulated machine on the user's computer. Nothing is sent or kept.
+
+| Question | Determination | Rests on |
+|---|---|---|
+| California AB 2013 (training data) | Does not apply, although a net was trained for this | The duty is about **generative** AI systems: ones that produce text, images, video or audio like their training data. This one produces one of ten digits. Its training data would be easy to tell: drawings invented by `tools/digit/drawings.mjs` in this repository, no person's handwriting and nobody else's collection |
+| California AI Transparency Act (SB 942 as amended by SB 1000) | Does not apply | Also about generative systems; no content is generated that could need a label |
+| SB 243, SB 1119, New York Art. 47 and 48, Colorado HB 26-1263 | Do not apply | No conversation |
+| Colorado SB 26-189 | Does not apply | It decides nothing about a person |
+| Minors, COPPA | No duty found | The drawing is in the memory of the simulated machine until the next one or the end of the program |
+
+Read on 2026-12-31, a search with secondary sources and the text of the bill, not the codified sections: [AB 2013](https://legiscan.com/CA/text/AB2013/id/2910882), [Goodwin on AB 2013](https://www.goodwinlaw.com/en/insights/publications/2025/06/alerts-ai-californias-ab-2013-generative-ai-developers-show-their-data), [Latham & Watkins on SB 1000](https://www.lw.com/en/insights/2026/10/newest-slate-of-ai-laws-keeps-california-at-the-forefront-of-us-regulation). **Look again when** a net here produces text, pictures or sound, answers in words, learns from what users do, or judges a person's work.
 
 **Look at all of this again when** a hosted copy is offered, money is taken, a program or build is distributed instead of source, an account or any upload to the maintainer is added, an AI feature is added, encryption is added again, or the gateway comes switched on.
 
@@ -43,16 +59,16 @@ Look at this again when encryption is added again, in a program of TernDOS, in t
 
 ## AI laws
 
-**Fact everything below rests on:** TernarySim contains no AI feature. It does not generate text, images, audio or video with a model, does not call a model, has no chatbot, and does not train or fine-tune one. The software was written with the help of an AI coding assistant; that is a way of making it, not something it does for its users.
+**Fact everything below rests on:** TernarySim does not generate text, images, audio or video with a model, does not call a model, and has no chatbot. Until 2026-12-31 it had no AI feature at all; the digit sample of that day has its own entry above. The software was written with the help of an AI coding assistant; that is a way of making it, not something it does for its users.
 
 | Law | Applies | Reason |
 |---|---|---|
 | California AI Transparency Act (SB 942, amended by AB 853 and SB 1000) | No | It covers whoever produces a publicly accessible generative AI system. There is none here. SB 1000 removed the size threshold, so this rests on the missing AI system and not on being small |
-| California AB 2013 (training data transparency) | No | No model is trained or fine-tuned |
+| California AB 2013 (training data transparency) | No | No generative model is trained or fine-tuned. The digit sample of 2026-12-31 is a classifier, see above |
 | California SB 243 and SB 1119 (companion chatbots) | No | No conversational AI |
 | New York GBL Articles 47 and 48 (AI companions) | No | No conversational AI |
 | Colorado SB 26-189 and HB 26-1263 | No | No automated decisions about people, no conversational AI |
-| Rules for minors in the laws above, COPPA | No | No AI feature, no accounts, no personal data collected |
+| Rules for minors in the laws above, COPPA | No | No conversation, no accounts, no personal data collected |
 
 **Look at this again when** any of these is added: a call to a model (hosted or local), a tutor or assistant that answers in free text, generated images or sound, or training on user data. (The look before the first public release is the section above.)
 

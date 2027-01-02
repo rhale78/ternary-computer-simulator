@@ -1,4 +1,5 @@
 import type { ImageDto, OsBlock } from '../../net/protocol';
+import { LIBRARY } from './system';
 
 export interface Region {
   name: string;
@@ -112,6 +113,9 @@ export function placeOfAddress(address: number, images: readonly ImageDto[], os:
   }
   if (block.owner === null) {
     return 'free memory';
+  }
+  if (block.owner === LIBRARY) {
+    return 'a shared library: code that several programs use';
   }
   const owner = os?.processes.find((process) => process.pid === block.owner);
   const who = `${owner?.name ?? 'a program'}, process ${block.owner}`;

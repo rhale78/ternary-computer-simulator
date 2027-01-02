@@ -27,7 +27,7 @@ The register file is nine copies of the register of chapter 4, plus the circuits
 | two read ports | each is two levels of three-way selectors (MUX3): the first trit picks a group, the second a register |
 | bypass | if a value is being written this cycle, the read port takes it straight from the write port instead of waiting a cycle |
 
-Measured: 447 gates, 162 flip-flops, 14,560 transistors, depth 4, longest path 16.03 ns ([datapath.md](../../hardware/datapath.md)).
+Measured: 447 gates, 162 flip-flops, 14,560<!--=u1/core/registers.transistors--> transistors, depth 4, longest path 16.03 ns ([datapath.md](../../hardware/datapath.md)).
 
 ## The ALU
 

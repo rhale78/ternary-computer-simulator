@@ -194,14 +194,14 @@ Powers of three are the cheap case: an index into an array of entries of 9 tryte
 
 With everything off, the instruction you leave out saves 7 cycles. With everything on, the three loops cost the same, **5**: the first one has a load-use stall right after its load (the `ADD A, B` needs `B` at once), which takes back the cycle that the shorter loop saved. The saving appears only if you can put **useful work** between the load and its use, so that the slot a stall would waste is filled. The compiler does this itself for `*p++` and for array loops (`LD D, [C]+` in the `sum` example of [compiler-inside.md](compiler-inside.md)).
 
-The data cache holds 729 trytes. The same inner loop run once over **2,000 trytes** (1,000 words, each read once) took 7 cycles per round with everything on, not 5, because every new word is a miss:
+The data cache holds 2,187 trytes, and 729 with the large caches switched off. The same inner loop run once over **2,000 trytes** (1,000 words, each read once) took 7 cycles per round with everything on, not 5, because every new word is a miss:
 
 | Loop | `CFG` 40 | `CFG` 121 |
 |---|---|---|
 | `LD B, [X]+` / `ADD A, B` / `DJNZ`, streaming over 1,000 words | 7 | 7 |
 | the same, over 100 words repeated | | 5.05 |
 
-Keep a working set that you reuse within 729 trytes, and walk through large arrays only once.
+Keep a working set that you reuse within the data cache, and walk through large arrays only once.
 
 ### Fill the slot after a load
 
@@ -276,5 +276,5 @@ Measured on the example function of [compiler-inside.md](compiler-inside.md): th
 2. Multiply and divide by powers of three, and by constants of few trits, with `SHL`, `SHR` and `ADD`.
 3. Use `[X]+` and `-[X]` for walking pointers, and put independent work between a load and the use of its value.
 4. Make the most common way of a `BR3` the zero way; replace unpredictable `if`s with arithmetic if you can.
-5. Keep the data you reuse within 729 trytes and the loop within the instruction cache; avoid stores in inner loops when a register will do.
+5. Keep the data you reuse within the data cache and the loop within the instruction cache; avoid stores in inner loops when a register will do.
 6. Measure: put `MFS A, CYC` before and after the code, or use a copy of `SPEED.C` as a model. Change one thing at a time.

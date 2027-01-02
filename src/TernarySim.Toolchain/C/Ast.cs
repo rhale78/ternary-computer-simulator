@@ -31,6 +31,9 @@ internal sealed class Symbol
 
     public bool IsUsed { get; set; }
 
+    /// <summary>A global that is <c>const</c> itself, and not only what it points to. A shared library keeps it beside its code.</summary>
+    public bool IsConstant { get; set; }
+
     public bool AddressTaken { get; set; }
 
     public int Value { get; set; }
@@ -61,6 +64,7 @@ internal enum BinaryOp : byte
     Shl,
     Shr,
     Consensus,
+    Dot,
     MulHigh,
     Compare3,
     Eq,

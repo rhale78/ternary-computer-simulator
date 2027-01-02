@@ -67,7 +67,7 @@ public sealed record DmaState
 
 /// <summary>
 /// The block mover U19: copies, fills, searches and compares rectangles of memory while the CPU has let go of the bus. The engine asks <see cref="CyclesUntilHold"/> when
-/// it has to stop fetching, and calls <see cref="Grant"/> when the pipeline is empty. Everything else happens in <see cref="Advance"/>,
+/// it wants the bus, and calls <see cref="Grant"/> as soon as no transaction of the processor is under way. Everything else happens in <see cref="Advance"/>,
 /// each tryte in the cycle in which the chip moves it. Base port -9.
 /// </summary>
 public sealed class DmaDevice : IPortDevice, IBusMaster
@@ -87,7 +87,6 @@ public sealed class DmaDevice : IPortDevice, IBusMaster
 
     private readonly MemorySystem _memory;
     private readonly Func<int> _waits;
-    private readonly Action _flushCaches;
     private readonly InterruptController _interrupts;
     private int _count;
     private int _sourceStep;
@@ -103,12 +102,11 @@ public sealed class DmaDevice : IPortDevice, IBusMaster
     private int _spent;
     private DmaState? _state;
 
-    internal DmaDevice(MemorySystem memory, Func<int> waits, Action flushCaches, InterruptController interrupts)
+    internal DmaDevice(MemorySystem memory, Func<int> waits, InterruptController interrupts)
     {
         _interrupts = interrupts;
         _memory = memory;
         _waits = waits;
-        _flushCaches = flushCaches;
         State = new DmaState();
     }
 
@@ -251,7 +249,6 @@ public sealed class DmaDevice : IPortDevice, IBusMaster
             return;
         }
         _state = null;
-        bool writes = false;
         while (cycles > 0 && IsBusy)
         {
             if (!_work.Wants)
@@ -286,7 +283,7 @@ public sealed class DmaDevice : IPortDevice, IBusMaster
                 }
                 cycles -= needs;
                 _spent = 0;
-                writes |= _work.Phase == DmaPhase.Write && _looks == 0;
+                _memory.CyclesLeft = cycles;
                 Finish(ref _work, moves: true);
                 if (_tells && !IsBusy)
                 {
@@ -294,13 +291,9 @@ public sealed class DmaDevice : IPortDevice, IBusMaster
                 }
             }
         }
-        if (writes)
-        {
-            _flushCaches();
-        }
     }
 
-    /// <summary>The pipeline has been empty for a cycle: the chip takes the wires.</summary>
+    /// <summary>The processor has let go a cycle ago: the chip takes the wires.</summary>
     /// <returns>Cycles until it gives them back.</returns>
     internal long Grant()
     {
@@ -321,9 +314,29 @@ public sealed class DmaDevice : IPortDevice, IBusMaster
         while (ahead.Owns)
         {
             cycles += Duration(ahead);
+            _memory.CyclesLeft = MemorySystem.OnlyLooks;
             Finish(ref ahead, moves: false);
         }
         return cycles;
+    }
+
+    long IBusMaster.LoanLength
+    {
+        get
+        {
+            Work ahead = _work;
+            ahead.Beat = ahead.Wants ? ahead.Beat : -HalfBurst;
+            ahead.Wants = true;
+            ahead.Owns = true;
+            long cycles = 0;
+            while (ahead.Owns)
+            {
+                cycles += Duration(ahead);
+                _memory.CyclesLeft = MemorySystem.OnlyLooks;
+                Finish(ref ahead, moves: false);
+            }
+            return cycles;
+        }
     }
 
     long IBusMaster.Grant()

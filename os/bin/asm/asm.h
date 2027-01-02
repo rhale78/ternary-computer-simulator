@@ -7,6 +7,7 @@
    express.c   constant expressions
    macro.c     .macro
    library.c   functions of LIBC.ASM, fetched one by one
+   shared.c    names of shared libraries, for /SHARED
    layout.c    which blocks stay, how long each jump is, where everything goes
    output.c    NAME.EXE and NAME.SYM
    listing.c   the listing of -l
@@ -63,18 +64,18 @@ struct name {
     char text[1];                      /* as long as needed */
 };
 
-enum { S_UNDEFINED, S_LABEL, S_CONSTANT, S_EXPRESSION };
+enum { S_UNDEFINED, S_LABEL, S_CONSTANT, S_EXPRESSION, S_IMPORT };    /* S_IMPORT: in a shared library, see shared.c */
 
 struct sym {
     struct name *name;
     struct sym *next;                  /* the labels of a section in order; or the symbols of a scope */
-    int  value;                        /* offset in the section's buffer, or the constant */
+    int  value;                        /* offset in the section's buffer, or in the library, or the constant */
     struct node *expression;           /* a constant that depends on labels or on later constants */
     int  block;
     int  line;                         /* of the definition, or of the first use while there is none */
     char file;
     char kind;                         /* S_ */
-    char section;
+    char section;                      /* S_IMPORT: 2 * library, and one more for a variable */
     char seen;                         /* already followed by layout.c */
     char local;                        /* a .name, or the nameless mark behind a $ */
     char busy;                         /* being worked out: catches constants defined by themselves */
@@ -277,6 +278,7 @@ void parse_instruction(struct name *name);
 void check_short(int op, int value);
 
 /* --- express.c --- */
+extern int space;                      /* an address just worked out counts in this program: 0, or in a library: 1 + sym.section */
 extern int is_real;                    /* the expression just read is a float */
 void parse_expression(struct value *v);
 void parse_offset(struct value *v);
@@ -302,6 +304,19 @@ void use_macro(struct name *name);
 extern char library_path[PATH_MAX];
 int  library_open(void);
 int  library_fetch(struct name *name); /* parses the block that defines a name; 0 when there is none */
+char *load_index(const char *path, int *size);
+char *find_line(char *index, int size, struct name *name);         /* what stands behind the name, or NULL */
+
+/* --- shared.c --- */
+extern int sharing;
+extern int shared_count;
+extern int shared_variables;
+void shared_open(void);
+int  shared_find(struct sym *s);
+void shared_check(void);                                           /* does the program replace something of the C library? */
+void shared_place(int from, int address, int is_call);
+void shared_settle(void);
+void shared_write(void (*put)(const char *from, int count));
 
 /* --- layout.c --- */
 extern int text_end;

@@ -143,11 +143,15 @@ public class LocalVariableTests(ITestOutputHelper log)
     // ---- random programs ----
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
-    [InlineData(4)]
-    public void Random_programs_never_show_a_wrong_value(int part)
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    [InlineData(3, false)]
+    [InlineData(4, false)]
+    [InlineData(1, true)]
+    [InlineData(2, true)]
+    [InlineData(3, true)]
+    [InlineData(4, true)]
+    public void Random_programs_never_show_a_wrong_value(int part, bool faster)
     {
         (int first, int count) = (part * 1000, 40);
         if (Environment.GetEnvironmentVariable("TERNARYSIM_FUZZ_LOCALS") is { Length: > 0 } wish)
@@ -163,7 +167,7 @@ public class LocalVariableTests(ITestOutputHelper log)
             text = VariableProbe.WithCounter(CProgram.Prelude + text);
             try
             {
-                (int yes, int all) = VariableComparison.Compare(text, VariableProbe.Compile(text, true), $"seed {seed}");
+                (int yes, int all) = VariableComparison.Compare(text, VariableProbe.Compile(text, true, faster), $"seed {seed}");
                 known += yes;
                 asked += all;
             }

@@ -76,6 +76,12 @@ public sealed class InstructionTests
     [InlineData(2, false, false)]
     [InlineData(3, true, true)]
     [InlineData(4, false, true)]
+    [InlineData(109, true, true)] // these six ran into MTS and RETI as ordinary programs
+    [InlineData(123, true, true)]
+    [InlineData(124, true, false)]
+    [InlineData(125, true, true)]
+    [InlineData(130, true, false)]
+    [InlineData(136, true, false)]
     public void RandomPrograms_EndInTheSameState(int seed, bool exactTiming, bool watched)
     {
         Random random = new(seed);
@@ -183,7 +189,14 @@ public sealed class InstructionTests
             {
                 imm = T3.Join(random.Next(-30, 31), random.Next(-30, 31));
             }
-            int length = new Instruction(info.Op, form, random.Next(-4, 5), random.Next(-4, 5), imm).Encode(buffer);
+            int rd = random.Next(-4, 5);
+            int rs = random.Next(-4, 5);
+            if (info.Op == Op.Mts && rs == (int)SpecialReg.Cfg)
+            {
+                // Page guard and virtual addresses are left to LockstepTests; this reference knows neither.
+                continue;
+            }
+            int length = new Instruction(info.Op, form, rd, rs, imm).Encode(buffer);
             program.AddRange(buffer[..length].ToArray());
         }
         return [.. program];

@@ -52,7 +52,7 @@ internal sealed class Layout(AssemblyUnit unit, DiagnosticBag diagnostics, Evalu
         }
         do
         {
-            stop.ThrowIfCancellationRequested();
+            Patience.Check(stop);
             if (!Place(false))
             {
                 return false;
@@ -71,7 +71,11 @@ internal sealed class Layout(AssemblyUnit unit, DiagnosticBag diagnostics, Evalu
                 if (item.Sizing == Sizing.Shortest)
                 {
                     Value value = evaluator.Evaluate(item.First);
-                    item.Form = value.Moves || value.Number is < -T3.TryteMax or > T3.TryteMax ? Form.L : Form.I;
+                    item.Form = value.Moves || value.Bases != 0 || value.Number is < -T3.TryteMax or > T3.TryteMax ? Form.L : Form.I;
+                }
+                if (item.Sizing == Sizing.Relaxed && Spaces.IsLibrary(evaluator.Evaluate(item.First).Space))
+                {
+                    (item.Form, item.Sizing) = (Form.L, Sizing.Fixed);
                 }
                 item.Size = 2 + (int)item.Form;
                 break;
@@ -108,7 +112,7 @@ internal sealed class Layout(AssemblyUnit unit, DiagnosticBag diagnostics, Evalu
     private int Known(ExprRange expression)
     {
         Value value = evaluator.Evaluate(expression);
-        if (value.Moves)
+        if (value.Moves || value.Bases != 0)
         {
             throw new AsmException("This needs a plain constant. A label does not have its final address yet when the space is set aside.");
         }
@@ -150,6 +154,7 @@ internal sealed class Layout(AssemblyUnit unit, DiagnosticBag diagnostics, Evalu
             {
                 case SectionKind.Text:
                     TextEnd = address;
+                    evaluator.OwnStart = address;
                     break;
                 case SectionKind.Data:
                     DataEnd = address;

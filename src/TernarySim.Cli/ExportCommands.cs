@@ -18,14 +18,15 @@ internal static class ExportCommands
           One JSON file per library cell (or the named one) with its transistor drawing as the web page places it:
           devices, wires, pins, and for gates the levels and the conducting devices for every input.
 
-        tern export verilog [cell] [-o folder] [--fast-adder] [--large-cache] [--every-gate]
+        tern export verilog [cell] [-o folder] [--fast-adder] [--small-cache] [--large-guard] [--every-gate]
                             [--program file.asm ...] [--waits n] [--cfg n]
 
           Without a cell: the processor with its memory controller, RAM and ROM, and a test bench.
           cell          one module of the board and all it contains, by name (Alu) or by path (u1/core/execute)
           -o            the folder for the files, default verilog
           --fast-adder  the processor with carry-select adders
-          --large-cache the processor with caches of 729 entries for each bank instead of 243
+          --small-cache the processor with caches of 243 entries for each bank instead of 729
+          --large-guard the processor whose page guard has 81 entries in memory cells instead of 27 in flip-flops
           --every-gate  with a cell: from the board whose video and memory chips are made of gates
           --program     also assemble this program for the test bench, as name.rom.hex, and run it on our own
                         gate-level board to get name.expected.txt. It must end with HLT. May be repeated
@@ -38,7 +39,7 @@ internal static class ExportCommands
 
     public static int Run(IReadOnlyList<string> arguments, TextWriter output, TextWriter errors)
     {
-        CommandArguments parsed = CommandArguments.Parse(arguments, ["--fast-adder", "--large-cache", "--every-gate"], ["-o", "--program", "--waits", "--cfg"]).Expect(1, 2);
+        CommandArguments parsed = CommandArguments.Parse(arguments, ["--fast-adder", "--small-cache", "--every-gate", "--large-guard"], ["-o", "--program", "--waits", "--cfg"]).Expect(1, 2);
         if (parsed.At(0) == "transistors")
         {
             return Transistors(parsed, output);
@@ -50,7 +51,7 @@ internal static class ExportCommands
         int waits = Number(parsed, "--waits", 2, 8);
         int switches = Number(parsed, "--cfg", 0, Computer.AllFeatures);
         IReadOnlyList<string> programs = parsed.Values("--program");
-        CpuOptions options = new(parsed.Has("--fast-adder"), parsed.Has("--large-cache"), parsed.Has("--every-gate"));
+        CpuOptions options = new(parsed.Has("--fast-adder"), !parsed.Has("--small-cache"), parsed.Has("--every-gate"), parsed.Has("--large-guard"));
         string folder = parsed.Value("-o") ?? "verilog";
         if (parsed.At(1) is string cell)
         {

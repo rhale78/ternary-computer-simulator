@@ -1308,7 +1308,20 @@ void statement(void)
         }
         simple(2, key == K_POKE ? do_poke : do_out);
         break;
-    case K_SOUND:    simple(2, do_sound); break;
+    case K_SOUND:                      /* hertz, milliseconds, and perhaps a side and an envelope */
+        next();
+        whole();
+        need_sign(',');
+        whole();
+        for (int i = 0; i < 2; i++) {
+            if (take_sign(',') && !is_sign(',') && !at_end()) {
+                whole();
+            } else {
+                emit1(O_PUSH, 0);
+            }
+        }
+        emit_do(do_sound);
+        break;
     case K_SCREEN:   simple(1, do_screen); break;
     case K_CLS:      simple(0, do_cls); break;
     case K_FLIP:     simple(0, do_flip); break;

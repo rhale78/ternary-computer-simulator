@@ -72,9 +72,9 @@ The program draws a window, copies it and finds it again. It writes orders to po
 
 ## The cost of sharing the bus
 
-The block mover and the processor use the same memory bus. If the mover takes the bus, the processor waits (the chain `HOLD` gives the order: J2, disk U12, network U16, mover U19). So DMA does not make the processor free **and** the data fast. It makes the processor free when it does something else than use the bus.
+The block mover and the processor use the same memory bus. While the mover has the bus, the processor goes on with what its caches hold, and waits as soon as it needs the bus (the chain `HOLD` gives the order: disk U12, network U16, mover U19). So DMA makes the processor free when it does something else than use the bus. That is why TernDOS lets another program run while a large block is moved.
 
-The disk controller gives the bus back often: while it reads and writes a sector, a program that runs meanwhile gets about two thirds of the cycles (the hardware page of the disk has the count). During a copy on the disk the data never goes over the bus at all.
+The disk controller gives the bus back often: while it reads and writes a sector, a program that runs meanwhile has the bus for about half of the cycles (the hardware page of the disk has the count). During a copy on the disk the data never goes over the bus at all.
 
 ## What the driver does
 

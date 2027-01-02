@@ -215,6 +215,11 @@ static void find_out(struct node *names, struct type **found, struct node *writt
             find_out(names, found, written->a, t->kind == T_RANGE ? &t_int : t->a);
         }
         return;
+    case N_T_POINTER:
+        if (t->kind == T_POINTER) {
+            find_out(names, found, written->a, t->a);
+        }
+        return;
     case N_T_SET:
     case N_T_MAP:
         if (t->kind == T_MAP) {

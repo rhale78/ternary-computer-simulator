@@ -8,9 +8,6 @@ using TernarySim.Toolchain.Formats;
 
 namespace TernarySim.Server.Machine;
 
-/// <summary>What the machine starts from. Problem is a text for the user when something could not be built.</summary>
-public sealed record InstalledSystem(short[] Rom, SymbolFile RomSymbols, SymbolFile KernelSymbols, string DiskPath, bool Rebuilt, string? Problem);
-
 /// <summary>
 /// Keeps the ROM and drive C in the data folder up to date with the os folder. A rebuild replaces the files of the
 /// system and leaves everything else on the disk alone.

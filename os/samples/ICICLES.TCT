@@ -1,0 +1,158 @@
+# ICICLES.TCT - a game on the whole screen.
+#
+# A snowball flies about and breaks the icicles. What breaks falls down: catch
+# it with the sledge. Left and right arrow, the mouse, or a gamepad (switch it
+# on in the view Pins of the page: its stick is the pin B0, here pin[9]).
+# Esc ends.
+#
+# held("left") is yes as long as the key is down, so the sledge glides. With
+# `on key` it would jump once, wait, and then stutter.
+
+let wide = 27                          # each icicle and its gap
+let half = 18                          # of the sledge
+let ground = 150
+
+class Icicle
+    let x: int
+    var y: int
+    var falls: truth
+    new(x, y, falls)
+    fun draw(colour: int)
+        for i in 0..3                  # four boxes, one narrower than the other
+            screen.fill(x + 2 * i + 1, y + 3 * i, 17 - 4 * i, 3, colour)
+        end for
+    end fun
+end class
+
+fun hang()
+    let all: list of Icicle = []
+    for i in 0..26                     # nine in a row, three rows
+        all.add(Icicle(wide * (i % 9) + 4, 14 * (i // 9) + 2, no))
+    end for
+    return all
+end fun
+
+var ice = hang()
+var sledge = 121
+var ball_x = 0                         # in ninths of a pixel, as the speed
+var ball_y = 0
+var dx = 0
+var dy = 0
+var balls = 3
+var caught = 0
+var over = no
+
+fun throw_ball()
+    ball_x = 9 * sledge
+    ball_y = 9 * (ground - 8)
+    dx = random(-9, 9)
+    dy = -18
+end fun
+
+fun move_ball()
+    ball_x += dx
+    ball_y += dy
+    if ball_x < 27 then dx = abs(dx)
+    if ball_x > 9 * 240 then dx = -abs(dx)
+    if ball_y < 27 then dy = abs(dy)
+    let x = ball_x // 9
+    let y = ball_y // 9
+    if dy > 0 and y >= ground - 5 and y <= ground + 3 and abs(x - sledge) <= half + 3
+        dy = -abs(dy)
+        dx = x - sledge                # the edge sends it to the side
+    end if
+    for i in ice
+        if not i.falls and abs(x - i.x - 9) <= 11 and y <= i.y + 13 and y >= i.y - 3
+            i.falls = yes
+            dy = -dy
+            beep(1200, 20)
+            break
+        end if
+    end for
+    if y > 165
+        balls -= 1
+        over = balls = 0
+        if not over then throw_ball()
+    end if
+end fun
+
+fun move_ice()
+    for i in ice
+        if i.falls then i.y += 3
+        if i.falls and i.y > ground - 8 and i.y < ground and abs(i.x + 9 - sledge) <= half + 6
+            caught += 1
+            i.y = 200
+            beep(1800, 30)
+        end if
+    end for
+    ice = [i for i in ice where i.y < 162]
+    if ice.length = 0
+        ice = hang()
+        dy = dy + (dy <=> 0) * 3       # a new row, and a faster ball
+    end if
+end fun
+
+fun paint_all(night: int, snow: int, blue: int)
+    screen.clear(night)
+    screen.fill(0, 158, 243, 4, snow)
+    for i in ice
+        i.draw(blue)
+    end for
+end fun
+
+graphics
+    let night = screen.rgb(-13, -11, -4)
+    let snow = screen.rgb(9, 11, 13)
+    let blue = screen.rgb(-4, 6, 13)
+    let wood = screen.rgb(6, -4, -11)
+    let words = screen.rgb(3, 5, 9)
+    var mouse_was = mouse.x
+    var next = time() + 25
+
+    throw_ball()
+    paint_all(night, snow, blue)
+    var news = -1
+    while not over and not held("esc")
+        let count = ice.length
+        let was = sledge
+        if held("left") or pin[9] = -1 then sledge -= 4
+        if held("right") or pin[9] = 1 then sledge += 4
+        if mouse.x <> mouse_was
+            mouse_was = mouse.x
+            sledge = mouse_was
+        end if
+        sledge = max(half, min(242 - half, sledge))
+
+        # Only what moves is wiped out and drawn again. The whole picture would take a tenth of a second.
+        let old_x = ball_x // 9
+        let old_y = ball_y // 9
+        for i in ice
+            if i.falls then screen.fill(i.x, i.y, 19, 12, night)
+        end for
+        move_ice()                     # first, so that what breaks now is wiped out before it moves
+        move_ball()
+        if ice.length > count
+            paint_all(night, snow, blue)
+            news = -1
+        end if
+        let x = ball_x // 9
+        let y = ball_y // 9
+        screen.disc(old_x, old_y, 3, night)
+        screen.disc(x, y, 3, snow)
+        for i in ice
+            if i.falls or y < i.y + 18 and abs(i.x + 9 - x) < 16 then i.draw(blue)
+        end for
+        if caught * 9 + balls <> news
+            news = caught * 9 + balls
+            screen.fill(0, 143, 60, 6, night)
+            screen.draw(4, 143, "{caught}  {balls}", words)
+        end if
+        if sledge <> was then screen.fill(was - half, ground, 2 * half + 1, 3, night)
+        screen.fill(sledge - half, ground, 2 * half + 1, 3, wood)
+        if y > 152 or ice.length < count then screen.fill(0, 158, 243, 4, snow)
+        sleep(max(1, next - time()))
+        next = time() + 25
+    end while
+end graphics
+
+say "You have caught {caught} icicles."

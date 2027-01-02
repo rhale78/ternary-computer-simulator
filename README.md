@@ -4,7 +4,7 @@ A whole computer that counts in threes instead of twos, simulated down to its tr
 
 ![The page with the screen of the computer on the left and its circuit board on the right. The screen shows the answer of a calculation in ternary digits.](docs/pictures/watch.png)
 
-The computer is called **TERN-1**. It has its own processor (the T18, 18 ternary digits wide, five-stage pipeline, two caches) on a board of 25 chips with about 355,000 simulated transistors, and its own operating system, **TernDOS**, with an editor, a C compiler, an assembler, BASIC, a language of its own named Tercet, network programs and a graphical desktop. The program that simulates all this is called **TernarySim**.
+The computer is called **TERN-1**. It has its own processor (the T18, 18 ternary digits wide, five-stage pipeline, two caches) on a board of 27 chips with about 450,000 simulated transistors, and its own operating system, **TernDOS**, with an editor, a C compiler, an assembler, BASIC, a language of its own named Tercet, network programs and a graphical desktop. The program that simulates all this is called **TernarySim**.
 
 It is made for learning: for a school class that has never seen a truth table, for a student who wants to watch a branch misprediction, and for everybody who likes to know how things work. It is free, needs no account, and runs on your own computer.
 
@@ -37,6 +37,8 @@ Without git: on the GitHub page click **Code**, then **Download ZIP**, unpack it
 | Windows | `.\start.cmd` | or double-click `start.cmd` |
 | Linux | `./start.sh` | from a ZIP that lost the right to run: `bash start.sh`. In WSL install Node.js inside Linux, too |
 | macOS | `./start.sh` | **not tested**: nobody has tried it on a Mac yet. Please [tell us](../../issues/new/choose) how it goes |
+
+**For a computer without these tools,** for example in a classroom: `node tools/package.mjs <new folder>` makes a ZIP for Windows and an archive for Linux, about 60 MB each, that only have to be unpacked and started.
 
 The first start fetches the web packages and builds everything, which takes some minutes and needs the internet. Then the page opens at `http://localhost:5117`. Later starts are quick. To stop, press Ctrl+C in the window where it runs.
 
@@ -128,7 +130,7 @@ Alt+1 to Alt+8 are the eight bands of the depth rail on the left. Click **Run** 
 | 2 | C | the line of C that runs now |
 | 3 | Assembly | the instruction, with its address and name |
 | 4 | Machine | registers and memory, each number in decimal, trits and base 27, memory also as text or by the types of the program |
-| 5 | Board | chips U1 to U25, their buses and ports |
+| 5 | Board | chips U1 to U27, their buses and ports |
 | 6 | CPU | the working unit of the instruction: adder, ALU, register file, hazard unit and others |
 | 7 | Gates | one gate with its truth table and its present output |
 | 8 | Transistors | the switches of that gate and which of them conduct |
@@ -145,7 +147,7 @@ Up to three panes side by side; each pane can show any view. The layouts **Use**
 | Code | C and assembly on listing paper, breakpoints, stepping, and a card that explains the instruction with before and after |
 | Registers and memory | registers; memory as numbers, as text (ASCII, Unicode, packed) or by type; strings, memory map, calls, watches, breakpoints |
 | Pipeline | five stages now, and the cycle-by-stage diagram |
-| Caches | every entry of both caches: 729 in each, or 2,187 with the large ones |
+| Caches | every entry of both caches: 2,187 in each, or 729 with the small ones |
 | Operating system | processes, locks, memory map, consoles, events |
 | Performance | where the clock cycles go, and what each feature brings |
 | Logic analyser | chosen wires over some clock cycles, as waves |
@@ -178,7 +180,7 @@ All options are in [docs/simulator/command-line.md](docs/simulator/command-line.
 | [docs/os/](docs/os/README.md) | TernDOS: kernel, shell, file system, C library, writing programs |
 | [docs/toolchain/](docs/toolchain/README.md) | Tern C, assembler, compiler internals, file formats |
 | [docs/simulator/](docs/simulator/README.md) | the C# projects, the three engines, the server, the `tern` tool |
-| [docs/spec/](docs/spec/01-isa.md) | the contracts, 01 to 13. Where it differs from the code, the code is right |
+| [docs/spec/](docs/spec/01-isa.md) | the contracts, 01 to 14. Where it differs from the code, the code is right |
 | [docs/COMPLIANCE.md](docs/COMPLIANCE.md) | AI-law and consent determinations |
 
 ## Folders
@@ -200,7 +202,7 @@ All options are in [docs/simulator/command-line.md](docs/simulator/command-line.
 - **Some chips are macros.** RAM, ROM and the video chip behave as code, not as gates, unless you choose **Video: every gate** in **Hardware**; the memory cells themselves and the cache memories inside the processor always do. So does what stands outside the chips: the keys, the disk platter, the shared folder, the speaker, the sockets. The processor, the bus and all other chips are real circuits: interrupts, timer, keyboard and mouse, disk, host bridge, sound, serial port, network, counters, pins, block mover (DMA), clock and math chip. A macro opens into a live block diagram with decoders, selectors and control lines; its inner wires are worked out from the pins, not simulated as gates, and the drawing says so. [docs/hardware/board.md](docs/hardware/board.md) lists the macros. The clock crystal and the other passive parts are drawn and explained, not simulated: the simulator steps the clock wire through its four levels.
 - **Three engines compute the same machine.** The fast engine runs instructions and counts cycles with an exact timing model. The gate engine computes every gate. The transistor engine computes every transistor. In the default mode **Automatic**, programs run on the fast engine and the circuit you look at is computed for real moments of the running program. The line at the bottom of the page says what was computed. At a slow clock, or when you step, everything on screen comes from the circuits.
 - **Speeds** (`tern bench`, on 2026-12-27, the middle of three runs on a computer with other work), in clock cycles per second: about 457 million on the fast engine with its exact timing model; on the gates about 71,000 with ripple adders and 80,000 with carry-select adders; on the transistors about 46,000, and about 38,000 when the video and memory chips are gates, too. The real board would run at 5 million. See [docs/simulator/engines.md](docs/simulator/engines.md).
-- **Size and speed of the board** (25 chips): 13,179 gates, 2,788 flip-flops and 355,397 transistors with ripple adders (14,019 gates and 376,037 transistors with the fast adders). The shortest clock period is 183.9 ns with ripple adders (147.4 ns with fast ones); with every gate and large caches it is 194.2 ns, still below the 200 ns that the 5 MHz crystal allows.
+- **Size and speed of the board** (27 chips): 17,349<!--=board.gates--> gates, 3,360<!--=board.flops--> flip-flops and 449,615<!--=board.transistors--> transistors with ripple adders (18,189<!--=fast.gates--> gates and 470,255<!--=fast.transistors--> transistors with the fast adders). The shortest clock period is 189.1<!--=board.ns--> ns with ripple adders (152.5<!--=fast.ns--> ns with fast ones); with every gate it is 198.4<!--=all.ns--> ns, still below the 200 ns that the 5 MHz crystal allows.
 - The size of the board depends on the adder: see [docs/hardware/board.md](docs/hardware/board.md).
 
 ## Tests

@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using TernarySim.Core;
 
 namespace TernarySim.Circuits;
@@ -449,6 +451,9 @@ public sealed class ModuleBuilder
         Add(cell, "clock_buffers", ("A", Sig.Concat(Enumerable.Repeat(source, count))), (GateDef.OutputName, Whole(_clockNet)));
     }
 
+    /// <summary>What <see cref="InputsBehind"/> has found out. A finished module never changes, and without this the whole tree below it is counted again for each level above.</summary>
+    private static readonly ConditionalWeakTable<ModuleDef, ConcurrentDictionary<string, int>> KnownInputs = new();
+
     /// <summary>How many gate and flip-flop inputs a wire to this port has to charge.</summary>
     private static int InputsBehind(CellDef cell, string port)
     {
@@ -456,10 +461,31 @@ public sealed class ModuleBuilder
         {
             return 1;
         }
+        ConcurrentDictionary<string, int> known = KnownInputs.GetOrCreateValue(module);
+        if (known.TryGetValue(port, out int before))
+        {
+            return before;
+        }
         int net = module.PortNets[port];
-        return module.Instances.Sum((InstanceDef part) => part.Connections
-            .Where((KeyValuePair<string, NetSlice[]> c) => part.Cell.Port(c.Key).Direction == PortDirection.In)
-            .Sum((KeyValuePair<string, NetSlice[]> c) => c.Value.Count((NetSlice s) => s.NetId == net) * (part.Cell is ModuleDef ? InputsBehind(part.Cell, c.Key) : 1)));
+        int count = 0;
+        foreach (InstanceDef part in module.Instances)
+        {
+            foreach ((string name, NetSlice[] slices) in part.Connections)
+            {
+                // The wire first: hardly any connection belongs to it, and only for those the part has to be asked.
+                int here = 0;
+                foreach (NetSlice slice in slices)
+                {
+                    here += slice.NetId == net ? 1 : 0;
+                }
+                if (here > 0 && part.Cell.Port(name).Direction == PortDirection.In)
+                {
+                    count += here * InputsBehind(part.Cell, name);
+                }
+            }
+        }
+        known[port] = count;
+        return count;
     }
 
     /// <summary>Joins two complete nets into one where possible, so the drawing shows a single wire.</summary>

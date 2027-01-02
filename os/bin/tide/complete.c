@@ -112,7 +112,7 @@ static void offer_members(int b, int deep)
 static void offer_words(const char *of)
 {
     int number = name_find(of, strlen(of));
-    int any = of[1] == 0 && of[0] != 'w' ? name_find("x", 1) : -2;
+    int any = of[1] == 0 && of[0] != 'w' && of[0] != 'p' ? name_find("x", 1) : -2;
     for (int i = 0; i < word_count; i++) {
         struct word *w = &words[i];
         char *bracket = strchr(w->form, '(');
@@ -136,6 +136,8 @@ static int offer_type(const char *type)
         offer_words("m");
     } else if (strncmp(type, "set of ", 7) == 0) {
         offer_words("s");
+    } else if (strncmp(type, "pointer to ", 11) == 0) {
+        offer_words("p");
     } else if (strcmp(type, "text") == 0) {
         offer_words("t");
     } else if (strcmp(type, "watch") == 0) {
@@ -150,7 +152,7 @@ static int offer_type(const char *type)
 
 static void offer_types(void)
 {
-    static const char *const own[] = { "int", "text", "truth", "real", "decimal", "trit", "tryte", "big", "list", "map", "set" };
+    static const char *const own[] = { "int", "text", "truth", "real", "decimal", "trit", "tryte", "big", "list", "map", "set", "pointer" };
     for (int i = 0; i < symbol_count; i++) {
         if (symbols[i].kind == S_CLASS) {
             offer(symbols[i].name, NULL, NULL, i);

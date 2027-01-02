@@ -13,15 +13,17 @@ public sealed class BoardShapeTests
     }
 
     [Theory]
-    [InlineData(false, false, false, "TERN1")]
-    [InlineData(true, false, false, "TERN1Fast")]
-    [InlineData(false, true, false, "TERN1Large")]
-    [InlineData(true, true, false, "TERN1FastLarge")]
-    [InlineData(false, false, true, "TERN1EveryGate")]
-    [InlineData(true, true, true, "TERN1FastLargeEveryGate")]
-    public void The_board_expands_without_loops_or_open_inputs(bool fast, bool largeCache, bool everyGate, string name)
+    [InlineData(false, true, false, "TERN1")]
+    [InlineData(false, true, false, "TERN1Guard", true)]
+    [InlineData(true, false, true, "TERN1FastSmallGuardEveryGate", true)]
+    [InlineData(true, true, false, "TERN1Fast")]
+    [InlineData(false, false, false, "TERN1Small")]
+    [InlineData(true, false, false, "TERN1FastSmall")]
+    [InlineData(false, true, true, "TERN1EveryGate")]
+    [InlineData(true, false, true, "TERN1FastSmallEveryGate")]
+    public void The_board_expands_without_loops_or_open_inputs(bool fast, bool largeCache, bool everyGate, string name, bool largeGuard = false)
     {
-        Design design = Board.Elaborate(new CpuOptions(fast, largeCache, everyGate));
+        Design design = Board.Elaborate(new CpuOptions(fast, largeCache, everyGate, largeGuard));
         Assert.Equal(name, design.Top.Name);
         Assert.StartsWith("T18", design.Find(Board.CpuPath).Cell.Name);
         foreach (InstanceNode chip in design.Root.Children.Where((InstanceNode n) => n.Name[0] == 'u'))
@@ -36,7 +38,7 @@ public sealed class BoardShapeTests
     {
         Design design = Board.Elaborate(new CpuOptions());
         HashSet<string> names = design.Root.Children.Select((InstanceNode n) => n.Name).ToHashSet();
-        for (int i = 1; i <= 25; i++)
+        for (int i = 1; i <= 27; i++)
         {
             Assert.Contains("u" + i, names);
             Assert.Contains($"c{i}1", names);
@@ -104,7 +106,7 @@ public sealed class BoardShapeTests
         int minus = Net("vr2", "OUT");
         Assert.Equal(3, new[] { plus, zero, minus }.Distinct().Count());
         string[] chips = board.Children.Select((InstanceNode n) => n.Name).Where((string n) => n[0] == 'u' && char.IsDigit(n[1])).ToArray();
-        Assert.Equal(25, chips.Length);
+        Assert.Equal(27, chips.Length);
         foreach (string chip in chips)
         {
             Assert.Equal((plus, zero), (Net($"c{chip[1..]}1", "A"), Net($"c{chip[1..]}1", "B")));
@@ -125,13 +127,18 @@ public sealed class BoardShapeTests
     {
         Queue<ModuleDef> pending = new Queue<ModuleDef>(Board.Build(new CpuOptions(EveryGate: everyGate)).Instances.Where((InstanceDef i) => i.Name != "u1").Select((InstanceDef i) => i.Cell).OfType<ModuleDef>());
         Assert.NotEmpty(pending);
+        SortedSet<string> crowded = [];
         while (pending.TryDequeue(out ModuleDef? module))
         {
-            Assert.True(module.Instances.Count <= 40, $"{module.Name} has {module.Instances.Count} parts.");
+            if (module.Instances.Count > 40)
+            {
+                crowded.Add($"{module.Name} has {module.Instances.Count} parts.");
+            }
             foreach (ModuleDef part in module.Instances.Select((InstanceDef i) => i.Cell).OfType<ModuleDef>().Where((ModuleDef m) => m.VectorOf is null))
             {
                 pending.Enqueue(part);
             }
         }
+        Assert.Empty(crowded);
     }
 }

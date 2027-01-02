@@ -1,0 +1,23 @@
+title Up and down
+task Read a number from 1 up. When it is even, halve it; when it is odd, take
+task three times the number and one more. Repeat until it is 1, and write how
+task many steps that took.
+
+test
+give 1
+want 0
+why It is 1 already.
+
+test
+give 8
+want 3
+why 8, 4, 2, 1.
+
+test
+give 6
+want 8
+why 6, 3, 10, 5, 16, 8, 4, 2, 1.
+
+test
+give 27
+want 111

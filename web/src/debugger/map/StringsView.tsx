@@ -33,7 +33,7 @@ export function StringsView({ onMemory }: { onMemory: (address: number, type: En
     () => [
       { value: PROGRAM, label: `Running: ${image?.name ?? 'nothing'}`, first: image?.base ?? 0, size: image?.size ?? 0 },
       ...REGIONS.map((region) => ({ value: region.name, label: `All ${region.name === 'Video memory' ? 'video memory' : region.name}`, first: region.first, size: region.last - region.first + 1 })),
-      ...images.filter((item) => item.id !== 'rom').map((item) => ({ value: item.id, label: item.pid === null ? item.name : `${item.name}, process ${item.pid}`, first: item.base, size: item.size })),
+      ...images.filter((item) => item.id !== 'rom').map((item) => ({ value: item.id, label: item.pid === null || item.pid < 0 ? item.name : `${item.name}, process ${item.pid}`, first: item.base, size: item.size })),
     ],
     [image, images],
   );

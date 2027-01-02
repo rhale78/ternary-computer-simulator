@@ -287,6 +287,23 @@ export class Bench {
     this.after();
   }
 
+  /** What the computer has on its pins. It is not part of the circuit, so there is nothing to save. */
+  setPins(level: (contact: number) => number): void {
+    let changed = false;
+    for (const part of this.circuit.parts) {
+      if (part.type === 'frompin' && this.sim.input(part.id) !== level(part.value ?? 0)) {
+        this.sim.setInput(part.id, level(part.value ?? 0));
+        changed = true;
+      }
+    }
+    if (changed) {
+      this.sim.settle();
+      this.record();
+      this.observe(true);
+      this.tellCalmly();
+    }
+  }
+
   setRunning(running: boolean): void {
     this.running = running;
     this.late = false;

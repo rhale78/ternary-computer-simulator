@@ -39,6 +39,8 @@ int t_list_words(int scan, int count, const int *from)
     return list;
 }
 
+int (*__t_moved)(void);
+
 static void more_room(struct t_list *l, int line)
 {
     int room = l->room < 4 ? 4 : 2 * l->room;          /* room is T_MOST_ITEMS at most, so twice of it is a number */
@@ -50,6 +52,9 @@ static void more_room(struct t_list *l, int line)
     memcpy(larger, l->at, 2 * l->count);
     l->at = larger;
     l->room = room;
+    if (__t_moved) {
+        (*__t_moved)();
+    }
 }
 
 int t_add(int list, int value, int line)
@@ -113,6 +118,9 @@ int t_clear(int list)
     LIST(list)->count = 0;
     LIST(list)->room = 0;
     LIST(list)->at = NULL;                 /* the collector would keep all that was in it */
+    if (__t_moved) {
+        (*__t_moved)();
+    }
     return 0;
 }
 

@@ -1,0 +1,26 @@
+title The sum of the digits
+task Read a whole number and write the sum of its digits. The digits of 472 are
+task 4, 7 and 2, so the sum is 13.
+
+test
+give 472
+want 13
+why 4 + 7 + 2 is 13.
+
+test
+give 5
+want 5
+
+test
+give 0
+want 0
+
+test
+give 1000001
+want 2
+why The zeros add nothing, but the loop has to pass them.
+
+test
+give -38
+want 11
+why The sign is not a digit: 3 + 8.

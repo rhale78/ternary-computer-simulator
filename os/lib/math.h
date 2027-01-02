@@ -14,9 +14,12 @@ float round(float x);                  /* halves away from zero, as far as a hal
 float trunc(float x);
 float fmod(float x, float y);          /* exact; the sign is the one of x */
 float sqrt(float x);
+float cbrt(float x);                   /* the cube root, of negative numbers too */
 float exp(float x);
 float log(float x);                    /* natural; log(0) is -FLT_MAX */
 float log10(float x);
+float log2(float x);                   /* exact for powers of 2 */
+float log3(float x);                   /* exact for powers of 3: the exponent of a float counts them already */
 float pow(float x, float y);
 float sin(float x);                    /* angles are in radians */
 float cos(float x);

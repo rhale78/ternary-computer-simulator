@@ -56,6 +56,8 @@ internal enum Handler : byte
     MskImm,
     CnsReg,
     CnsImm,
+    DotReg,
+    DotImm,
     Daa,
     Das,
     ShlReg,
@@ -74,6 +76,8 @@ internal enum Handler : byte
     DivImm,
     ModReg,
     ModImm,
+    Mulw,
+    Divm,
     Set,
 
     JmpReg,
@@ -198,6 +202,7 @@ internal static class HandlerTable
             case Op.Xor: return reg ? Handler.XorReg : Handler.XorImm;
             case Op.Msk: return reg ? Handler.MskReg : Handler.MskImm;
             case Op.Cns: return reg ? Handler.CnsReg : Handler.CnsImm;
+            case Op.Dot: return reg ? Handler.DotReg : Handler.DotImm;
             case Op.Daa: return Handler.Daa;
             case Op.Das: return Handler.Das;
             case Op.Shl: return reg ? Handler.ShlReg : Handler.ShlImm;
@@ -209,6 +214,8 @@ internal static class HandlerTable
             case Op.Mulh: return reg ? Handler.MulhReg : Handler.MulhImm;
             case Op.Div: return reg ? Handler.DivReg : Handler.DivImm;
             case Op.Mod: return reg ? Handler.ModReg : Handler.ModImm;
+            case Op.Mulw: return Handler.Mulw;
+            case Op.Divm: return Handler.Divm;
             case Op.Set: return Handler.Set;
             case Op.Jmp:
                 if (reg)
@@ -320,6 +327,15 @@ internal static class HandlerTable
             case Handler.DivImm:
             case Handler.ModImm:
                 return oneOperand | Traits.MulDiv;
+            case Handler.DotReg:
+                // Memory adds up the products, so the sum comes as late as a loaded word.
+                return twoOperands | Traits.LateResult;
+            case Handler.DotImm:
+                return oneOperand | Traits.LateResult;
+            case Handler.Mulw:
+            case Handler.Divm:
+                // The result for rd takes the way of a loaded word, so the next instruction has to wait for it.
+                return twoOperands | Traits.WritesRs | Traits.LateResult | Traits.MulDiv;
             case Handler.MovReg:
             case Handler.AddImm:
             case Handler.SubImm:

@@ -6,7 +6,7 @@ public static class PortNames
     private static readonly string[] Devices =
     [
         "pins", "interrupt controller", "timer", "keyboard", "mouse", "video", "disk", "host bridge", "clock", "sound", "serial port", "system", "network", "counters",
-        "second interrupt controller", "", "math chip",
+        "second interrupt controller", "binary coprocessor", "math chip", "bus watcher",
     ];
 
     private static readonly Dictionary<int, string> Names = new Dictionary<int, string>
@@ -20,13 +20,15 @@ public static class PortNames
         [53] = "SIZE", [54] = "COMMAND", [55] = "SECTOR", [56] = "ADDRESS", [57] = "COUNT", [58] = "STATUS",
         [63] = "RUN", [64] = "REQUEST",
         [69] = "WEEKDAY", [70] = "YEAR", [71] = "MONTH", [72] = "MILLIS", [73] = "SECOND", [74] = "MINUTE", [75] = "HOUR", [76] = "DAY",
-        [81] = "VOICE", [82] = "FREQUENCY", [83] = "VOLUME", [84] = "WAVE",
+        [80] = "ENVELOPE", [81] = "VOICE", [82] = "FREQUENCY", [83] = "VOLUME", [84] = "WAVE", [85] = "SIDE",
         [90] = "DATA", [91] = "STATUS", [92] = "RATE", [93] = "CONTROL", [94] = "ERRORS",
         [97] = "SECRET", [98] = "EVENT", [99] = "DEBUG", [100] = "POST", [101] = "RANDOM", [102] = "POWER", [103] = "CLOCK",
         [106] = "CONTROL", [107] = "STATION", [108] = "COMMAND", [109] = "ADDRESS", [110] = "LENGTH", [111] = "STATUS", [112] = "ERRORS",
         [116] = "ENDED", [117] = "CHANNEL", [118] = "COUNT", [119] = "RELOAD", [120] = "COMPARE", [121] = "MODE",
         [126] = "PENDING", [127] = "ENABLE", [128] = "CURRENT",
+        [131] = "BITS", [132] = "UPPER", [133] = "LOW", [134] = "BYTES", [135] = "ORDER", [136] = "NUMBER", [137] = "SECOND", [138] = "HALF", [139] = "SECOND HALF",
         [144] = "COMMAND", [145] = "A", [146] = "B", [147] = "RESULT", [148] = "MANTISSA",
+        [149] = "CONTROL", [150] = "SELECT", [151] = "FROM", [152] = "TO", [153] = "KIND", [154] = "HIT", [155] = "ADDRESS", [156] = "COUNT",
         [-13] = "FOUND", [-12] = "DESTINATION STEP", [-11] = "SOURCE STEP", [-10] = "VALUE", [-9] = "CONTROL", [-8] = "SOURCE", [-7] = "DESTINATION", [-6] = "COUNT", [-5] = "ROWS",
     };
 

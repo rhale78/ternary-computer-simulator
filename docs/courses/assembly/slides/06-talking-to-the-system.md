@@ -35,7 +35,7 @@ The number of the service goes into `A`, the arguments into `B`, `C`, `D`, `E`. 
 | 14 | `READ` | `B` = handle (0 is the keyboard), `C` = where, `D` = how many trytes |
 | 15 | `WRITE` | `B` = handle (1 is the screen), `C` = where, `D` = how many trytes |
 
-108 calls in all. A negative answer is an error (`E_NOTFOUND` is -2, and so on); see [the system calls page](../../../os/system-calls.md).
+114 calls in all. A negative answer is an error (`E_NOTFOUND` is -2, and so on); see [the system calls page](../../../os/system-calls.md).
 
 ```asm
 ; hi.asm - a program for TernDOS: it asks the system to write, then to end

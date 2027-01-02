@@ -129,6 +129,8 @@ public sealed class WaitUntilTests
     {
         ShellSystem shell = ShellSystem.BootAt(Start);
         shell.Run("at 12-31-2026 23:59:59 echo old year >c:\\t\\a.txt &");
+        // It writes whenever it gets its turn. Right after the next cls would look like a screen that was not cleared.
+        shell.Expect("Waiting until 2026-12-31 23:59:59");
         shell.Run("date 12-31-2026");
         Assert.DoesNotContain("old", shell.Run("type c:\\t\\a.txt"), StringComparison.Ordinal);
         shell.Run("time 23:59:58");

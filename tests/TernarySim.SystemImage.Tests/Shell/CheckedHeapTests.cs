@@ -256,11 +256,11 @@ public sealed class CheckedHeapTests
         Assert.Equal("heap: the list of blocks is damaged\nfailed", output);
     }
 
-    /// <summary>The guard looks at the address of a word, not at its second tryte. docs/os/c-library.md says so.</summary>
+    /// <summary>The guard asks for the page of the second tryte, too. (Until 2026-12-31 such a word was not seen.)</summary>
     [Fact]
-    public void AWordThatBeginsInTheLastTryteIsNotSeen()
+    public void AWordThatBeginsInTheLastTryteIsSeen()
     {
-        Assert.Equal("after", Run("int main(void) { char *a; heap_mode(HEAP_STRICT); a = malloc(20); *(int *)(a + 19) = 0; puts(\"after\"); free(a); return 0; }"));
+        Assert.StartsWith("T was stopped: memory that is not its own", Run("int main(void) { char *a; heap_mode(HEAP_STRICT); a = malloc(20); *(int *)(a + 19) = 0; puts(\"after\"); free(a); return 0; }"));
     }
 
     /// <summary>The environment makes a finished program strict, for tests. A program without checks does not look at it.</summary>

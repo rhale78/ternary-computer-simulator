@@ -157,6 +157,65 @@ public sealed class GateEngineMomentTests
         Assert.InRange(computer.Timer.Count, 1, 2_999);
     }
 
+    /// <summary>The same while a note dies away: its envelope is a clock, too.</summary>
+    [Fact]
+    public void Looking_costs_no_time_while_an_envelope_runs()
+    {
+        Computer computer = Make(Write((ProgramWriter w) =>
+        {
+            w.Mov(Reg.A, 440).I(Op.Out, Reg.A, Reg.A, 82).Mov(Reg.A, -172_187_005).I(Op.Out, Reg.A, Reg.A, 80);
+            w.Label("top").I(Op.Add, Reg.B, Reg.B, 1).To("top");
+        }));
+        FastEngine fast = new FastEngine(computer);
+        GateEngine engine = new GateEngine(computer, new CpuOptions());
+        engine.Store();
+        for (int i = 0; i < 40; i++)
+        {
+            fast.Step();
+            byte[] before = Snapshot.Save(computer);
+            engine.Load();
+            engine.Approach();
+            engine.Rewind(takeBackTime: true);
+            Assert.True(before.AsSpan().SequenceEqual(Snapshot.Save(computer)), $"step {i}: cycle {computer.Cpu.Cycles}");
+        }
+        Assert.True(computer.Sound.IsBusy);
+    }
+
+    /// <summary>A write in the middle of an envelope: on the gates it is heard with the volume of that moment, as on the fast engine, and a look at the devices sees it.</summary>
+    [Theory]
+    [InlineData(83, 13)]
+    [InlineData(85, -1)]
+    [InlineData(82, 500)]
+    [InlineData(80, 4)]
+    public void A_voice_is_heard_as_it_is_when_a_program_writes(int port, int value)
+    {
+        TestMemory image = Write((ProgramWriter w) =>
+        {
+            w.Mov(Reg.A, 440).I(Op.Out, Reg.A, Reg.A, 82).Mov(Reg.A, -172_187_005).I(Op.Out, Reg.A, Reg.A, 80).Mov(Reg.B, 900);
+            w.Label("wait").I(Op.Sub, Reg.B, Reg.B, 1).I(Op.Cmp, Reg.B, Reg.B, 0).To("wait", Op.Jmp, Cond.NE);
+            w.Mov(Reg.A, value).I(Op.Out, Reg.A, Reg.A, port);
+            w.Label("top").I(Op.Add, Reg.B, Reg.B, 1).To("top");
+        });
+        Computer quick = Make(image);
+        Computer slow = Make(image);
+        FastEngine fast = new FastEngine(quick);
+        GateEngine engine = new GateEngine(slow, new CpuOptions());
+        int last = quick.Sound.Played[1].Number + 3;
+        while (quick.Sound.Played[1].Number < last && quick.Cpu.Instructions < 5_000)
+        {
+            fast.Step();
+        }
+        int volume = 13;
+        while (slow.Sound.Played[1].Number < last && slow.Cpu.Cycles < 60_000)
+        {
+            volume = engine.ReadDevices().Sound.Zero.Volume;
+            engine.StepCycle();
+        }
+        Assert.InRange(volume, 8, 12);
+        Assert.Equal(last, quick.Sound.Played[1].Number);
+        Assert.Equal(quick.Sound.Played[1], slow.Sound.Played[1]);
+    }
+
     /// <summary>What steps have done stays done. Only the way of the next instruction to Execute is taken back.</summary>
     [Fact]
     public void Time_that_an_instruction_needed_is_kept()

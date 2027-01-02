@@ -609,7 +609,7 @@ function Blocks(context: Context) {
 
       {/* Memory */}
       <Block {...share} id="bus" title="Bus">
-        <Words x={964} y={228} room={86}>{direction === '0' ? 'quiet' : `${direction === '+' ? 'reads' : 'writes'}${small ? '' : ` for ${data ? 'M' : 'F'}`}`}</Words>
+        <Words x={964} y={228} room={86}>{is('bus.LENT') ? 'lent' : direction === '0' ? 'quiet' : `${direction === '+' ? 'reads' : 'writes'}${small ? '' : ` for ${data ? 'M' : 'F'}`}`}</Words>
         {direction !== '0' && <Value x={964} y={247} text={show('bus.A')} was={null} room={86} />}
       </Block>
       <Block {...share} id="dcache" title={small ? 'D-cache' : 'Data cache'}>

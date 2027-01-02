@@ -14,7 +14,7 @@ public sealed class DiagTests
 {
     private const long Long = 4_000_000_000;
 
-    private const int Tests = 40;
+    private const int Tests = 41;
 
     [Fact]
     public void AHealthyMachinePassesEveryTest()
@@ -236,11 +236,23 @@ public sealed class DiagTests
     [InlineData("secret")]
     [InlineData("flip")]
     [InlineData("math")]
+    [InlineData("binary")]
     [InlineData("copies")]
     public void EachNewTestPassesAlone(string word)
     {
         string output = ShellSystem.Boot().Run("diag " + word, Long);
         Assert.True(output.Contains("1 tests, no errors, 0 left out", StringComparison.Ordinal), output);
+    }
+
+    /// <summary>It writes to addresses all over the RAM for a moment. The code of a library, which other programs may not change, is among them.</summary>
+    [Fact]
+    public void ASharedLibraryInMemoryIsNoObstacle()
+    {
+        ShellSystem system = ShellSystem.Boot();
+        Assert.StartsWith("decimal  2", system.Run("calc 1+1").Trim(), StringComparison.Ordinal);
+        string output = system.Run("diag march", Long);
+        Assert.True(output.Contains("1 tests, no errors, 0 left out", StringComparison.Ordinal), output);
+        Assert.StartsWith("decimal  4", system.Run("calc 2+2").Trim(), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -329,6 +341,21 @@ public sealed class DiagTests
         }, c => c.Cpu.I < 1);
         Assert.Contains("ERROR", output);
         Assert.Contains(text, output);
+    }
+
+    [Fact]
+    public void ABinaryCoprocessorWithAFaultIsFound()
+    {
+        string output = RunBroken(ShellSystem.Boot(), "diag binary", c =>
+        {
+            // Bit 15 of A is always 0 when the chip has finished.
+            if (!c.Binary.IsBusy)
+            {
+                c.Binary.Write(BinaryDevice.LowPort, T3.Mask(c.Binary.Read(BinaryDevice.LowPort), (T3.Pow3(15) - 1) / 2));
+            }
+        }, c => c.Cpu.I < 1);
+        Assert.Contains("ERROR", output);
+        Assert.Contains("not", output);
     }
 
     [Theory]
@@ -493,7 +520,9 @@ public sealed class DiagTests
     {
         string palette = string.Join(',', c.Video.Palette);
         string voices = string.Join(',', c.Sound.Voices);
-        return $"enabled {c.Interrupts.Enabled}, timer {c.Timer.Reload} {c.Timer.Running}, mode {c.Video.Mode}, start {c.Video.Start}, "
+        // 2027-01-01: the page of the first screen slides while much is printed, and may be anywhere between these two.
+        string start = c.Video.Start is >= 16_403 and <= 75_452 ? "text" : $"{c.Video.Start}";
+        return $"enabled {c.Interrupts.Enabled}, timer {c.Timer.Reload} {c.Timer.Running}, mode {c.Video.Mode}, start {start}, "
             + $"shape {c.Video.Shape}, border {c.Video.Border}, palette {palette}, voices {voices}, pins {c.Pins.Levels} {c.Pins.State.Direction} {c.Pins.State.Enable}, "
             + $"more lines {c.MoreInterrupts.Enabled}, alarm {c.Clock.State.Alarm} {c.Clock.State.IsArmed} {c.Clock.State.ShowsAlarm} {c.Clock.State.IsHeld}, "
             + $"counters {c.Counters.IsAtRest}, features {c.Cpu.Cfg}, vectors {c.Cpu.Ivec}, serial {c.ReadPort(92)} {c.ReadPort(93)}";

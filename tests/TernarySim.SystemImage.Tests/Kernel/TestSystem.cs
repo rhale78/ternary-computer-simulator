@@ -59,7 +59,7 @@ internal sealed partial class TestSystem
             char path[40];
             char *args[20];
             struct coninfo c;
-            __syscall(SYS_CONINFO, &c, 0, 0, 0);
+            __syscall(SYS_CONINFO, &c, CON_NO_PAGE, 0, 0);
             if (argc > 1) { print("first shell "); print(argv[1]); print("\n"); }
             for (;;) {
                 print("ready"); number(c.console); print(">");

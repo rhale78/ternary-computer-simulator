@@ -11,7 +11,7 @@
 | Processor | arithmetic, logic, multiply and divide, jumps, loads and stores, special registers, traps and modes, page map, exchange by threads, pipeline and caches |
 | Memory | RAM three times (every trit, addresses, march), upper RAM, ROM, video memory |
 | Picture | registers of the video chip, two pictures to look at, page flip |
-| Board | both interrupt chips and the timer, counters, pins, wires on the header, block mover, disk four times, drive H, clock twice, secret numbers, keyboard and mouse, sound, serial port, network, math chip |
+| Board | both interrupt chips and the timer, counters, pins, wires on the header, block mover, disk four times, drive H, clock twice, secret numbers, keyboard and mouse, sound, serial port, network, math chip, binary coprocessor |
 
 - **Every instruction runs alone** between two pictures of all registers (`os/bin/diag/step.asm`), in every form it has. So a register that should have stayed as it was is checked as well. A PC test compares this with the list of the assembler and fails when a form is not covered.
 - **March** walks over free RAM six times, twice backwards. Each walk wants to find what the last one left and writes something else. Then 27 trytes whose addresses differ in one trit are written at once.
@@ -22,6 +22,7 @@
 
 - **Disk, copies by itself** gives the disk controller its order 3. It writes six sectors into a file of its own, reads them back without the file system, and goes on only when all six lie in a row. Then it copies two of them inside the file, looks at all six, and asks for two copies that would write over their own source. The chip must refuse both and change nothing.
 - **Math chip** gives U25 the same numbers as the library functions that work without it, and compares the results trit by trit: twelve edge cases with each other, then numbers of all sizes. It also looks at STATUS after results that do not fit, and at interrupt line 11. An empty socket is no error. The test is left out then, and says why.
+- **Binary coprocessor** gives U27 numbers of all sizes and compares with the functions of `binary.h` that calculate by themselves. Products and quotients check each other: quotient times divisor and the rest give the first number again. At the end come eight bytes whose CRC-32 is known.
 
 ## What it changes
 

@@ -89,7 +89,7 @@ public sealed class CpuChaosTests
         {
             Random random = new Random(seed);
             ChaosProgram program = new ChaosProgram(seed);
-            CpuBench bench = new CpuBench(program.Image, 0, random.Next(0, 4), (seed & 32) != 0, random.Next(2) == 0 ? random : null, (seed & 64) != 0);
+            CpuBench bench = new CpuBench(program.Image, 0, random.Next(0, 4), (seed & 32) != 0, random.Next(2) == 0 ? random : null, (seed & 64) != 0, largeGuard: (seed & 4) != 0);
             // A request that is nearly always there is taken right after EI. Short ones that come and go also meet everything else.
             (int comes, int goes) = (seed & 1) == 0 ? (10, 80) : (25, 6);
             int? offered = null;
@@ -100,7 +100,7 @@ public sealed class CpuChaosTests
             {
                 if (restartIn-- <= 0 || (bench.Reference.State.Halted && bench.Reference.State.I <= 0))
                 {
-                    bench.MoveTo(program.AnyState(Configuration(seed, random)));
+                    bench.MoveTo(program.AnyState(Configuration(seed, random), (seed & 4) != 0));
                     restartIn = random.Next(40, 500);
                     holdFor = 0;
                     before = null;
@@ -112,7 +112,7 @@ public sealed class CpuChaosTests
                     restartIn = 0;
                     continue;
                 }
-                bench.Simulator.Set("HOLD", holdFor > 0 ? 1 : -1);
+                bench.Simulator.Set("STOP", holdFor > 0 ? 1 : -1);
                 bench.Simulator.Set("CFLUSH", random.Next(300) == 0 ? 1 : -1);
                 bench.OfferInterrupt(offered);
                 int interrupts = bench.Interrupts;

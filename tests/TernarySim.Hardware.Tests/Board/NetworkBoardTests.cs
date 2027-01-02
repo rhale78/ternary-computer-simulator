@@ -356,9 +356,9 @@ internal sealed class NetworkShadow
     /// <summary>Empties the pipeline, compares, and lets the fast engine continue on the same computer for a while.</summary>
     public void TakeTurns(int cycles)
     {
-        _engine.Simulator.Set("HOLD", 1);
+        _engine.Simulator.Set("STOP", 1);
         _engine.Simulator.Settle();
-        for (int i = 0; _engine.Simulator.Get("HLDA") <= 0; i++)
+        for (int i = 0; _engine.Simulator.Get("STOPPED") <= 0; i++)
         {
             Assert.True(i < 2000, "The pipeline does not empty.");
             Cycle();

@@ -26,7 +26,7 @@
 
 **T18**: the processor of TERN-1. "18" is the width of a word in trits.
 
-**chip**: one part of the board with a job: processor, memory, video, disk. TERN-1 has 25, called U1 to U25.
+**chip**: one part of the board with a job: processor, memory, video, disk. TERN-1 has 27, called U1 to U27.
 
 **gate**: a small circuit that works out one output from its inputs. A processor is made of many thousands. Its parts are transistors.
 

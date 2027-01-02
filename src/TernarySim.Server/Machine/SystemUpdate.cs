@@ -13,7 +13,10 @@ namespace TernarySim.Server.Machine;
 internal sealed class SystemUpdate
 {
     /// <summary>Folders that belong to the system. Files with other names in them are the user's and stay.</summary>
-    private static readonly string[] SystemFolders = [@"C:\LIB", @"C:\BIN", @"C:\SAMPLES", @"C:\HELP"];
+    private static readonly string[] SystemFolders = [Store, @"C:\LIB", @"C:\BIN", @"C:\SAMPLES", @"C:\HELP", @"C:\BOOT"];
+
+    /// <summary>The shared libraries. An old version is never deleted: programs of the user may have been built with it.</summary>
+    private const string Store = @"C:\STORE";
 
     private const int FirstKernelSector = 55;
     private const int KernelSectors = 243;
@@ -138,7 +141,7 @@ internal sealed class SystemUpdate
         {
             foreach (string path in _record.Paths)
             {
-                if (!_source.Exists(path) && FileAt(path) is { IsReadOnly: false } && _record.IsOurs(path, _target.ReadFile(path)))
+                if (!path.StartsWith(Store + "\\", StringComparison.OrdinalIgnoreCase) && !_source.Exists(path) && FileAt(path) is { IsReadOnly: false } && _record.IsOurs(path, _target.ReadFile(path)))
                 {
                     _delete.Add(path);
                 }
@@ -251,6 +254,11 @@ internal sealed class SystemUpdate
 
     private bool IsOfUser(string path, short[] present)
     {
+        if (path.StartsWith(Store + "\\", StringComparison.OrdinalIgnoreCase))
+        {
+            // The checksum is the name of the file, so another content is damage.
+            return false;
+        }
         if (_record is not null)
         {
             return !_record.IsOurs(path, present);
@@ -309,6 +317,7 @@ internal sealed class SystemUpdate
         short[] sector = new short[SectorSize];
         _system.ReadSector(0, sector);
         label.AsSpan(LabelOffset, LabelLength).CopyTo(sector.AsSpan(LabelOffset));
+        TfsVolume.KeepSettings(label, sector);
         _disk.WriteSector(0, sector);
         for (int i = FirstKernelSector; i < FirstKernelSector + KernelSectors; i++)
         {

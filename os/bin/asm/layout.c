@@ -116,7 +116,7 @@ static void follow(struct sym *s)
         int at = fixing;
         int in = fixing_section;
         fixing = -1;
-        if (!s->local) {
+        if (!s->local && !(sharing && shared_find(s))) {
             library_fetch(s->name);
         }
         fixing = at;
@@ -305,6 +305,7 @@ static void place(void)
 int fix_value(struct fix *fix, int *bases)
 {
     *bases = 0;
+    space = 0;
     switch (fix->to) {
     case TO_SYMBOL:
         return symbol_value((struct sym *)fix->target, bases) + fix->add;
@@ -314,6 +315,7 @@ int fix_value(struct fix *fix, int *bases)
         return fix->add;
     }
     *bases = 1;
+    space = 0;
     return final_address(fix->to, fix->target) + fix->add;
 }
 
@@ -353,7 +355,7 @@ static int grow_jumps(void)
             fixing = fix->at;
             fixing_section = TEXT;
             away = fix_value(fix, &bases) - (final_address(TEXT, fix->at) + 2);
-            if (away > TRYTE_MAX || away < -TRYTE_MAX) {
+            if (space || away > TRYTE_MAX || away < -TRYTE_MAX) {       /* a library is always far away */
                 fix->kind = K_GROWN;
                 count++;
             }
@@ -377,6 +379,9 @@ static void settle_gaps(void)
                 fixing = fix->at;
                 fixing_section = s;
                 fix->add = fix_value(fix, &bases);
+                if (bases) {
+                    fail("This needs a plain constant. An address in a shared library is none.");
+                }
                 fix->to = TO_NUMBER;
                 if (fix->add < (fix->kind == K_ALIGN) || fix->add > SIZE_LIMIT) {
                     fail("%s takes %d to %d trytes, not %d.", fix->kind == K_ALIGN ? ".align" : ".space",
@@ -416,6 +421,7 @@ static void find_setting(char *name, int *setting, int limit, int example)
 int lay_out(void)
 {
     jmp_buf failed;
+    struct sym *windows = name_of("gui_start")->sym;
     recover = &failed;
     if (setjmp(failed)) {
         return 0;
@@ -432,6 +438,7 @@ int lay_out(void)
     }
     find_setting("__stack", &stack_size, SIZE_LIMIT, 6561);
     find_setting("__trusted", &trusted, 1, 1);
+    has_windows = windows != NULL && windows->kind == S_IMPORT;        /* then the .equ went into the library */
     find_setting("__windows", &has_windows, 1, 1);
     find_setting("__checked", &checked, 1, 1);
     return 1;

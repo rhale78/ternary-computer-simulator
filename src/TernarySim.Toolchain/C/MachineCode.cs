@@ -137,10 +137,11 @@ internal sealed class CodeEmitter
         return ins.Op switch
         {
             IrOp.Mov or IrOp.Neg or IrOp.Abs or IrOp.Sign or IrOp.Nti or IrOp.Pti when ins.A.IsReg => 1,
-            IrOp.LoadStep or IrOp.LoadBack or IrOp.StoreStep or IrOp.StoreBack or IrOp.Push => 1,
+            IrOp.LoadStep or IrOp.LoadBack or IrOp.StoreStep or IrOp.StoreBack or IrOp.Push or IrOp.DivideBoth => 1,
             IrOp.Set => 4,
             IrOp.Compare3 => 6,
             IrOp.Call => 6,
+            IrOp.TailCall => 12,
             IrOp.Branch or IrOp.Branch3 => 9,
             IrOp.CountDown => 6,
             // The comparisons, and the way out behind the function.
@@ -195,6 +196,12 @@ internal sealed class CodeEmitter
 
     private void Epilogue()
     {
+        LeaveFrame();
+        Add(Op.Ret);
+    }
+
+    private void LeaveFrame()
+    {
         if (_frameSize > 0 || _function.HasAssembly)
         {
             if (_savesY)
@@ -222,7 +229,6 @@ internal sealed class CodeEmitter
         {
             Add(Op.Ldp, Reg.FP, Reg.SP);
         }
-        Add(Op.Ret);
     }
 
     private bool ShortEpilogue => !_hasFrame && !_savesX && !_savesY;
@@ -339,6 +345,7 @@ internal sealed class CodeEmitter
             IrOp.Xor => Op.Xor,
             IrOp.Mask => Op.Msk,
             IrOp.Consensus => Op.Cns,
+            IrOp.Dot => Op.Dot,
             IrOp.Shl => Op.Shl,
             IrOp.Shr => Op.Shr,
             IrOp.Neg => Op.Neg,
@@ -387,6 +394,13 @@ internal sealed class CodeEmitter
             case IrOp.Swap:
                 // The legalizer never leaves an absolute address here: SWP has no form for one.
                 Memory(Op.Swp, Op.Swp, RegOf(ins.D), ins.A, ins.B);
+                break;
+            case IrOp.DivideBoth:
+                if (ins.B.Id != ins.D)
+                {
+                    throw new InvalidOperationException("DIVM leaves the quotient where the divisor was.");
+                }
+                Add(Op.Divm, RegOf(ins.D), RegOf(ins.A));
                 break;
             case IrOp.LoadStep:
                 Add(ins.Size == 1 ? Op.Ldtp : Op.Ldp, RegOf(ins.D), RegOf(ins.A));
@@ -474,6 +488,10 @@ internal sealed class CodeEmitter
                 break;
             case IrOp.JumpTable:
                 Add(Op.Jmp, RegOf(ins.A));
+                break;
+            case IrOp.TailCall:
+                LeaveFrame();
+                AddImm(Op.Jmp, 0, 0, ins.A.Value, ins.A.Name);
                 break;
             case IrOp.Return:
                 if (ShortEpilogue)
@@ -763,6 +781,10 @@ internal static class CodePrinter
                 {
                     text.Append(", ").Append(line.Rs);
                 }
+                break;
+            case Shape.Pair:
+                Mnemonic(text, info.Name);
+                text.Append(line.Rd).Append(", ").Append(line.Rs);
                 break;
             case Shape.SetCond:
                 Mnemonic(text, "SET" + line.Cond);

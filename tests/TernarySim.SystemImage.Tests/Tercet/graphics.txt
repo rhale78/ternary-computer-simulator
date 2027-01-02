@@ -27,6 +27,38 @@ before
 yes
 [-9464, 100, 1, 2, -9464, 3, 4, -9464, 5, 0, -9841] 0
 
+#### a small picture from a text
+let bird = "+ -\n0++\n\n -"
+for kind in 0..2
+    graphics
+        screen.clear(9)
+        if kind = 0 then screen.art(5, 5, bird, 1)
+        if kind = 1 then screen.art(5, 5, bird, 1, 2)
+        if kind = 2 then screen.art(5, 5, bird, 1, 2, 3)
+        say [screen.at(x, y) for (x, y) in [(5, 5), (6, 5), (7, 5), (5, 6), (6, 6), (7, 6), (5, 7), (5, 8), (6, 8), (7, 8)]]
+        screen.art(-1, -1, bird, 4)
+        say screen.at(0, 0), screen.at(1, 0)
+    end graphics
+end for
+graphics fine
+    screen.art(601, 401, bird, 5, 0t-)
+    say screen.at(601, 401), screen.at(602, 401), screen.at(603, 401)
+    try
+        screen.art(0, 0, bird, 14)
+    catch e
+        say e
+    end try
+end graphics
+----
+[1, 9, 9, 9, 1, 1, 9, 9, 9, 9]
+4 4
+[1, 9, 2, 9, 1, 1, 9, 9, 2, 9]
+4 4
+[1, 9, 2, 3, 1, 1, 9, 9, 2, 9]
+4 4
+5 -13 -1
+14 is no colour here: they go from -13 to 13
+
 #### fine graphics and its colours
 graphics fine
     say screen.width, screen.height

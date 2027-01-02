@@ -1,4 +1,5 @@
 import { EMPTY, newPart, type Circuit, type End, type Part, type Turn, type Wire } from './circuit';
+import { CONTACTS, isContact } from './contacts';
 import { Draft } from './draft';
 import { snap } from './edit';
 import { pinPoint } from './geometry';
@@ -83,7 +84,7 @@ function readPart(item: unknown, library: PartLibrary): Part | null {
   if (item['value'] !== undefined) {
     const value = Math.round(number(item['value'], 0));
     const most = part.type === 'number' ? 13 : 1;
-    part.value = part.type === 'toggle' || part.type === 'button' ? (value > 0 ? 1 : -1) : Math.max(-most, Math.min(most, value));
+    part.value = isContact(part.type) ? Math.max(0, Math.min(CONTACTS - 1, value)) : part.type === 'toggle' || part.type === 'button' ? (value > 0 ? 1 : -1) : Math.max(-most, Math.min(most, value));
   }
   if (item['width'] !== undefined) {
     part.width = Math.max(1, Math.min(MAX_WIDTH, Math.round(number(item['width'], 3))));

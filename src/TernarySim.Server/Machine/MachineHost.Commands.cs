@@ -91,7 +91,7 @@ public sealed partial class MachineHost
                 ApplyFeatures(message.Features ?? new Features { FastAdder = _parts.FastAdder });
                 break;
             case "key":
-                Key(message);
+                Key(client, message);
                 break;
             case "text":
                 Type(message.Text ?? "");
@@ -106,7 +106,7 @@ public sealed partial class MachineHost
                 }
                 break;
             case "pins":
-                SetPins(message.Levels ?? []);
+                SetPins(client, message.Levels ?? [], message.First, message.Held);
                 break;
             case "setRegister":
                 ChangeState(() => SetRegister(message.Name ?? "", message.Value));
@@ -447,11 +447,19 @@ public sealed partial class MachineHost
         StateChanged();
     }
 
-    private void Key(ClientMessage m)
+    private void Key(ClientSession client, ClientMessage m)
     {
         if (!_powered || m.Code is < 0 or > 121)
         {
             return;
+        }
+        if (m.Down)
+        {
+            client.KeysDown.Add(m.Code);
+        }
+        else
+        {
+            client.KeysDown.Remove(m.Code);
         }
         int character = m.Char is > 0 and <= T3.TryteMax ? m.Char : 0;
         if (m.Down)
@@ -465,15 +473,37 @@ public sealed partial class MachineHost
         ExpectChange();
     }
 
+    /// <summary>The browser is gone and cannot say any more that its keys came up.</summary>
+    private void ReleaseKeys(ClientSession client)
+    {
+        foreach (int code in _powered ? client.KeysDown : [])
+        {
+            _computer.Keyboard.Release(code);
+        }
+        client.KeysDown.Clear();
+    }
+
     /// <summary>
     /// Moves the switches outside, at the header J10. That works without power too: the switches are not part of the machine.
     /// What is not named stays as it is.
     /// </summary>
-    private void SetPins(int?[] levels)
+    private void SetPins(ClientSession client, int?[] levels, int first, bool held)
     {
-        for (int i = 0; i < Math.Min(levels.Length, PinHeader.Contacts); i++)
+        for (int i = 0; first >= 0 && first < PinHeader.Contacts && i < Math.Min(levels.Length, PinHeader.Contacts - first); i++)
         {
-            _computer.Header[i] = levels[i] is int level ? Math.Clamp(level, -1, 1) : null;
+            _computer.Header[first + i] = levels[i] is int level ? Math.Clamp(level, -1, 1) : null;
+            foreach (ClientSession other in _clients)
+            {
+                other.PinsHeld.Remove(first + i);
+            }
+            if (held && levels[i] is not null)
+            {
+                client.PinsHeld.Add(first + i);
+            }
+            else
+            {
+                client.PinsHeld.Remove(first + i);
+            }
         }
         // While the machine stands still nothing else would let the circuit look at its wires again.
         Circuit?.SeeOutside();

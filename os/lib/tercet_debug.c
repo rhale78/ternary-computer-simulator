@@ -31,7 +31,7 @@ extern int t_text_type[];
 /* The functions that print a list, a map and so on, or 0 for a kind that the program does not have. They come from the
    program, because naming them here would put all of them into every program, and ASM needs memory for each. */
 static int *shows;
-enum { SHOWS_LIST, SHOWS_MAP, SHOWS_OBJECT, SHOWS_MAYBE, SHOWS_BOX };
+enum { SHOWS_LIST, SHOWS_MAP, SHOWS_OBJECT, SHOWS_MAYBE, SHOWS_BOX, SHOWS_POINTER };
 
 static void show(int value, struct t_type *type, int depth);
 
@@ -123,6 +123,12 @@ static void show(int value, struct t_type *type, int depth)
         show(value, type->a, depth);
     } else if (value && (int)type->show == shows[SHOWS_BOX]) {
         show(*(int *)value, type->a, depth);
+    } else if (value && (int)type->show == shows[SHOWS_POINTER]) {
+        (*type->show)(value, type);
+        if (t_shows_count(value) && depth < MOST_DEPTH) {
+            say(" -> ");
+            show(t_follow(value, 0, 0), type->a, depth + 1);
+        }
     } else {
         (*type->show)(value, type);
     }
@@ -237,6 +243,105 @@ static struct t_text *watches(void)
     return (struct t_text *)t_close(mark);
 }
 
+/* --- a variable that is watched --- */
+
+static struct { int address; int *frame; struct t_type *type; int boxed; int was; } wanted;      /* frame 0: a variable of the whole program */
+
+/* One number for all that show() would show, without writing it: when it is another one, the variable has changed. */
+static int print_of(int value, struct t_type *type, int depth)
+{
+    int result = 17;
+    int shown = 0;
+    if (value == 0) {
+        return 0;
+    }
+    if (type == (struct t_type *)t_text_type) {
+        struct t_text *t = (struct t_text *)value;
+        for (int i = 0; i < t->length && i < MOST_CHARS; i++) {
+            result = result * 41 + t->at[i];
+        }
+        return result + t->length;
+    }
+    if ((int)type->show == shows[SHOWS_LIST]) {
+        struct t_list *l = (struct t_list *)value;
+        for (int i = 0; i < l->count && i < MOST_ITEMS; i++) {
+            result = result * 41 + print_of(l->at[i], type->a, depth + 1);
+        }
+        return result + l->count;
+    }
+    if ((int)type->show == shows[SHOWS_MAP]) {
+        struct t_map *m = (struct t_map *)value;
+        for (int i = 0; shown < m->count && shown < MOST_ITEMS; i++) {
+            if (m->at[i].used) {
+                result = result * 41 + print_of(m->at[i].key, type->a, depth + 1);
+                result = type->b ? result * 41 + print_of(m->at[i].value, type->b, depth + 1) : result;
+                shown++;
+            }
+        }
+        return result + m->count;
+    }
+    if ((int)type->show == shows[SHOWS_OBJECT]) {
+        for (int i = 0; classes[i] && depth < MOST_DEPTH; i++) {
+            int *f = classes[i];
+            if (f[0] == *(int *)value && f[1]) {
+                for (int at = 1; f[1]; f += 3, at++) {
+                    if (*(char *)f[1]) {
+                        result = result * 41 + print_of(((int *)value)[at], (struct t_type *)f[2], depth + 1);
+                    }
+                }
+                return result;
+            }
+        }
+        return value;
+    }
+    if ((int)type->show == shows[SHOWS_MAYBE]) {
+        return print_of(value, type->a, depth);
+    }
+    if ((int)type->show == shows[SHOWS_BOX]) {
+        return print_of(*(int *)value, type->a, depth);
+    }
+    if ((int)type->show == shows[SHOWS_POINTER]) {
+        return t_shows_address(value);     /* where it shows to; what stands there is another variable */
+    }
+    return value;
+}
+
+static int latest;                     /* the line before this one, in the order in which they ran */
+
+static int print_now(void)
+{
+    int value = *(int *)wanted.address;
+    return print_of(wanted.boxed && value ? *(int *)value : value, wanted.type, 0);
+}
+
+static void want(int *v, int address, int *of)
+{
+    wanted.address = address;
+    wanted.frame = of;
+    wanted.type = (struct t_type *)v[V_TYPE];
+    wanted.boxed = BOXED(v[V_FLAGS]);
+    wanted.was = print_now();
+}
+
+/* TIDE has written a name while the program stood in this line. */
+static void look_up(int line)
+{
+    int *about = (int *)frame[F_ABOUT];
+    wanted.address = 0;
+    for (int i = about[A_COUNT] - 1; i >= 0; i--) {
+        if (strcmp((char *)about[A_FIRST + i * V_SIZE + V_NAME], __t_debug.wanted) == 0 && is_known(about, frame + F_AT, i, line)) {
+            want(about + A_FIRST + i * V_SIZE, frame[F_AT + i], frame);
+            return;
+        }
+    }
+    for (int *v = globals_; v[V_NAME]; v += V_SIZE + 1) {
+        if (strcmp((char *)v[V_NAME], __t_debug.wanted) == 0) {
+            want(v, v[V_SIZE], NULL);
+            return;
+        }
+    }
+}
+
 static void stop_here(int line)
 {
     struct t_text *a = values(line);   /* on the stack, so that the collector sees them */
@@ -249,6 +354,12 @@ static void stop_here(int line)
     while (__t_debug.state == DEBUG_WAITS) {
         dos_sleep(10);
     }
+    __t_debug.why = DEBUG_LINE;
+    if (__t_debug.wanted[0]) {
+        look_up(line);                 /* anew each time: what has changed is the old value from now on */
+    } else {
+        wanted.address = 0;
+    }
 }
 
 /* Before each statement. A line below 0 is that of a watch that begins here: its breakpoint is for when it runs. */
@@ -257,7 +368,12 @@ int t_debug_line(int *d, int line)
     int own = line < 0 ? -line : line;
     frame = d;
     d[F_LINE] = own;
-    if ((int)d >= __t_debug.limit || line > 0 && __t_debug.lines[line] == 1) {
+    if (wanted.address && print_now() != wanted.was) {
+        __t_debug.why = DEBUG_CHANGED;
+        __t_debug.made = latest;
+    }
+    latest = own;
+    if (__t_debug.why || (int)d >= __t_debug.limit || line > 0 && __t_debug.lines[line] == 1) {
         stop_here(own);
     }
     return 0;
@@ -278,6 +394,10 @@ int t_debug_enter(int *d)
 
 int t_debug_leave(int *d)
 {
+    if (wanted.address && wanted.frame == d) {
+        wanted.address = 0;
+        __t_debug.why = DEBUG_OVER;    /* the next line stops */
+    }
     frame = (int *)d[F_BEFORE];
     return 0;
 }

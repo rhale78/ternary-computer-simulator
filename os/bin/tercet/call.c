@@ -2,7 +2,7 @@
 #include "tct.h"
 
 /* What a built-in function wants: one letter for each argument. i int, r real, t text, l list, m map, n number,
-   * anything, I and T an int or a text that may be left out, and see the cases below. screen.line is what the program writes;
+   p pointer, * anything, I and T an int or a text that may be left out, and see the cases below. screen.line is what the program writes;
    the library has it as t_picture_line. */
 static const struct { const char *name; char what; char *args; } known_names[] = {
     { "min", B_MIN, "**" }, { "max", B_MAX, "**" }, { "agree", B_AGREE, "**" }, { "abs", B_ABS, "n" }, { "sign", B_SIGN, "n" },
@@ -12,8 +12,9 @@ static const struct { const char *name; char what; char *args; } known_names[] =
     { "all", B_ALL, "l" }, { "trits", B_TRITS, "i" }, { "cycles", B_CYCLES, "" }, { "random", B_RANDOM, "ii" },
     { "char", B_CHAR, "i" }, { "list", B_LIST, "i*" }, { "args", B_ARGS, "" }, { "sleep", B_SLEEP, "i" }, { "time", B_TIME, "" },
     { "sqrt", B_SQRT, "r" }, { "sin", B_SIN, "r" }, { "cos", B_COS, "r" }, { "tan", B_TAN, "r" }, { "atan", B_ATAN, "r" },
+    { "cbrt", B_CBRT, "r" }, { "log2", B_LOG2, "r" }, { "log3", B_LOG3, "r" },
     { "exp", B_EXP, "r" }, { "log", B_LOG, "r" }, { "floor", B_FLOOR, "r" }, { "ceil", B_CEIL, "r" }, { "round", B_ROUND, "r" },
-    { "save", B_SAVE, "t*" }, { "append", B_APPEND, "t*" }, { "bytes", B_BYTES, "nt" }, { "delete", B_DELETE, "t" }, { "beep", B_BEEP, "ii" },
+    { "save", B_SAVE, "t*" }, { "append", B_APPEND, "t*" }, { "bytes", B_BYTES, "nt" }, { "delete", B_DELETE, "t" }, { "beep", B_BEEP, "iiII" },
     { "send", B_SEND, "tii" }, { "send_serial", B_SEND_SERIAL, "t" }, { "start_counter", B_COUNTER, "iii" }, { "count_pulses", B_PULSES, "ii" }, { "stop_counter", B_HALT, "i" },
     { "gui_do", B_GUI, "iiiiiiiitt" }, { "gui_add", B_GUI_ADD, "ii**" }, { "gui_ask", B_GUI_ASK, "itt" },
     { "clear_screen", B_CLEAR, "" }, { "move_to", B_CURSOR, "ii" }, { "colour", B_COLOUR, "ii" },
@@ -21,9 +22,10 @@ static const struct { const char *name; char what; char *args; } known_names[] =
     { "screen.clear", B_PICTURE, "I" }, { "screen.pixel", B_PICTURE, "iii" }, { "screen.at", B_PICTURE_ASK, "ii" },
     { "screen.line", B_PICTURE, "iiiii" }, { "screen.box", B_PICTURE, "iiiii" }, { "screen.fill", B_PICTURE, "iiiii" },
     { "screen.circle", B_PICTURE, "iiii" }, { "screen.disc", B_PICTURE, "iiii" }, { "screen.draw", B_PICTURE, "iiti" },
+    { "screen.art", B_PICTURE, "iitiII" },
     { "screen.rgb", B_PICTURE_ASK, "iii" }, { "screen.palette", B_PICTURE, "iiii" }, { "screen.show", B_PICTURE, "" },
     { "upper", M_UPPER, "t" }, { "lower", M_LOWER, "t" }, { "trim", M_TRIM, "t" }, { "split", M_SPLIT, "tt" },
-    { "replace", M_REPLACE, "ttt" }, { "repeat", M_REPEAT, "ti" }, { "starts", M_STARTS, "tt" }, { "ends", M_ENDS, "tt" },
+    { "replace", M_REPLACE, "ttt" }, { "repeat", M_REPEAT, "ti" }, { "starts", M_STARTS, "tt" }, { "ends", M_ENDS, "tt" }, { "like", M_LIKE, "tt" }, { "held", B_HELD, "t" },
     { "find", M_FIND, "**" }, { "code", M_CODE, "t" }, { "to_int", M_TO_INT, "t" }, { "to_real", M_TO_REAL, "t" },
     { "add", M_ADD, "l*" }, { "insert", M_INSERT, "li*" }, { "remove", M_REMOVE, "**" }, { "pop", M_POP, "l" },
     { "clear", M_CLEAR, "*" }, { "copy", M_COPY, "*" }, { "fill", M_FILL, "l*" }, { "sort", M_SORT, "l" },
@@ -33,6 +35,8 @@ static const struct { const char *name; char what; char *args; } known_names[] =
     { "atan2", B_ATAN2, "rr" }, { "big", B_BIG, "*" }, { "run", B_RUN, "tT" }, { "pad", M_PAD, "tiT" }, { "pad_left", M_PAD_LEFT, "tiT" },
     { "index", M_INDEX, "**" }, { "shuffle", M_SHUFFLE, "l" }, { "sort_by", M_SORT_BY, "l*" }, { "numbered", M_NUMBERED, "l" },
     { "items", M_ITEMS, "m" }, { "from_csv", M_FROM_CSV, "tT" }, { "to_csv", M_TO_CSV, "lT" }, { "check", M_CHECK, "lt" },
+    { "buffer", B_BUFFER, "*" }, { "pointer", B_POINTER, "ii" }, { "to_text", M_TO_TEXT, "pI" }, { "span", M_SPAN, "pi" },
+    { "set_text", M_SET_TEXT, "pt" },
     { "big_at", M_BIG_AT, "lit" }, { "to_set", M_TO_SET, "l" }, { "to_list", M_TO_LIST, "m" }
 };
 #define KNOWN (sizeof(known_names) / sizeof(known_names[0]))
@@ -101,7 +105,7 @@ static void wrong_count(struct node *n, struct node *params, const char *what, i
 }
 
 /* Puts the arguments of a call into the order of the parameters: n->d. Returns 0 after a mistake. */
-static int arrange(struct node *n, struct node *params, const char *what)
+int arrange(struct node *n, struct node *params, const char *what)
 {
     struct node **last = &n->d;
     int count = 0;
@@ -160,7 +164,7 @@ static int arrange(struct node *n, struct node *params, const char *what)
 }
 
 /* Gives the arguments of n the types that f wants. */
-static void check_args(struct node *n, struct types *types, struct node *params)
+void check_args(struct node *n, struct types *types, struct node *params)
 {
     char what[90];
     int i = 1;
@@ -259,10 +263,13 @@ static struct type *call_maker(struct node *n, struct class *c)
         error(n->at, "%n is a choice; one of its cases is made", c->name);
         return only_args(n);
     }
-    if (c->kind == C_PACKED || c->kind == C_CASE) {
+    if (c->kind == C_STRUCT && !struct_is_known(c, n->at)) {
+        return only_args(n);
+    }
+    if (c->kind == C_PACKED || c->kind == C_CASE || c->kind == C_STRUCT) {
         /* Colour(red: 13, green: 0, blue: -13) */
         struct types *types;
-        struct node *params = fields_as_params(c, &types);
+        struct node *params = c->kind == C_STRUCT ? struct_params(c, &types) : fields_as_params(c, &types);
         if (!arrange(n, params, c->name->text)) {
             only_args(n);
             return object_of(c);
@@ -408,6 +415,20 @@ static struct type *check_builtin(struct node *n, struct name *name, int what)
         n->effect = 2;
         return both_of;
     }
+    case B_BUFFER:
+        return whole || t->kind == T_TEXT ? pointer_to(&t_tryte) : no_use(n, name, t);
+    case B_POINTER:
+        if (!trusted) {
+            error(n->at, "a pointer to an address is only for programs with 'trusted' on the first line");
+        }
+        return pointer_to(&t_tryte);
+    case M_SPAN:
+        return t;
+    case M_SET_TEXT:
+        n->effect = 2;
+        return real_type(t->a)->kind == T_TRYTE ? &t_none : no_use(n, name, t);
+    case M_TO_TEXT:
+        return real_type(t->a)->kind == T_TRYTE ? &t_text : no_use(n, name, t);
     case B_TEXT:
         return &t_text;
     case B_TRYTE:
@@ -487,7 +508,7 @@ static struct type *check_builtin(struct node *n, struct name *name, int what)
     case B_SLEEP: case B_COUNTER: case B_PULSES: case B_HALT: case M_PAUSE: case M_RESUME:
         n->effect = 2;
         return &t_none;
-    case B_SQRT: case B_SIN: case B_COS: case B_TAN: case B_ATAN: case B_ATAN2: case B_EXP: case B_LOG:
+    case B_SQRT: case B_SIN: case B_COS: case B_TAN: case B_ATAN: case B_ATAN2: case B_EXP: case B_LOG: case B_CBRT: case B_LOG2: case B_LOG3:
         return &t_real;
     case B_FLOOR: case B_CEIL: case B_ROUND:
         return &t_int;
@@ -495,7 +516,7 @@ static struct type *check_builtin(struct node *n, struct name *name, int what)
         return &t_text;
     case M_SPLIT:
         return list_of(&t_text);
-    case M_STARTS: case M_ENDS:
+    case M_STARTS: case M_ENDS: case M_LIKE: case B_HELD:
         return &t_truth;
     case M_FIND:
     case M_INDEX:
@@ -715,7 +736,7 @@ static int fits_kind(struct name *name, struct type *t)
     if (letter == '*') {
         return t->kind == T_LIST || t->kind == T_MAP;
     }
-    return letter == (t->kind == T_TEXT ? 't' : t->kind == T_LIST ? 'l' : t->kind == T_MAP ? 'm' : t->kind == T_WATCH ? 'w' : 0);
+    return letter == (t->kind == T_TEXT ? 't' : t->kind == T_LIST ? 'l' : t->kind == T_MAP ? 'm' : t->kind == T_WATCH ? 'w' : t->kind == T_POINTER ? 'p' : 0);
 }
 
 static struct type *call_member(struct node *n)
@@ -754,7 +775,7 @@ static struct type *call_member(struct node *n)
         if (builtin(name)) {
             return call_builtin(n, name, NULL);
         }
-        error(m->at, "screen has no %n(); there are clear, pixel, at, line, box, fill, circle, disc, draw, rgb, palette and show", m->name);
+        error(m->at, "screen has no %n(); there are clear, pixel, at, line, box, fill, circle, disc, draw, art, rgb, palette and show", m->name);
         return only_args(n);
     }
     t = check_plain(&m->a);
@@ -814,7 +835,7 @@ static struct type *check_kind_of_call(struct node **p, struct type *want)
     }
     if (n->a->kind == N_NAME) {
         struct name *name = n->a->name;
-        s = find(name);
+        s = n->value == 1 && n->a->sym && n->a->sym->kind == S_CLASS && n->a->sym->class->kind == C_STRUCT ? n->a->sym : find(name);
         if ((s == NULL || s->fun == NULL) && inside) {
             struct sym *m = member(inside, name);
             if (m && m->kind == S_METHOD) {
@@ -831,6 +852,15 @@ static struct type *check_kind_of_call(struct node **p, struct type *want)
         if (s && s->kind == S_FUN) {
             s->used = 1;
             return call_function(n, s);
+        }
+        if (s == NULL && name->foreign && !builtin(name)) {
+            s = name->foreign;
+        }
+        if (s == NULL && !builtin(name)) {
+            s = foreign_class(name);
+        }
+        if (s && s->kind == S_FOREIGN) {
+            return call_foreign(n, s, only_args);
         }
         if (s && s->kind == S_CLASS) {
             struct class *c = s->class;

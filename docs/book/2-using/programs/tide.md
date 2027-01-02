@@ -47,6 +47,7 @@ If you have never written a program, choose **Help, Your first program**. It is 
 | F10 | does one line; the functions run through |
 | Ctrl+F10 | runs up to the line of the cursor |
 | F4 | shows the screen of the program; F4 brings you back |
+| Ctrl+F9 | stops when the variable at the cursor changes, wherever that happens. For a list, a map or an object the contents count, too (what the list of variables shows). The message names the line that did it and the old value |
 | Shift+F9 | lists all watches: awake or not, and how often each has run |
 | Shift+F5 | ends the program |
 
@@ -109,7 +110,7 @@ The line of the cursor has not been done yet. After two rounds `sum` should be 4
 - When you change the text, the program that runs is ended, because its lines would not fit any more.
 - For the debugger TIDE makes another program, `DEBUG$$$.EXE`, and removes it afterwards. It is larger and slower than the ordinary one, which stays as it is. Times that you measure while debugging say nothing.
 - It stops only in lines of the program itself, not in files that it takes with `use`. A `test` block cannot be debugged.
-- The compiler needs a lot of memory. What does not fit into the RAM goes to the upper RAM, where it is slower: a program with windows of its own, such as `SUMS`, needs about 50 seconds from F5 to its first stop. Only on a computer without the upper RAM do such programs have to be translated at the prompt: leave TIDE and type `TCT /R` and its name.
+- The compiler needs a lot of memory. What does not fit into the RAM goes to the upper RAM. A program with windows of its own, such as `SUMS`, takes its time from F5 to its first stop: about 50 seconds with the small caches, where the upper RAM is slower, and less with the large ones. Only on a computer without the upper RAM do such programs have to be translated at the prompt: leave TIDE and type `TCT /R` and its name.
 - F6 goes to the variables and back, so that you can look through a long list.
 
 ## Exercises

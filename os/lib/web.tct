@@ -1,0 +1,60 @@
+# web.tct - use web: for programs that make pages. HTTPD folder /P starts them, see HELP HTTPD.
+# The program is started with the way of asking (GET or POST) and the question behind the ? of the address. What a form
+# sent with POST comes as input. What the program writes is the page.
+
+fun posted() = args().length > 0 and args()[0] = "POST"
+
+# The fields of the question and of the form, by their names: fields().get("name") ?? ""
+fun fields() -> map of text to text
+    let all: map of text to text = {}
+    if args().length > 1 then take_fields__(args()[1], all)
+    if posted()
+        try
+            take_fields__(ask "", all)
+        catch e                            # nothing was sent
+        end try
+    end if
+    return all
+end fun
+
+fun take_fields__(question: text, all: map of text to text)
+    for part in question.split("&")
+        let at = part.find("=") ?? part.length
+        if part <> "" then all[plain__(part, 0, at)] = plain__(part, at + 1, part.length)
+    end for
+end fun
+
+fun hex__(sign: text) = "0123456789ABCDEF".find(sign.upper()) ?? -1
+
+# "Zo%C3%AB+K." is "Zoe K." with two dots on the e: + is a blank, %XX a byte, and up to three bytes make a character.
+fun plain__(from: text, start: int, stop: int) -> text
+    var out = ""
+    var i = start
+    var rest = 0
+    var code = 0
+    while i < stop
+        let sign = from[i]
+        var byte = sign.code()
+        if sign = "+" then byte = 32
+        if sign = "%" and i + 2 < stop and hex__(from[i + 1]) >= 0 and hex__(from[i + 2]) >= 0
+            byte = 16 * hex__(from[i + 1]) + hex__(from[i + 2])
+            i += 2
+        end if
+        i += 1
+        if rest > 0 and byte >= 128 and byte < 192
+            code = 64 * code + byte - 128
+            rest -= 1
+        elif byte >= 192 and byte < 240
+            rest = if byte < 224 then 1 else 2
+            code = byte - (if byte < 224 then 192 else 224)
+        else
+            rest = 0
+            code = byte
+        end if
+        if rest = 0 then out += if code > 9841 or code < 9 then "?" else char(code)
+    end while
+    return out
+end fun
+
+# A text inside a page. Without this a visitor could write tags into it.
+fun html(t: text) = t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")

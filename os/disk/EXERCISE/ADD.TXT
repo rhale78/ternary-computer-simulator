@@ -1,0 +1,24 @@
+title Two numbers
+task Read two numbers, one in each line, and write their sum.
+
+test
+give 4
+give 5
+want 9
+why 4 and 5 are 9.
+
+test
+give 0
+give 0
+want 0
+
+test
+give -8
+give 3
+want -5
+why A number can be below zero.
+
+test
+give 193000
+give 81
+want 193081

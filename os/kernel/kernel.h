@@ -94,6 +94,8 @@
 #define PORT_FREQ      82
 #define PORT_VOLUME    83
 #define PORT_WAVE      84
+#define PORT_SIDE      85
+#define PORT_ENVELOPE  80
 #define PORT_EVENT     98
 #define PORT_DEBUG     99
 #define PORT_POST      100
@@ -112,6 +114,8 @@
 #define LINE_NET   6
 #define LINE_COUNTERS 7
 #define LINE_PINS  8
+#define LINE_BLOCKS 10
+#define LINE_WATCH 12
 #define LINE_ALARM 9                        /* from here on in U24, whose trits begin with 1 again */
 #define BIT_TIMER  1
 #define BIT_KBD    3
@@ -122,12 +126,15 @@
 #define BIT_COUNTERS 2187
 #define BIT_PINS   6561
 #define BIT2_ALARM 1
+#define BIT2_BLOCKS 3
+#define BIT2_WATCH 27
 
 /* ---- trap.asm ---- */
 /* What trap_entry leaves on the kernel stack. */
 struct trapframe { int efl; int epc; int e; int d; int c; int b; int a; int x; int y; int fp; int sp; };
 
 int  irq_off(void);
+int  checksum(int *result, char *bytes, int count);          /* binary.c */
 void irq_restore(int flags);
 void irq_on(void);
 void cpu_idle(void);
@@ -148,6 +155,9 @@ extern int kernel_end[];
 
 /* ---- block.c: the block mover for programs ---- */
 int  block_move(struct blockmove *m);       /* 0, or E_INTR when it had to stop half way */
+void block_interrupt(void);
+extern char moving;                         /* the chip works, and who gave the order is asleep */
+void block_settle(void);                    /* then, before memory changes hands: it may still write there */
 int  may_move(struct blockmove *m);         /* syscall.c: every row belongs to the current program */
 int  block_find(int at, int count, int what, int how);      /* a place from 0 to count, or E_INTR */
 int  may_look(int at, int count, int what, int how);        /* syscall.c, too */
@@ -220,6 +230,7 @@ struct lock {
 extern struct proc proctab[NPROC];
 extern struct lock locktab[NLOCK];
 extern struct proc *current;
+extern struct proc *proc_end;       /* behind the last line of proctab that was ever used */
 extern int sharing;                 /* the running program has several threads: this_program->threads, at hand */
 extern int tick_cycles;             /* timer period in processor cycles */
 extern int ticks;
@@ -244,6 +255,7 @@ void proc_kill(struct proc *p);                 /* with all threads of its progr
 int  proc_wait(int pid);
 void schedule(void);
 void yield(void);
+int  others_ready(void);
 void wake(struct proc *p);
 void thread_end(int code);
 int  sleep_on(void *channel, int interruptible);
@@ -257,6 +269,8 @@ void unlock(struct lock *l);
 struct arena;
 extern struct arena kernel_heap;
 extern struct arena user_heap;      /* all program memory: the RAM and, for what does not fit there, the upper RAM */
+#define LIBRARY -2          /* the owner of the code of shared libraries: everybody may read it, only trusted programs change it. trap.asm knows the number, too */
+#define BEING_LOADED -1     /* the owner of a program that is still on its way into memory: nobody. Until 2027-01-01 it was 1, everybody */
 extern char page_owner[];           /* of the pages 0 to 1093 and behind them 3281 to 9841: 0 nobody, 1 everybody, else a pid */
 #define UPPER_PAGE   3281
 #define LOW_PAGES    1094
@@ -269,6 +283,7 @@ int  mem_alloc(struct arena *a, int size, int owner);
 int  mem_alloc_high(struct arena *a, int size, int owner);
 int  mem_free(struct arena *a, int address, int owner);
 int  mem_fence(int address, int owner);
+int  mem_own(int behind, int *length, int owner);
 void mem_free_owner(struct arena *a, int owner);
 void mem_give(int address, int owner);
 int  mem_repair(struct arena *a, int owner);
@@ -282,6 +297,28 @@ void scopy(char *to, char *from, int max);
 int  same_name(char *a, char *b);
 int  upper(int c);
 
+/* ---- library.c ---- */
+struct library;
+struct binding {                    /* a shared library in use by a program */
+    struct library *library;
+    int *word;                      /* its base word: schedule() puts the next number there */
+    int variables;                  /* where this program has its variables */
+};
+#define NBINDING 9                  /* libraries of one program */
+extern struct binding bindings[][NBINDING + 1];     /* of every process, behind them a NULL. Not in struct proc: debuggers know its size */
+#define BINDINGS(p) (bindings[(p) - proctab])
+struct library_record {             /* a library in a list of those that are needed. Behind it stand its three lists of places */
+    char id[12];                    /* name and version */
+    int checksum, variables, calls, addresses, own;
+    char digest[16];                /* half a SHA-256, for STORE */
+};
+int  library_bind(struct library_record *want, int at, int room, struct binding *bound);
+int  library_address(struct library *l);
+void library_leave(struct binding *bound);
+int  library_forget(void);
+int  library_used(struct proc *p, int page);
+int  read_all(struct file *f, char *to, int n);     /* exec.c */
+
 /* ---- console.c, line.c ---- */
 #define KEYQ     81
 #define LINEMAX  243
@@ -293,13 +330,14 @@ int  upper(int c);
 /* Consoles 0 to NCON - 1 are the screens, with their pages in video memory. The others are windows: their pages
    lie in ordinary memory, and a program, the window manager, shows them on its own screen. */
 struct console {
-    int number, page;               /* page: address of its first cell */
+    int number, page;               /* page: address of its first cell. Kernel only: programs ask dos_coninfo, which calls con_home */
     int col, row;                   /* col = cols means: wrap before the next character */
     int attr, shape, graphics;      /* graphics: the video mode, 0 for text */
     int reversed;                   /* ESC[7m is on: the colours in attr are swapped */
     int esc, nparam, param[9], private;
     int saved_col, saved_row;
     int keys[KEYQ], key_head, key_count;
+    int polls;                      /* pid of the program that asks which keys are down, see kbd_held(); 0 for none */
     struct mouse mouse;
     struct mouse clicks[CLICKS];    /* what buttons did and the program has not asked for yet, the oldest first */
     int click_times[CLICKS], click_count;
@@ -325,6 +363,8 @@ struct console {
     int full;                       /* the window whose program shows graphics on the whole screen */
     int own_keys[27], own_count;    /* keys that never go to a window */
     int waiting;                    /* the manager sleeps in winwait() */
+    int writers;                    /* programs here that know the address of the page: then it stays where it is */
+    int slid;                       /* lines that were moved since the page was at home, up to SLOW_START */
     int got_mouse, got_change, got_writing;     /* what it will be told */
     int output_at;                  /* tick from which it may be told of new output, or NEVER */
     int last_look;                  /* tick at which it was told the last time */
@@ -356,6 +396,8 @@ int  con_write(struct console *c, char *text, int n);
 void con_puts(struct console *c, char *text);
 void con_number(struct console *c, int n);
 void con_switch(int n);
+void con_home(struct console *c);
+void con_pages_home(void);
 void con_cursor(struct console *c);
 void con_goto(struct console *c, int col, int row);
 void con_scroll(struct console *c, int top, int bottom, int lines);
@@ -411,9 +453,11 @@ int  win_info(int n, struct wininfo *info, int patience);
 int  win_wait(int ms);
 
 /* ---- kbd.c ---- */
+void kbd_init(void);
 void kbd_interrupt(void);
 void kbd_tick(void);
 int  kbd_read(struct console *c, int wait);
+int  kbd_held(struct console *c, int code);
 int  kbd_wait_in_vain(void);
 void mouse_interrupt(void);
 void con_stir(struct console *c);
@@ -550,7 +594,18 @@ int  counter_read(int n);
 int  counter_wait(int n, int ms);
 void pins_leave(int pid);
 void voices_leave(int pid);
+
+/* ---- watch.c ---- */
+int  watch_place(int place, int address, int trytes, int kind);
+int  watch_wait(struct touch *to, int ms);
+int  watch_count(int which);
+void watch_interrupt(int epc);
+void watch_leave(int pid);
+void watch_freed(int address, int trytes, int owner);
+
+void side_back(void);
 int  sys_beep(int hz, int ms, int volume, int voice);
+int  sys_voice(int voice, int what, int value);
 int  sys_sleep(int ms);
 void counter_lend(int first, int period);
 void counter_return(void);
@@ -603,6 +658,8 @@ int  host_open(char *path, int mode, int form);      /* form: O_BYNAME to O_TRIT
 /* ---- exec.c ---- */
 int  spawn(char *path, char **argv, int background, int *handles, int console);
 void announce(int kind, struct proc *p, char *path);
+void announce_now(int kind, struct proc *p, char *path);
+void announce_library(int kind, int base, int size, char *path);
 
 /* ---- thread.c: threads, and what they wait for ---- */
 int  thread_start(struct newthread *wanted, int *me);
@@ -632,7 +689,6 @@ struct proc *shared_owner(struct proc *p);
 int  shared_info(int index, struct mutexinfo *info);
 
 /* ---- syscall.c ---- */
-int  syscall(int number, int b, int c, int d, int e);
 int  bad_buffer(void *address, int n);
 int  bad_source(void *address, int n);
 int  not_readable(void *address, int n);

@@ -31,6 +31,8 @@ public static class Disassembler
                 return instruction.Rd == instruction.Rs
                     ? $"{info.Name} {rd}, {Constant(instruction, symbols)}"
                     : $"{info.Name} {rd}, {rs}, {Constant(instruction, symbols)}";
+            case Shape.Pair:
+                return $"{info.Name} {rd}, {rs}";
             case Shape.Compare:
                 return registerForm ? $"{info.Name} {rd}, {rs}" : $"{info.Name} {rs}, {Constant(instruction, symbols)}";
             case Shape.Unary:

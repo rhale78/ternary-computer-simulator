@@ -41,12 +41,14 @@ step_run:
         MTS   CAUSE, A                  ; frame with its own number, and nothing else
         MOV   A, step_in
         CALL  own_page
-        MOV   A, old_vectors
+        MOV   A, old_vectors+1          ; the last tryte: a word on the border of two pages needs both
         CALL  own_page
         MOV   A, step_code
         CALL  own_page
         MOV   A, step_end
         CALL  own_page
+        MOV   A, step_in                ; the fourth entry goes into the group of the first and can have driven it out, when
+        CALL  own_page                  ; the numbers of the two pages agree in two trits. The fifth one cannot hurt the others
         LD    A, [step_guard]           ; and one entry that the test has asked for
         TST   A
         JEQ   .none

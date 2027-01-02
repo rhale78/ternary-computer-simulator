@@ -25,10 +25,10 @@ const OPTIONS: Record<string, string> = {
 
 /** Inputs stand at the left edge and outputs at the right one, where their names have room. */
 function columnOf(type: string): Record<string, string> {
-  if (INPUTS.has(type) || type === 'clock') {
+  if (INPUTS.has(type) || type === 'clock' || type === 'frompin') {
     return { 'elk.layered.layering.layerConstraint': 'FIRST' };
   }
-  return OUTPUTS.has(type) ? { 'elk.layered.layering.layerConstraint': 'LAST' } : {};
+  return OUTPUTS.has(type) || type === 'topin' ? { 'elk.layered.layering.layerConstraint': 'LAST' } : {};
 }
 
 /** Arranges the parts from left to right in the direction of the signals and draws all wires again. Labels stay. */

@@ -1,3 +1,4 @@
+import { ask } from './ask';
 import type { CellDto, DesignDto, TransistorDto } from './protocol';
 
 export class ApiError extends Error {
@@ -10,7 +11,7 @@ export class ApiError extends Error {
 }
 
 async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(`/api${path}`, {
+  const response = await ask(`/api${path}`, {
     method,
     signal,
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },

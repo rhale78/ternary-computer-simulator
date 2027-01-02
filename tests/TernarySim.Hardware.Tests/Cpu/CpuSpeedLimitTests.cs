@@ -45,8 +45,8 @@ public sealed class CpuSpeedLimitTests(ITestOutputHelper output)
     [InlineData(true)]
     public void TheLargeCaches_LeaveTheClockAsItIs(bool fast)
     {
-        TimingReport small = fast ? Fast.Value : Simple.Value;
-        TimingReport large = TimingAnalysis.Run(Board.Elaborate(new CpuOptions(fast, true)));
+        TimingReport small = TimingAnalysis.Run(Board.Elaborate(new CpuOptions(fast, LargeCache: false)));
+        TimingReport large = fast ? Fast.Value : Simple.Value;
         output.WriteLine($"small {small.MinimumPeriodNs:F2} ns, {small.MaximumFrequencyHz / 1e6:F3} MHz; large {large.MinimumPeriodNs:F2} ns, {Describe(large)}");
         Assert.True(large.MaximumFrequencyHz > 0.97 * small.MaximumFrequencyHz, Describe(small) + Describe(large));
         Assert.True(large.MaximumFrequencyHz > 1.05 * SystemPort.DefaultClockKilohertz * 1000.0);

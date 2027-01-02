@@ -55,6 +55,7 @@ A bracket that calls or looks something up touches its name: `f(x)`, `a[1]`.
 | `(A, B)` | a pair or triple of values | `(1, "x")` |
 | `fn(A, B) -> C` | a function | `fn(x) -> x * x` |
 | `T?` | a T or `nothing` | `nothing` |
+| `pointer to T` | a place where a T is, see [Pointers](#pointers) | `@x` |
 | a class, a role, a packed record | | |
 
 `let x = 5` never changes, `var x = 5` may. A type can be given: `var n: tryte = 0`. int becomes real, decimal or big by itself; everything else is asked for: `int(x)`, `real(x)`, `text(x)`, `decimal(x)`, `big(x)`, `tryte(x)`.
@@ -113,7 +114,7 @@ end match
 
 ## Statements
 
-`say a, b` · `write a` (the same without a new line) · `ask "Name? "` (an expression, text) · `x = 1`, `x += 1`, `(a, b) = (b, a)` · `if / elif / maybe / else` · `match` · `while` · `for x in 1..10`, `for x in 10..1 by -1`, `for x in list`, `for (key, value) in map`, `for t in trits(n)` · `break`, `continue`, `return` · `try / catch e / always` with `fail "text"` · `assert condition` · `stop` ends the program · `save(name, text)`, `append(name, text)`, `delete(name)` for whole files, and [bytes](#bytes) in place of the text · `clear_screen()`, `move_to(column, line)`, `colour(letters, ground)`, `beep(hertz, ms)` · `use name` takes `name.TCT` from beside the program or from `C:\LIB`.
+`say a, b` · `write a` (the same without a new line) · `ask "Name? "` (an expression, text) · `x = 1`, `x += 1`, `(a, b) = (b, a)` · `if / elif / maybe / else` · `match` · `while` · `for x in 1..10`, `for x in 10..1 by -1`, `for x in list`, `for (key, value) in map`, `for t in trits(n)` · `break`, `continue`, `return` · `try / catch e / always` with `fail "text"` · `assert condition` · `stop` ends the program · `save(name, text)`, `append(name, text)`, `delete(name)` for whole files, and [bytes](#bytes) in place of the text · `clear_screen()`, `move_to(column, line)`, `colour(letters, ground)`, `beep(hertz, ms, side, envelope)` (the last two may be left out: side -1, 0 or 1, envelope 16 trits as `dos_envelope` takes them, over the time of the tone) · `use name` takes `name.TCT` from beside the program or from `C:\LIB`, `use "NAME.C"` [functions in C](#functions-in-c-and-assembly).
 
 ## Tests
 
@@ -145,6 +146,8 @@ Beside `min`, `max`, `abs`, `sqrt` and the others of the [guide](../toolchain/te
 |---|---|
 | `pi`, `atan2(y, x)` | 3.14159; the angle of the point (x, y), from -pi to pi. A program may have its own `pi` |
 | `t.pad(width)`, `t.pad_left(width)` | the text with blanks behind or in front, until it has so many characters. A second argument is the character to take: `"7".pad_left(3, "0")`. A longer text stays as it is |
+| `cbrt(x)`, `log2(x)`, `log3(x)` | the cube root, also of negative numbers; the logarithms to base 2 and 3, exact for powers of 2 and 3 |
+| `t.like(pattern)` | yes when all of the text fits the pattern, see `strlike` in the [C library](../os/c-library.md) |
 | `l.index(x)`, `t.index(part)` | the first place, as `find`, but an int: when there is none, it is an error of the kind `place` |
 | `l.shuffle()` | puts the items into an order by chance |
 | `l.sort_by(fn(p) -> p.age)` | sorts by a key: a number, a text, or whatever has an order. Items with equal keys keep their order. The function is called once for each item |
@@ -537,6 +540,8 @@ on exit do say "goodbye"
 
 `on key(k)`: k is a text, the character itself or `up`, `down`, `left`, `right`, `enter`, `esc`, `tab`, `backspace`, `home`, `end`, `pgup`, `pgdn`, `ins`, `del`, `f1` to `f12`, `ctrl+s`, `alt+x`. While `ask` waits, the keys belong to it. A program that was started with `&` hears no keys, no mouse and no Ctrl+C: they belong to the prompt, and `on key`, `on input` from the keyboard or the mouse and `on interrupt(break)` stay silent.
 
+`held("left")` is yes while that key is down. The names are those of `on key`, and `space`, `shift`, `ctrl` and `alt`; another name is an error. It works with and without `on key`, and is no in a program started with `&`.
+
 `on input(x) from` one or more devices:
 
 | Device | `x` has, besides `x.device` |
@@ -671,6 +676,7 @@ end graphics
 | `screen.box(x, y, width, height, colour)`, `screen.fill(...)` | a frame, and a full one |
 | `screen.circle(x, y, radius, colour)`, `screen.disc(...)` | a ring, and a full one |
 | `screen.draw(x, y, text, colour)` | a text; x, y is its left upper corner |
+| `screen.art(x, y, picture, plus, minus, zero)` | a small picture that is written as a text: `+`, `-` and `0` are points of three colours, `\n` begins the next row, and a blank leaves what is there. The last two colours may be missing; then `-` or `0` leave what is there, too |
 | `screen.rgb(red, green, blue)` | the number of a colour; each part goes from -13 (dark) to 13. In `fine` it is the nearest of the 27 |
 | `screen.palette(colour, red, green, blue)` | only in `fine`: from now on this number looks like that |
 | `screen.show()` | waits for the next frame, of which there are 60 in a second; with `double` it shows the hidden picture then |
@@ -751,6 +757,20 @@ let sorted = run("SORT", "pear\napple\n")[1]
 
 `run(command)` gives the line to `COMMAND.EXE`, as if it was typed, waits for its end, and gives its exit code and all that it has written, also its messages about mistakes. The second argument is what the program reads; without it there is nothing to read, so a program that asks gets the end of the input and not the keyboard. Reactions wait until the program is over. A command that does not exist is no error: the output says it, and the code is not 0. Is there no shell or no memory for it, that is an error of the kind `file`.
 
+## Pages for the web server
+
+`use web` (`C:\LIB\WEB.TCT`) is for programs that `HTTPD /P` starts to make a page.
+
+| Written | Gives |
+|---|---|
+| `fields()` | the fields of the address and of a form sent with `POST`, a map of text to text. `+` and `%XX` are undone, UTF-8 becomes characters |
+| `posted()` | yes when the form came with `POST` |
+| `html(t)` | the text with `&`, `<`, `>` and `"` written so that they are no tags. For everything that a visitor has typed |
+
+## Matrices
+
+`use matrix` brings the class `Matrix`, written in Tercet (`C:\LIB\MATRIX.TCT`): `Matrix([[3, 1], [3, 2]])`, `unit_matrix(size)`, `+`, `-`, `*`, `=`, `rows`, `columns`, `at(row, column)`, `times(factor)`, `on(numbers)` (the matrix times a column of numbers), `turned()`, `det()`, `inverse()` and `solve(numbers)`. Rows and columns count from 0. What does not fit fails with a sentence.
+
 ## Dates
 
 `use dates` brings the class `Date`, written in Tercet (`C:\LIB\DATES.TCT`). It goes from the year 1 to 9999, with the calendar of today in all of them.
@@ -772,11 +792,44 @@ let sorted = run("SORT", "pear\napple\n")[1]
 
 There are no time zones: the clock of the machine has none.
 
+## Pointers
+
+`@x` is a pointer to a variable that may change, `@list[i]` to an item of a list, `@object.field` to a field that may change. `@p.value` is p, and `@p[i]` is `p + i`. The sign takes a whole operand: `@a[1].b` is a pointer to the field b.
+
+A pointer is a value that never changes: the thing it shows into, a place there, and how many places there are. So
+
+- the thing stays as long as the pointer does. A local variable with a pointer to it lives on when its function is over, as with a function value; each round of a loop makes a new one;
+- a list keeps its pointers when it grows. When it gets shorter, a pointer behind its end is an error where it is used, not before;
+- `p + n` may leave the thing. Only `p.value` and `p[i]` ask whether there is a place, and fail with the kind `place`. Of two things there is no `p - q`: that fails, too;
+- `=`, `<` and `<=>` compare addresses.
+
+Types: a `pointer to T` fits only a `pointer to T`, also when T is a child of a class. Operators: `+` and `-` with an int behind the pointer.
+
+Watches: the compiler does not know to what a pointer shows. So all variables, fields and lists of T to which `@` stands somewhere count as one with all that is read through a `pointer to T`. `on change`, `when`, `once` and `live` compare values and are right, only looked at more often. For `on read`, `on write`, `on access` and `on data` the compiler writes a table of all variables and fields that are watched and have an `@`; what goes through a `pointer to T` looks up its address there. Around a call of C these places are compared.
+
+`on write(p[a..b])`, `on write(p[a])` and `on write(p.value)` are watches of another kind: places in memory, with the chip U26 ([reference](../toolchain/tercet.md#places-in-memory)). `event` has `how`, `line`, `value`, `place`, `by` and `more`. What the reaction itself writes there is not told. When the list of p grows, the chip gets its new address.
+
+What `is not nothing`, `is Circle` and an assignment tell of a variable is not used when `@` and its name stand anywhere in the program.
+
+## Functions in C and assembly
+
+`use "NAME.C"`, `use "NAME.ASM"`, `use "NAME.H"`: which functions are taken and how the types are translated stands in the [reference](../toolchain/tercet.md#functions-in-c-and-assembly). `TERCET` writes a first line `/* with C:\T\NAME.C */` into its C program for each `.C` and `.ASM`; `TCT` reads these lines, starts `CC -S -N name` for each C file, and gives all to `ASM`. `-N` ends the labels that only one file knows with its name, so that two files may have a `static` of the same name. `TCT /S` refuses to write a `NAME.C` that belongs to the program.
+
+Of a C file the compiler reads functions, `struct`, `union`, `typedef`, `enum` and `#define` with a number, also in the headers that it includes; those in `<...>` only when a struct is missing. Conditions of the preprocessor are not looked at.
+
+| In C | How it is done |
+|---|---|
+| a struct | a block of the collector or any other memory; the value is its address, and the fields lie as C has them |
+| a function value | the address of one of 81 stubs (`tercet_call.asm`), which knows the function value and a small function that translates arguments and result. When all are taken, those whose address is nowhere in the memory of the program are free again |
+| a function of the program that C announces | a C function with this name that translates and calls it |
+| what C keeps | the collector asks the kernel for the memory of the program (system call 114) and takes each word in it, at any tryte, for an address |
+
 ## Close to the machine
 
 | Written | Compiles to |
 |---|---|
 | `port[101]`, `port[100] = 5` | IN, OUT; only with the word `trusted` as the first line |
+| `pointer(address, count)` | a pointer to trytes at this address; only with `trusted` |
 | `min(a, b)` and `max` | on trits `&` and `\|`; on numbers CMP and BR3 |
 | `agree(a, b)` | CNS, consensus |
 | `decimal` + and - | ADD, DAA, ADC, DAA |
@@ -797,7 +850,7 @@ What a file or program did between two looks is not seen. When more than 80 chan
 
 A watch does not see through a function value that is called in its condition, and it does not see memory that something else than Tercet changes. All lists of the same type count as one when the compiler decides where to look, so many changes to other lists of that type cost a comparison.
 
-No threads of its own (events instead), no lines of assembly inside a program, no methods added to a type from outside. A series is no value, and `yield` stands only in the function that gives the series ([Series](#series)). A set has ints or texts, as the keys of a map. A big has no trits to look at.
+No threads of its own (events instead), no lines of assembly inside a program (a file of it can be [used](#functions-in-c-and-assembly)), no methods added to a type from outside. A series is no value, and `yield` stands only in the function that gives the series ([Series](#series)). A set has ints or texts, as the keys of a map. A big has no trits to look at.
 
 What is left out of the newer parts, and why:
 

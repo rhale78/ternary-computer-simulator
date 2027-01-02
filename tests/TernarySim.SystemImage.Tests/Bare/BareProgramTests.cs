@@ -99,6 +99,15 @@ public sealed class BareProgramTests
     }
 
     [Fact]
+    public void AProgramThatNeedsASharedLibraryIsRefused()
+    {
+        LibraryReference math = new("MATH", "1.0.0", 5, 0, new Dictionary<string, LibraryName> { ["square"] = new(LibraryPart.Shared, 9) });
+        AssemblyOutput output = Assembler.Assemble([new SourceText("x.asm", "_start: CALL square\n HLT\n")], new AssemblerOptions { Libraries = [math] });
+        BareProgramException error = Assert.Throws<BareProgramException>(() => BareReader.FromExecutable("X.EXE", output.Program!, output.Symbols, 5000));
+        Assert.Contains("MATH 1.0.0", error.Messages[0].Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TheMachineIsEmptyApartFromTheProgram()
     {
         Computer computer = new Computer(new ComputerOptions());

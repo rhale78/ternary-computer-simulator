@@ -54,9 +54,11 @@ public sealed class NetworkPortTests
         Assert.Equal(10, right.ReadPort(Status));
         Assert.Equal(8, right.ReadPort(Length));
         int flushes = right.CacheFlushes;
+        List<int> sizes = [];
+        right.Memory.ChangedByChip += (int _, int size) => sizes.Add(size);
         Assert.Equal(frame, Fetch(right));
-        // One for each transaction.
-        Assert.Equal(flushes + 3, right.CacheFlushes);
+        // One for each transaction. 2026-12-31: each of them emptied the caches, now they only drop these trytes.
+        Assert.Equal((3, 8, flushes), (sizes.Count, sizes.Sum(), right.CacheFlushes));
         Assert.Equal(9, right.ReadPort(Status));
         Assert.Equal(0, right.ReadPort(Length));
     }

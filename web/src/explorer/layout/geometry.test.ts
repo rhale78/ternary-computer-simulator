@@ -96,7 +96,7 @@ describe('layout of a module', () => {
     const stages = ['fetch', 'fetchDecode', 'decode', 'decodeExecute', 'execute', 'executeMemory', 'memory', 'memoryWriteback', 'writeback'];
     expect([...stages].sort((a, b) => x[a]! - x[b]!)).toEqual(stages);
     // A processor with other adders or caches has another name and the same stages.
-    for (const name of ['CoreFast', 'CoreLarge', 'CoreFastLarge']) {
+    for (const name of ['CoreFast', 'CoreSmall', 'CoreFastSmall']) {
       const fast = { ...CORE, name };
       const other = await new Planner((wanted) => (wanted === name ? Promise.resolve(fast) : byName(wanted)), new ELK()).layout(name);
       expect(other.inside!.nodes.map((n) => n.x)).toEqual(inside!.nodes.map((n) => n.x));

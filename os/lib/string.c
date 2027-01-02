@@ -1,4 +1,5 @@
-/* string.c - strings and blocks of memory. memcpy, memmove, memset, strlen, strcpy and strcmp are in crt0.asm. */
+/* string.c - strings and blocks of memory. memcpy, memmove, memset, strlen, strcpy and strcmp are in crt0.asm, and strchr,
+   strncmp, stricmp and strnicmp in strings.asm. */
 #include <string.h>
 #include <stdlib.h>
 #include <ctype.h>
@@ -9,6 +10,10 @@
    But most answers lie near the beginning. So a loop looks at the first 81 trytes, and only what is left goes to the kernel.
    On the bare machine there is nobody to ask, and it goes on in steps of 81. */
 #define LARGE 243
+
+/* strings.asm */
+char *__find(const char *s, int value, int count);
+int __differ(const char *a, const char *b, int count);
 #define FIRST 81
 
 static int compare_large(const char *p, const char *q, int count)
@@ -38,14 +43,7 @@ int memcmp(const void *a, const void *b, int count)
     if (count >= LARGE) {
         return compare_large(p, q, count);
     }
-    while (count-- > 0) {
-        if (*p != *q) {
-            return *p - *q;
-        }
-        p++;
-        q++;
-    }
-    return 0;
+    return __differ(p, q, count);
 }
 
 static void *find_large(const char *p, int value, int count)
@@ -73,13 +71,7 @@ void *memchr(const void *s, int value, int count)
     if (count >= LARGE) {
         return value == (char)value ? find_large(p, value, count) : NULL;       /* no tryte is larger than that */
     }
-    while (count-- > 0) {
-        if (*p == value) {
-            return (void *)p;
-        }
-        p++;
-    }
-    return NULL;
+    return __find(p, value, count);
 }
 
 char *strncpy(char *to, const char *from, int count)
@@ -127,55 +119,6 @@ char *strncat(char *to, const char *from, int count)
 {
     strlcpy(to + strlen(to), from, count + 1);
     return to;
-}
-
-int strncmp(const char *a, const char *b, int count)
-{
-    while (count-- > 0) {
-        if (*a != *b) {
-            return *a - *b;
-        }
-        if (*a == 0) {
-            return 0;
-        }
-        a++;
-        b++;
-    }
-    return 0;
-}
-
-int stricmp(const char *a, const char *b)
-{
-    return strnicmp(a, b, 193710244);
-}
-
-int strnicmp(const char *a, const char *b, int count)
-{
-    while (count-- > 0) {
-        if (*a != *b) {
-            int difference = toupper(*a) - toupper(*b);
-            if (difference) {
-                return difference;
-            }
-        }
-        if (*a == 0) {
-            return 0;
-        }
-        a++;
-        b++;
-    }
-    return 0;
-}
-
-char *strchr(const char *s, int c)
-{
-    while (*s != c) {
-        if (*s == 0) {
-            return NULL;
-        }
-        s++;
-    }
-    return (char *)s;
 }
 
 char *strrchr(const char *s, int c)
@@ -233,6 +176,10 @@ int strspn(const char *s, const char *set)
 int strcspn(const char *s, const char *set)
 {
     int count = 0;
+    if (*set == 0 || set[1] == 0) {        /* one character, mostly the end of a line */
+        const char *found = *set ? strchr(s, *set) : NULL;
+        return found ? found - s : strlen(s);
+    }
     while (s[count] && !strchr(set, s[count])) {
         count++;
     }
@@ -317,6 +264,8 @@ char *strerror(int error)
     case E_NOTEMPTY:  return "The directory is not empty";
     case E_UNFIT:     return "A file of this kind cannot hold this content on drive H:";
     case E_DAMAGED:   return "The file is damaged";
+    case E_MANYPROG:  return "Too many programs are running";
+    case E_LIBRARY:   return "A shared library is missing";
     }
     return "Unknown error";
 }

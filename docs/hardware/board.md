@@ -1,37 +1,37 @@
 # The TERN-1 board
 
-The board (`src/TernarySim.Hardware/Board/Board.cs`, module `TERN1`, or `TERN1Fast` with fast adders, which is what the web server starts with) puts the T18 processor together with memory, devices, a clock, a reset circuit and the small parts a real board needs. This page lists every chip U1 to U25, the bus with its signals and timing, the address map, the ports, the interrupt controller and timer, and how the clock and reset work. The spec behind it is `docs/spec/02-machine.md`; where this page and the spec differ, the page says so.
+The board (`src/TernarySim.Hardware/Board/Board.cs`, module `TERN1`, or `TERN1Fast` with fast adders, which is what the web server starts with) puts the T18 processor together with memory, devices, a clock, a reset circuit and the small parts a real board needs. This page lists every chip U1 to U27, the bus with its signals and timing, the address map, the ports, the interrupt controller and timer, and how the clock and reset work. The spec behind it is `docs/spec/02-machine.md`; where this page and the spec differ, the page says so.
 
-Every path was looked up in the elaborated design; every number marked "measured" was printed by running the gate-level board (`GateEngine`) with a throwaway program. Sizes, periods and chip tables are from 2026-12-27. The two traces further down (bus and timer) were printed before the chips U11, U12 and U14 became gates, and were not run again.
+Every path was looked up in the elaborated design; every number marked "measured" was printed by running the gate-level board (`GateEngine`) with a throwaway program. Sizes, periods and chip tables are from 2026-12-31 and, for U1 and the whole board, 2027-01-01, printed by `tern bench --sizes`. The two traces further down (bus and timer) were printed before the chips U11, U12 and U14 became gates, and were not run again.
 
 ## Size
 
 | | TERN1 (ripple adders) | TERN1Fast |
 |---|---|---|
-| gates (cells with transistors, flip-flops not counted) | 13,638 | 14,478 |
-| flip-flops | 2,788 | 2,788 |
-| cells with transistors in all | 16,426 | 17,266 |
-| macros | 24 | 24 |
-| transistors | 355,397 | 376,037 |
-| parts without transistors (macros, resistors, capacitors, connectors, switches, constants) | 532 | 577 |
-| depth (longest gate chain) | 82 | 60 |
-| nets | 16,642 | 17,482 |
-| minimum clock period | 183.9 ns (5.44 MHz) | 147.4 ns (6.78 MHz) |
+| gates (cells with transistors, flip-flops not counted) | 17,844<!--=board.drivers--> | 18,684<!--=fast.drivers--> |
+| flip-flops | 3,360<!--=board.flops--> | 3,360<!--=fast.flops--> |
+| cells with transistors in all | 19,394 | 20,234 |
+| macros | 30 | 30 |
+| transistors | 449,615<!--=board.transistors--> | 470,255<!--=fast.transistors--> |
+| parts without transistors (macros, resistors, capacitors, connectors, switches, constants) | 601 | 646 |
+| depth (longest gate chain) | 83 | 61 |
+| nets | 19,646 | 20,486 |
+| minimum clock period | 189.1<!--=board.ns--> ns (5.29<!--=board.mhz--> MHz) | 152.5<!--=fast.ns--> ns (6.56<!--=fast.mhz--> MHz) |
 
-`Design.GateCount`, the page **Hardware** and `GET /api/design` say 13,179 and 14,019: they leave out the 459 bus drivers (TBUF), which this table and the chip table count as gates.
+`Design.GateCount`, the page **Hardware** and `GET /api/design` say 17,349<!--=board.gates--> and 18,189<!--=fast.gates-->: they leave out the 495 bus drivers (TBUF), which this table and the chip table count as gates.
 
-The processor can be built with large caches, and the video chip with the memory chips can be built from gates (**every gate**, [video.md](video.md)). Eight boards come out of this:
+The processor can be built with small caches, and the video chip with the memory chips can be built from gates (**every gate**, [video.md](video.md)). Eight boards come out of this:
 
 | Caches | Video and memory | Gates, ripple / fast | Transistors, ripple / fast | Shortest period, ripple / fast |
 |---|---|---|---|---|
-| small | macros | 13,638 / 14,478 | 355,397 / 376,037 | 183.9 / 147.4 ns |
-| large | macros | 13,653 / 14,493 | 355,611 / 376,251 | 184.2 / 147.7 ns |
-| small | gates | 16,630 / 17,470 | 398,666 / 419,306 | 194.0 / 157.4 ns |
-| large | gates | 16,645 / 17,485 | 398,880 / 419,520 | 194.2 / 157.7 ns |
+| large (the standard) | macros | 17,844<!--=board.drivers--> / 18,684<!--=fast.drivers--> | 449,615<!--=board.transistors--> / 470,255<!--=fast.transistors--> | 189.1<!--=board.ns--> / 152.5<!--=fast.ns--> ns |
+| small | macros | 16,141 / 16,981 | 422,860 / 443,500 | 187.3 / 150.7 ns |
+| large | gates | 19,183 / 20,023 | 466,640 / 487,280 | 197.3 / 160.7 ns |
+| small | gates | 19,162 / 20,002 | 466,328 / 486,968 | 197.0 / 160.4 ns |
 
-With the video chip and the memory chips in gates there are 2,977 flip-flops and 40 macros. All sizes and periods were counted again on 2026-12-27 (`TransistorTotals`, `TimingAnalysis.Run`). The memory cells themselves are not counted.
+With the video chip and the memory chips in gates there are 3,549<!--=all.flops--> flip-flops and 46 macros. All sizes and periods were counted again on 2027-01-01 with `tern bench --sizes` (`TransistorTotals`, `TimingAnalysis.Run`). The memory cells themselves are not counted.
 
-A **macro** is a part simulated by behaviour, not by gates. There are 24: the six cache banks inside U1; the six RAM chips; the ROM; the video controller; what stands outside the port chips, which is the keys and the mouse and the memory of the key queue (U11), the disk itself (U12), the shared folder (U13), the speaker, power switch and chance numbers (U14), the frame memory (U16) and the time receiver (U23); the sockets j9 (serial) and j7 (network); and the bench at the header j10. Their code is in `ChipBehaviors.cs`, `ClockChip.cs`, `HostChip.cs`, `MacroChips.cs`, `SerialChip.cs`, `NetworkChip.cs` and `Cpu/Cache.cs`. They are the reason a 1.6-million-tryte RAM does not mean 14 million simulated cells.
+A **macro** is a part simulated by behaviour, not by gates. There are 30: inside U1 the six cache banks and for each of them a second copy of its tags; the six RAM chips; the ROM; the video controller; what stands outside the port chips, which is the keys and the mouse and the memory of the key queue (U11), the disk itself (U12), the shared folder (U13), the speaker, power switch and chance numbers (U14), the frame memory (U16) and the time receiver (U23); the sockets j9 (serial) and j7 (network); and the bench at the header j10. Their code is in `ChipBehaviors.cs`, `ClockChip.cs`, `HostChip.cs`, `MacroChips.cs`, `SerialChip.cs`, `NetworkChip.cs` and `Cpu/Cache.cs`. They are the reason a 1.6-million-tryte RAM does not mean 14 million simulated cells.
 
 **Chips that became gates on 2026-12-26.** U11 (keyboard and mouse), U12 (disk) and U14 (sound and system) were one macro each until then. U24 (second interrupt controller) and U25 (math chip) are new, and were gates from the start.
 
@@ -69,11 +69,13 @@ flowchart TB
       U22["U22 upper RAM bank +"]
       U23["U23 Clock and calendar"]
       U25["U25 Math chip"]
+      U26["U26 Bus watcher"]
+      U27["U27 Binary coprocessor"]
     end
     U1 <-->|"A(18) D(27) RW SIZE SPACE READY"| U3
     U3 --> U4 & U5 & U6 & U7 & U8 & U20 & U21 & U22
-    U1 <-->|"port transactions"| U8 & U9 & U10 & U11 & U12 & U13 & U14 & U15 & U16 & U17 & U18 & U19 & U23 & U24 & U25
-    U19 <-->|"HOLD, HLDA through U16 and U12"| U1
+    U1 <-->|"port transactions"| U8 & U9 & U10 & U11 & U12 & U13 & U14 & U15 & U16 & U17 & U18 & U19 & U23 & U24 & U25 & U26 & U27
+    U19 <-->|"HOLD, HLDA, also for U16 and U12"| U1
     U19 -->|"A(18) D(27) RW SIZE while it has the bus"| U3
     U12 -->|"the same, for a sector"| U3
     U16 -->|"the same, for a frame"| U3
@@ -93,33 +95,37 @@ flowchart TB
     U23 -->|"line 9"| U24
     U19 -->|"line 10"| U24
     U25 -->|"line 11"| U24
+    U26 -->|"line 12"| U24
+    U1 -->|"CODE, RETIRE, HALTED"| U26
     U24 -->|"IRQ VEC"| U9
     U9 -->|"IRQ VEC"| U1
 ```
 
 | Ref | Chip | Path | Implementation | Gates / flip-flops / transistors |
 |---|---|---|---|---|
-| U1 | T18 processor | `u1` | gates (`processor.md`); the six cache arrays are macros | 4,868 / 1,506 / 155,809 (fast 5,708 / 1,506 / 176,449) |
-| U2 | System controller: oscillator, reset synchroniser, port decoder, cache-flush OR | `u2` | gates | 81 / 2 / 630 |
-| U3 | Memory controller: bank locator, region select, lane rotators, wait counter | `u3` | gates | 335 / 2 / 4,032 |
+| U1 | T18 processor | `u1` | gates (`processor.md`); the six cache arrays and the six copies of their tags are macros | 5,298<!--=u1.gates--> / 1,508<!--=u1.flops--> / 163,148<!--=u1.transistors--> (fast 6,138<!--=u1.fast.gates--> / 1,508<!--=u1.fast.flops--> / 183,788<!--=u1.fast.transistors-->) |
+| U2 | System controller: oscillator, reset synchroniser, port decoder, cache-flush OR | `u2` | gates | 84<!--=u2.gates--> / 2<!--=u2.flops--> / 652<!--=u2.transistors--> |
+| U3 | Memory controller: bank locator, region select, lane rotators, wait counter | `u3` | gates | 335<!--=u3.gates--> / 2<!--=u3.flops--> / 4,032<!--=u3.transistors--> |
 | U4, U5, U6 | RAM banks for lowest address trit −, 0, + (531,441 trytes each) | `u4`, `u5`, `u6` | macro `RamBank`, or gates ([video.md](video.md)) | |
 | U7 | ROM, 19,683 trytes | `u7` | macro `Rom`, or gates | |
 | U8 | Video controller: 177,147 trytes of video memory and 9 ports | `u8` | macro `VideoController`, or gates ([video.md](video.md)) | |
-| U9 | Interrupt controller, lines 0 to 8 | `u9` | gates | 161 / 18 / 2,346 |
-| U24 | Second interrupt controller, lines 9 to 17 | `u24` | gates | 161 / 18 / 2,346 |
-| U10 | Interval timer, 18-trit down-counter | `u10` | gates | 230 / 37 / 5,045 |
-| U11 | Keyboard and mouse port ([keyboard-and-mouse.md](keyboard-and-mouse.md)) | `u11` | gates; macros `KeysAndMouse` and `KeyMemory` | 520 / 63 / 11,343 |
-| U12 | Disk controller; also copies sectors by itself ([disk.md](disk.md)) | `u12` | gates; the disk is the macro `DiskPlatter` | 1,388 / 67 / 27,689 |
-| U13 | Host bridge: files on the real computer ([host-bridge.md](host-bridge.md)) | `u13` | gates; the folder on the real computer is the macro `HostFolder` | 77 / 19 / 1,665 |
-| U14 | Sound and system port ([sound-and-system.md](sound-and-system.md)) | `u14` | gates; the outside world is the macro `SystemOutside` | 1,195 / 179 / 33,450 |
-| U15 | Serial port: one wire out, one wire in, trits one after another (`serial.md`) | `u15` | gates; its cable socket j9 is the macro `SerialSocket` | 352 / 107 / 10,376 |
-| U16 | Network controller: whole frames between RAM and a network (`network.md`) | `u16` | gates; its frame memory and its socket j7 are the macros `NetworkMemory` and `NetworkSocket` | 593 / 104 / 12,742 |
-| U17 | Three counters for programs (`pins-and-counters.md`) | `u17` | gates | 804 / 190 / 23,063 |
-| U18 | 18 general-purpose pins (`pins-and-counters.md`) | `u18` | gates; the header j10 has the macro `bench` | 396 / 126 / 10,696 |
-| U19 | Block mover: copies, fills and searches memory by itself (`block-mover.md`) | `u19` | gates | 828 / 158 / 21,342 |
+| U9 | Interrupt controller, lines 0 to 8 | `u9` | gates | 161<!--=u9.gates--> / 18<!--=u9.flops--> / 2,346<!--=u9.transistors--> |
+| U24 | Second interrupt controller, lines 9 to 17 | `u24` | gates | 161<!--=u24.gates--> / 18<!--=u24.flops--> / 2,346<!--=u24.transistors--> |
+| U10 | Interval timer, 18-trit down-counter | `u10` | gates | 230<!--=u10.gates--> / 37<!--=u10.flops--> / 5,045<!--=u10.transistors--> |
+| U11 | Keyboard and mouse port ([keyboard-and-mouse.md](keyboard-and-mouse.md)) | `u11` | gates; macros `KeysAndMouse` and `KeyMemory` | 520<!--=u11.gates--> / 63<!--=u11.flops--> / 11,343<!--=u11.transistors--> |
+| U12 | Disk controller; also copies sectors by itself ([disk.md](disk.md)) | `u12` | gates; the disk is the macro `DiskPlatter` | 1,385<!--=u12.gates--> / 67<!--=u12.flops--> / 27,613<!--=u12.transistors--> |
+| U13 | Host bridge: files on the real computer ([host-bridge.md](host-bridge.md)) | `u13` | gates; the folder on the real computer is the macro `HostFolder` | 77<!--=u13.gates--> / 19<!--=u13.flops--> / 1,665<!--=u13.transistors--> |
+| U14 | Sound and system port ([sound-and-system.md](sound-and-system.md)) | `u14` | gates; the outside world is the macro `SystemOutside` | 1,849<!--=u14.gates--> / 296<!--=u14.flops--> / 50,069<!--=u14.transistors--> |
+| U15 | Serial port: one wire out, one wire in, trits one after another (`serial.md`) | `u15` | gates; its cable socket j9 is the macro `SerialSocket` | 352<!--=u15.gates--> / 107<!--=u15.flops--> / 10,376<!--=u15.transistors--> |
+| U16 | Network controller: whole frames between RAM and a network (`network.md`) | `u16` | gates; its frame memory and its socket j7 are the macros `NetworkMemory` and `NetworkSocket` | 593<!--=u16.gates--> / 104<!--=u16.flops--> / 12,742<!--=u16.transistors--> |
+| U17 | Three counters for programs (`pins-and-counters.md`) | `u17` | gates | 804<!--=u17.gates--> / 190<!--=u17.flops--> / 23,063<!--=u17.transistors--> |
+| U18 | 18 general-purpose pins (`pins-and-counters.md`) | `u18` | gates; the header j10 has the macro `bench` | 396<!--=u18.gates--> / 126<!--=u18.flops--> / 10,696<!--=u18.transistors--> |
+| U19 | Block mover: copies, fills and searches memory by itself (`block-mover.md`) | `u19` | gates | 828<!--=u19.gates--> / 158<!--=u19.flops--> / 21,342<!--=u19.transistors--> |
 | U20, U21, U22 | Upper RAM: banks for lowest address trit −, 0, + (1,594,323 trytes each) | `u20`, `u21`, `u22` | macro `UpperRamBank`, or gates | |
-| U23 | Clock and calendar with an alarm ([clock.md](clock.md)) | `u23` | gates; the way to the time of the real computer is the macro `TimeReceiver` | 625 / 84 / 12,970 |
-| U25 | Math chip: floating point numbers ([math-chip.md](math-chip.md)) | `u25` | gates | 967 / 108 / 19,625 |
+| U23 | Clock and calendar with an alarm ([clock.md](clock.md)) | `u23` | gates; the way to the time of the real computer is the macro `TimeReceiver` | 625<!--=u23.gates--> / 84<!--=u23.flops--> / 12,970<!--=u23.transistors--> |
+| U25 | Math chip: floating point numbers ([math-chip.md](math-chip.md)) | `u25` | gates | 967<!--=u25.gates--> / 108<!--=u25.flops--> / 19,625<!--=u25.transistors--> |
+| U26 | Bus watcher: counts what goes over the bus, and notices who touches a place in memory ([watch-chip.md](watch-chip.md)) | `u26` | gates | 1,442<!--=u26.gates--> / 325<!--=u26.flops--> / 43,885<!--=u26.transistors--> |
+| U27 | Binary coprocessor: 32 bits, conversions, CRC-32 ([binary-chip.md](binary-chip.md)) | `u27` | gates | 1,680<!--=u27.gates--> / 128<!--=u27.flops--> / 26,429<!--=u27.transistors--> |
 
 The counts are from the ripple-adder board; bus drivers count as gates. Only U1 differs with the fast adders.
 
@@ -134,13 +140,13 @@ Passive parts, named as on a schematic:
 | sw2 | 2 switches, 3 positions each | WAITS: wait states (see below) |
 | sw4 | 1 switch, 2 positions | the power of U25: + it is there, - its socket is empty |
 | sw3 | push button | reset; r2 (10 kΩ) pulls the line to −5 V; c3 (1 µF) debounces |
-| r3 | 10 kΩ | pulls the HOLD wire of j2 to −5 V |
+| r3 | 10 kΩ | pulls the STOP wire of j2 to −5 V |
 | j1 | 4-pin DIN | power in: +9 V, 0, −9 V |
 | vr1, vr2 | 7805, 7905 regulators | +5 V and −5 V rails; c4, c5 (470 µF) at the inputs, c6, c7 (100 µF) at the outputs |
 | d1, r4 | green lamp, 1.5 kΩ | power lamp |
 | d2, r5 | red lamp, 3.9 kΩ | disk active |
 | d3, r6 | red lamp, 3.9 kΩ | processor halted |
-| j2 | 4-pin header | debug: HOLD, HLDA, RETIRE, 0 V |
+| j2 | 4-pin header | debug: STOP, STOPPED, RETIRE, 0 V |
 | j5 | 11-pin DIN | monitor: RED, GREEN, BLUE with three trits each, SYNC. They carry the dot that the beam draws in the present cycle, on every engine that computes circuits ([02-machine.md](../spec/02-machine.md), "Beam") |
 | j6 | 2-pin header | the disk's ACTIVE signal, for a lamp in the front of a case |
 | j7 | network socket (macro `NetworkSocket`) | TX and RX with a carrier wire each, and three wires with the station number; the far end is played by the simulator (`network.md`) |
@@ -162,7 +168,7 @@ Three rails stand for the three trit values: +5 V, 0 V and −5 V. The simulatio
 
 ## The bus
 
-U1 starts every transaction, except while it has lent the bus to another chip. Three chips can take it: the disk controller U12, the network controller U16 and the block mover U19 (`block-mover.md`). They stand in a row behind the HOLD wire of j2, and whoever is nearer to j2 goes first. Everything else is shared: 18 address wires, 27 data wires, and a few single-trit control wires. At any moment one chip drives the data wires; the others listen or let go (`TBUF` cells, `describing-circuits.md`).
+U1 starts every transaction, except while it has lent the bus to another chip. Three chips can take it: the disk controller U12, the network controller U16 and the block mover U19 (`block-mover.md`). They stand in a row in front of the HOLD pin of U1, and whoever is farther from U1 goes first. Everything else is shared: 18 address wires, 27 data wires, and a few single-trit control wires. At any moment one chip drives the data wires; the others listen or let go (`TBUF` cells, `describing-circuits.md`).
 
 | Signal | Trits | Driven by | Meaning |
 |---|---|---|---|
@@ -174,10 +180,14 @@ U1 starts every transaction, except while it has lent the bus to another chip. T
 | `READY` | 1 | U3 (`u3/wait_counter/ready`) | + in the last cycle of a transaction |
 | `IRQ` | 1 | U9 | + when an enabled interrupt is pending |
 | `VEC` | 4 | U9 | vector number offered with IRQ (−10 − line) |
-| `HOLD` | 1 | j2, U12, U16 or U19, passed along the row | + stops fetching |
-| `HLDA` | 1 | U1 | + when the pipeline is empty after HOLD |
+| `HOLD` | 1 | U12, U16 or U19, passed along the row | + asks for the bus |
+| `HLDA` | 1 | U1 | + when U1 has let go of the bus. Its program goes on from the caches |
+| `STOP` | 1 | j2 | + asks U1 to stop fetching, for a debugger |
+| `STOPPED` | 1 | U1 | + when the pipeline is empty and nobody has the bus |
+| `LENT` | 1 | U1 | + while HLDA or STOPPED is +. U12, U16 and U19 count their pauses with it, and U26 listens |
 | `RESET` (`RST` at the chip pins) | 1 | U2 | + resets the chip |
 | `CFLUSH` | 1 | U2 | + empties the processor's caches |
+| `CDROP` | 1 | U2 | + while U12, U16 or U19 writes: the caches drop the trytes at this address |
 | `CLK` | 1 | U2 | the four-level clock |
 | `CFG` | 5 | sw1 | processor features |
 | `WAITS` | 2 | sw2 | wait states |
@@ -281,7 +291,7 @@ Addresses are signed 18-trit words. Measured against the code (`RegionSelect`, `
 - The processor starts at the centre of the ROM, −1,594,323 (−3¹³).
 - By convention the kernel uses negative RAM and programs positive RAM. Address 0 is never handed out, so NULL stays invalid.
 - RAM chip number for address A: U4 when the lowest trit is −, U5 when 0, U6 when +. `Board.RamBankTrit` maps `u4 → −1`, `u5 → 0`, `u6 → +1`. In the upper RAM it is U20, U21 and U22 in the same way.
-- **The small caches do not keep the upper RAM.** The tag of a cache row holds 14 trits of the address, and the part of `CacheBank` that looks at the address (`IN_RANGE`) lets only transactions through that lie wholly within trits 17 to 14 = 0. The next row has to lie there too, because an instruction may begin in one row and end in the next. So the last addresses before 2,391,485 are not kept either; there is no memory there. Everything behind goes over the bus, with one transaction for each access. The [large caches](processor.md#small-and-large-caches), which the processor can be built with since 2026-12-26, keep it.
+- **The small caches do not keep the upper RAM.** The tag of a cache row holds 14 trits of the address, and the part of `CacheBank` that looks at the address (`IN_RANGE`) lets only transactions through that lie wholly within trits 17 to 14 = 0. The next row has to lie there too, because an instruction may begin in one row and end in the next. So the last addresses before 2,391,485 are not kept either; there is no memory there. Everything behind goes over the bus, with one transaction for each access. The [large caches](processor.md#small-and-large-caches), which are the standard since 2027-01-01, keep it.
 
 ## Ports
 
@@ -306,10 +316,12 @@ Ports are reached with `IN` and `OUT` (SPACE −). A device owns nine ports: **p
 | 13 | counters | U17 | `SEL_COUNTERS` | 117 | 116 ENDED, 117 CHANNEL, 118 COUNT, 119 RELOAD, 120 COMPARE, 121 MODE |
 | 14 | second interrupt controller | U24 | `SEL_INTERRUPTS2` | 126 | 126 PENDING, 127 ENABLE, 128 CURRENT |
 | 16 | math chip | U25 | `SEL_MATH` | 144 | 144 COMMAND and STATUS, 145 A, 146 B, 147 RESULT, 148 always 14 |
+| 15 | binary coprocessor | U27 | `SEL_BINARY` | 135 | 131 always 32, 132 UPPER and 133 LOW (bits), 134 BYTES, 135 ORDER and STATUS, 136 NUMBER, 137 SECOND, 138 HALF, 139 SECOND HALF |
+| 17 | bus watcher | U26 | `SEL_WATCH` | 153 | 149 CONTROL, 150 SELECT, 151 FROM, 152 TO, 153 KIND, 154 HIT, 155 ADDRESS, 156 COUNT |
 
-Every k from -1 to 14 has a device, and 16 has the math chip; 15 is free. From 14 on the number needs a fourth trit, which `PortActive` looks at (`HIGH`). The keyboard, the mouse and the host have no socket in the drawing: what they send comes from the simulator straight into U11 and U13. The select table is `SystemController.Devices`. Port 99 is the DEBUG port that the trace above wrote to. The full meaning of every register (event words, key codes, text cells, disk commands, host-bridge request blocks) is in `docs/spec/02-machine.md`; I did not verify the behaviour of U8 beyond its pins here: in the quick build its inside is a macro.
+Every k from -1 to 17 has a device. From 14 on the number needs a fourth trit, which `PortActive` looks at (`HIGH`). The keyboard, the mouse and the host have no socket in the drawing: what they send comes from the simulator straight into U11 and U13. The select table is `SystemController.Devices`. Port 99 is the DEBUG port that the trace above wrote to. The full meaning of every register (event words, key codes, text cells, disk commands, host-bridge request blocks) is in `docs/spec/02-machine.md`; I did not verify the behaviour of U8 beyond its pins here: in the quick build its inside is a macro.
 
-A device with a **port chip** (U9 to U19 and U23 to U25, all on gates) has the same four pins besides its select: `REG` (a copy of the two low address trits, from U2), `RW`, `READY` and the data bus `D` of 9 or 18 trits. `PortAccess` (`u9/access`, `u10/access`, `u24/access`) decodes registers 0, 1 and 2 (the other port chips have an `access` of their own): a read holds the bus while the transaction lasts; a write takes effect only once, in the cycle in which READY is +. Ports are never cached: reading the keyboard DATA port takes an event out of the queue, so reading twice gives two different answers.
+A device with a **port chip** (U9 to U19 and U23 to U27, all on gates) has the same four pins besides its select: `REG` (a copy of the two low address trits, from U2), `RW`, `READY` and the data bus `D` of 9 or 18 trits. `PortAccess` (`u9/access`, `u10/access`, `u24/access`) decodes registers 0, 1 and 2 (the other port chips have an `access` of their own): a read holds the bus while the transaction lasts; a write takes effect only once, in the cycle in which READY is +. Ports are never cached: reading the keyboard DATA port takes an event out of the queue, so reading twice gives two different answers.
 
 ## The interrupt controllers (U9 and U24)
 
@@ -370,7 +382,7 @@ Reading it: the three writes land in cycles 4, 6 and 8. After the CONTROL write 
 
 **The clock.** The crystal x1 (5.000 MHz) and the inverter `u2/oscillator/amplifier` (an STI) push each other back and forth; the voltage at XI is a sine wave. A ternary buffer has two thresholds, half a unit above and below zero, so the same wave comes out as −, 0, +, 0 (`u2/oscillator/squarer`, a BUF). The sine spends a third of its time above the upper threshold, a third below the lower one and a sixth on each passage between; the passages are the gap in which both latches of every flip-flop are closed. A binary design builds a special circuit for such a gap; here the shape of the wave gives it. In the simulation the wave is not computed: the simulator steps XI through the four levels. The master latch of every flip-flop is open at −, the slave at +, both closed at 0, and state changes on the way into +.
 
-**The clock rate the analysis allows.** The analysis computes the voltages inside every kind of cell and adds up the slowest path: 183.9 ns (5.44 MHz) with ripple adders and 147.4 ns (6.78 MHz) with carry-select adders. So the 5 MHz crystal leaves a margin of 8 % even for the slower board, and 3 % with every chip in gates. It took many rounds of changes to get there (`timing.md`). The way of the clock itself is in these figures: `squarer` drives buffers in the chips, those drive buffers in the parts of the processor, and each of the last ones drives up to 27 flip-flops (`near_clock`, "The clock tree" in `timing.md`). The gate-level simulation does not model delays, so a clock that is too fast breaks nothing; the Hardware panel shows a note instead.
+**The clock rate the analysis allows.** The analysis computes the voltages inside every kind of cell and adds up the slowest path: 189.1<!--=board.ns--> ns (5.29<!--=board.mhz--> MHz) with ripple adders and 152.5<!--=fast.ns--> ns (6.56<!--=fast.mhz--> MHz) with carry-select adders. So the 5 MHz crystal leaves a margin of 8 % even for the slower board, and 2.5 % with every chip in gates. It took many rounds of changes to get there (`timing.md`). The way of the clock itself is in these figures: `squarer` drives buffers in the chips, those drive buffers in the parts of the processor, and each of the last ones drives up to 27 flip-flops (`near_clock`, "The clock tree" in `timing.md`). The gate-level simulation does not model delays, so a clock that is too fast breaks nothing; the Hardware panel shows a note instead.
 
 **Reset.** The button sw3 drives RST to + while pressed; r2 holds it at − otherwise and c3 debounces it. U2 contains two flip-flops in a row (`u2/reset/first`, `u2/reset/second`): both are held at + while the button is pressed; D of the first is the constant −. After the button is released, the first flop goes − at the next edge and the second at the edge after: **RESET stays + for two more clock cycles**, and every chip sees it end in the same cycle. (In the first version `u2/reset/second` limited the clock of the whole board, because it drove 383 inputs. Now each chip has its own reset buffer, so the flip-flop drives a few buffers only: `timing.md`.) RESET also empties the caches: `CFLUSH = OR(FLUSH_DISK, FLUSH_HOST, FLUSH_NETWORK, FLUSH_BLOCKS, RESET)`; U1 additionally ORs its own reset into the cache clear. The disk, the host bridge, the network controller and the block mover raise their flush lines when they write RAM behind the processor's back.
 

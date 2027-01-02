@@ -45,7 +45,7 @@ if (kind === 'gates') {
       defs.set(n, m);
     }
   }
-  const chips = [['U1', 'T18'], ['U2', 'SystemController'], ['U3', 'MemoryController'], ['U4, U5, U6', 'RamBank'], ['U20, U21, U22', 'UpperRamBank'], ['U7', 'Rom'], ['U8', 'VideoController'], ['U9, U24', 'InterruptController'], ['U10', 'Timer'], ['U11', 'InputController'], ['U12', 'DiskController'], ['U13', 'HostBridge'], ['U14', 'SystemPort'], ['U15', 'SerialPort'], ['U16', 'NetworkPort'], ['U17', 'Counters'], ['U18', 'GeneralPins'], ['U19', 'BlockMover'], ['U23', 'RealTimeClock'], ['U25', 'MathChip']];
+  const chips = [['U1', 'T18'], ['U2', 'SystemController'], ['U3', 'MemoryController'], ['U4, U5, U6', 'RamBank'], ['U20, U21, U22', 'UpperRamBank'], ['U7', 'Rom'], ['U8', 'VideoController'], ['U9, U24', 'InterruptController'], ['U10', 'Timer'], ['U11', 'InputController'], ['U12', 'DiskController'], ['U13', 'HostBridge'], ['U14', 'SystemPort'], ['U15', 'SerialPort'], ['U16', 'NetworkPort'], ['U17', 'Counters'], ['U18', 'GeneralPins'], ['U19', 'BlockMover'], ['U23', 'RealTimeClock'], ['U25', 'MathChip'], ['U26', 'BusWatcher'], ['U27', 'BinaryChip']];
   const lines = [];
   for (const [ref, mod] of chips) {
     const m = defs.get(mod);

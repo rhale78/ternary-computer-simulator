@@ -60,7 +60,7 @@ export const status = {
   phase: 2,
   halted: false,
   recording: false,
-  features: { pipeline: true, forwarding: true, prediction: true, icache: true, dcache: true, waitStates: 2, fastAdder: false, largeCache: false },
+  features: { pipeline: true, forwarding: true, prediction: true, icache: true, dcache: true, waitStates: 2, fastAdder: false, largeCache: true },
   clock: { sync: 'second', ahead: 0 },
   designHash: 'mock',
   cycles: 1_234_567,

@@ -91,7 +91,8 @@ public static class TernCompiler
             return new CompilerOutput(false, bag.Items, "");
         }
         DataImages images = new(unitName);
-        AssemblyWriter writer = new(source, options.Optimize, options.Debug ? new DebugNotes(options.StructPrefix) : null);
+        AssemblyWriter writer = new(source, options.Optimize, options.Debug ? new DebugNotes(options.StructPrefix) : null, options.Library is not null);
+        IReadOnlyDictionary<string, string> libraryOf = LibraryOf(unit, options);
         if (options.CheckedProgram)
         {
             writer.Verbatim(CheckedProgram);
@@ -100,11 +101,38 @@ public static class TernCompiler
         {
             writer.Verbatim(text);
         }
+        Dictionary<FunctionDefinition, IrFunction> lowered = [];
+        if (options is { Optimize: true, Faster: true })
+        {
+            // All of them first: a function may be written inside one that stands in front of it.
+            foreach (FunctionDefinition definition in unit.Functions)
+            {
+                try
+                {
+                    lowered[definition] = Lowering.Run(definition, images, true, options.Debug, options.Stop);
+                }
+                catch (LimitException error)
+                {
+                    return Failed(bag, definition.Symbol.File, definition.Symbol.Line, error);
+                }
+            }
+            try
+            {
+                // A program may bring its own version of a library function, and the library has to use that one, too. So only its private functions may
+                // be written inside others.
+                HashSet<string> isPrivate = [.. unit.Functions.Where(definition => definition.Symbol.IsStatic).Select(definition => definition.Symbol.Label)];
+                Inliner.Run([.. lowered.Values], options.InlineSize, name => !options.KeepCalls && (!options.DecorateStatics || isPrivate.Contains(name)));
+            }
+            catch (LimitException error)
+            {
+                return Failed(bag, source.Path, 0, error);
+            }
+        }
         foreach (FunctionDefinition definition in unit.Functions)
         {
             try
             {
-                writer.Function(definition, CompileFunction(definition, images, options), images);
+                writer.Function(definition, CompileFunction(definition, images, options, lowered.GetValueOrDefault(definition), libraryOf), images);
             }
             catch (LimitException error)
             {
@@ -115,12 +143,30 @@ public static class TernCompiler
         return new CompilerOutput(true, bag.Items, writer.ToString())
         {
             BoundsOff = boundsOff,
+            Variables = options.Library is null ? [] : unit.Symbols.Where(symbol => symbol is { Kind: SymbolKind.Global, IsDefined: true, IsConstant: false }).Select(symbol => symbol.Label).ToList(),
             PublicSymbols = unit.Symbols.Where(symbol => symbol is { IsDefined: true, IsStatic: false }).Select(symbol => symbol.Label).ToList(),
             StaticSymbols = unit.Symbols.Where(symbol => symbol is { IsDefined: true, IsStatic: true }).Select(symbol => symbol.Label).ToList(),
             MentionedInAssembly = [.. unit.MentionedInAssembly, .. options.CheckedProgram ? CheckedHeap : []],
             ExternalSymbols = [.. unit.Symbols.Where(symbol => symbol is { IsDefined: false, IsStatic: false, IsUsed: true }).Select(symbol => symbol.Label),
                 .. images.CheckHelpers.Count > 0 ? [BadIndex] : Array.Empty<string>()],
         };
+    }
+
+    /// <summary>The variables that a program has for itself, when this is the code of a library. Constants are not among them.</summary>
+    private static Dictionary<string, string> LibraryOf(TranslationUnit unit, CompilerOptions options)
+    {
+        Dictionary<string, string> result = [];
+        if (options.Library is string library)
+        {
+            foreach (Symbol symbol in unit.Symbols)
+            {
+                if (symbol is { Kind: SymbolKind.Global, IsConstant: false })
+                {
+                    result[symbol.Label] = symbol.IsDefined ? library : options.VariablesOfOthers.GetValueOrDefault(symbol.Label, library);
+                }
+            }
+        }
+        return result;
     }
 
     /// <summary>One limit reached ends the work; the messages found before it stay.</summary>
@@ -130,17 +176,36 @@ public static class TernCompiler
         return new CompilerOutput(false, bag.Items, "");
     }
 
-    private static CompiledFunction CompileFunction(FunctionDefinition definition, DataImages images, CompilerOptions options)
+    /// <param name="definition">The function.</param>
+    /// <param name="images">Collects the first values of arrays.</param>
+    /// <param name="options">What is wanted.</param>
+    /// <param name="lowered">Its linear form, when somebody has worked on that already.</param>
+    /// <param name="libraryOf">See <see cref="LibraryVariables"/>.</param>
+    private static CompiledFunction CompileFunction(FunctionDefinition definition, DataImages images, CompilerOptions options, IrFunction? lowered, IReadOnlyDictionary<string, string> libraryOf)
     {
         bool optimize = options.Optimize;
-        IrFunction function = Lowering.Run(definition, images, optimize, options.Debug, options.Stop);
+        bool faster = lowered is not null;
+        IrFunction function = lowered ?? Lowering.Run(definition, images, optimize, options.Debug, options.Stop);
         Block?[] index = optimize ? Optimizer.Run(function) : Flow.Clean(function, false);
+        if (faster && !options.KeepCalls)
+        {
+            index = TailCalls.Run(function, index);
+        }
+        if (faster)
+        {
+            Divisions.Run(function);
+        }
+        LibraryVariables.Run(function, libraryOf);
         Legalizer.Run(function, index, optimize);
         (bool X, bool Y) saved = RegisterAllocator.Run(function, index);
         List<CodeLine> lines = CodeEmitter.Run(function, saved, optimize);
         if (optimize)
         {
             Peephole.Run(function, lines);
+        }
+        if (faster)
+        {
+            Scheduler.Run(function, lines);
         }
         return new CompiledFunction(function, lines);
     }

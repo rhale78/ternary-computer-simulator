@@ -13,9 +13,13 @@ internal static class BenchCommand
     public const string Usage =
         """
         tern bench [--seconds n]
+        tern bench --sizes [--texts docs/numbers.json]
 
           Runs a loop of arithmetic, memory, branches and calls on every engine for n seconds each (default 2)
           and prints instructions and clock cycles per second of real time.
+          --sizes  counts gates and transistors of the eight boards instead, and how fast their clock may be
+          --texts  writes the numbers that the texts mention into this file; node tools/numbers.mjs
+                   puts them into the texts
         """;
 
     private const int LoadAddress = 1000;
@@ -50,7 +54,17 @@ internal static class BenchCommand
 
     public static int Run(IReadOnlyList<string> arguments, TextWriter output, TextWriter errors)
     {
-        CommandArguments parsed = CommandArguments.Parse(arguments, [], ["--seconds"]).Expect(0, 0);
+        CommandArguments parsed = CommandArguments.Parse(arguments, ["--sizes"], ["--seconds", "--texts"]).Expect(0, 0);
+        if (parsed.Has("--sizes"))
+        {
+            if (parsed.Value("--texts") is string file)
+            {
+                output.WriteLine($"{file}: {BoardSizes.Write(file)} numbers. node tools/numbers.mjs puts them into the texts.");
+                return 0;
+            }
+            BoardSizes.Print(output);
+            return 0;
+        }
         double seconds = 2;
         if (parsed.Value("--seconds") is string text
             && (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out seconds) || seconds is not (> 0 and <= 600)))

@@ -259,3 +259,16 @@ test.describe('on a dense display', () => {
     expect(pixels).toBeCloseTo(1.5, 2);
   });
 });
+
+test('the header fits into every width, just above and below each step of its layout too', async ({ page }) => {
+  await open(page, '#computer/screen');
+  const wide: string[] = [];
+  for (const width of [360, 621, 900, 1121, 1221, 1300, 1301, 1400, 1461, 1530, 1531, 1600, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const needed = await page.evaluate(() => document.documentElement.scrollWidth);
+    if (needed > width) {
+      wide.push(`${needed} pixels in a window of ${width}`);
+    }
+  }
+  expect(wide).toEqual([]);
+});

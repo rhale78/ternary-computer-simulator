@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Runtime.CompilerServices;
 
 namespace TernarySim.Core;
@@ -176,6 +177,14 @@ public static class T3
         ToPlanes(a, out uint pa, out uint na);
         ToPlanes(b, out uint pb, out uint nb);
         return FromPlanes((pa & pb) | (na & nb), (pa & nb) | (na & pb));
+    }
+
+    /// <summary>The sum of the 18 tritwise products (DOT), -18 to 18.</summary>
+    public static int Dot(int a, int b)
+    {
+        ToPlanes(a, out uint pa, out uint na);
+        ToPlanes(b, out uint pb, out uint nb);
+        return BitOperations.PopCount((pa & pb) | (na & nb)) - BitOperations.PopCount((pa & nb) | (na & pb));
     }
 
     /// <summary>Tritwise consensus: the trit where both agree, else 0.</summary>

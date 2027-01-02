@@ -10,7 +10,7 @@ An ordinary program may not use ports ([chapter 3](03-traps-and-system-calls.md#
 TernDOS has **three consoles**, one for each screen (Alt+F1 to Alt+F3), and nine more consoles for windows (numbered 3 to 11). A console is a `struct console` in the kernel with a text page of 80 × 25 cells.
 
 - A **cell** is one word: the character plus 19,683 × the attribute (colours, and so on).
-- The text page of screen `n` is at `VRAM + 75452 + 4374·n`. With `VRAM` = 1,594,323 the first one is at 1,669,775.
+- The text page of screen `n` is at `VRAM + 75452 + 4374·n`. With `VRAM` = 1,594,323 the first one is at 1,669,775. During a long output it slides through the free memory in front of that, so that a scroll is a new number for the video chip and not a copy of the whole screen ([kernel.md](../../os/kernel.md#consoles-keyboard-mouse)).
 - Graphics mode has one picture of 243 × 162 at `VRAM + 19683`; fine graphics one of 648 × 486 at `VRAM - 88573`. A console in such a mode shows the picture instead of its text. There is only **one picture memory**: `painter` in `console.c` names the console whose picture is in it. A program in graphics mode can ask for a second picture in the room of the fine one and draw there out of sight ([kernel.md](../../os/kernel.md), `con_flip`).
 - The console on the screen is the **active** console. A process belongs to one console, and its children inherit it. What a process writes to an inactive console goes to that console's page, which is shown when you switch to it.
 

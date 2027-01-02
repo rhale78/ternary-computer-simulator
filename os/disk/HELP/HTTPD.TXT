@@ -1,4 +1,4 @@
-HTTPD folder [port]
+HTTPD folder [port] [/P]
 
 A web server: other computers can read the files of one directory and of those
 below it, and nothing else. Everybody on the network can do that.
@@ -11,3 +11,12 @@ has one. Texts go out as UTF-8. A file with trytes that are no bytes, such as
 an .EXE, cannot be sent: CONVERT makes a .TRB file of it. Hidden files and
 all below a hidden directory cannot be reached. One request is answered after
 the other. Ctrl+C ends the server.
+
+  HTTPD C:\WEB /P        programs in C:\WEB\PROGRAM make pages
+
+http://10.18.0.1/program/clock?x=1 starts C:\WEB\PROGRAM\CLOCK.EXE with the
+arguments GET and x=1. What it writes is the page: HTML when it begins with <,
+otherwise a text. A form that is sent with POST comes as input. A program has
+10 seconds and 59,049 characters. Everybody on the network can start it, so it
+must not trust what it gets. Other files in PROGRAM are not shown.
+In Tercet, "use web" takes the fields apart; see C:\SAMPLES\WEBCLOCK.TCT.

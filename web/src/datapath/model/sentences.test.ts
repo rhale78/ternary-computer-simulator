@@ -24,6 +24,22 @@ describe('sentences', () => {
     expect(about(film('arithmetic'), 'ADD A, B', 2)).toEqual(['Execute: 1,000 + 3 = 1,003. A comes straight from the Writeback stage. B comes straight from the Memory stage.']);
   });
 
+  it('say who keeps the bus while another chip has it, and that the rest goes on', () => {
+    const lent = film('lent').filter((moment) => on(moment, 'bus.LENT'));
+    expect(lent.length).toBeGreaterThan(20);
+    // The instructions after the order are in the cache or not, but what is on its way goes on.
+    expect(lent.some((moment) => occupied(moment, 2))).toBe(true);
+    const waits = lent.filter((moment) => on(moment, 'core/memory.WAITS'));
+    expect(waits.length).toBeGreaterThan(0);
+    for (const moment of waits) {
+      expect(say(moment, 3)).toMatch(/Another chip has the bus, so this and everything behind it waits\.$/);
+    }
+    const fetches = lent.filter((moment) => on(moment, 'core/fetch.READ') && !on(moment, 'core/fetch.READY') && !on(moment, 'core/fetch/unwanted.Y'));
+    for (const moment of fetches) {
+      expect(say(moment, 0)).toMatch(/Another chip has the bus, and they have to wait for it/);
+    }
+  });
+
   it('agree with the server about every bubble', () => {
     for (const name of ['arithmetic', 'memory', 'jumps', 'calls', 'multiply', 'special', 'noforward', 'unpiped'] as const) {
       for (const moment of film(name)) {
@@ -34,7 +50,7 @@ describe('sentences', () => {
     }
   });
 
-  const ALL = ['arithmetic', 'memory', 'jumps', 'calls', 'multiply', 'special', 'noforward', 'unpiped', 'interrupt', 'waiting', 'corners', 'late', 'unknown', 'readonly', 'forbidden'] as const;
+  const ALL = ['arithmetic', 'memory', 'jumps', 'calls', 'multiply', 'special', 'noforward', 'unpiped', 'lent', 'interrupt', 'waiting', 'corners', 'late', 'unknown', 'readonly', 'forbidden'] as const;
   const number = (text: string): number => Number(text.replaceAll(',', ''));
 
   it('come true in the next cycle', () => {

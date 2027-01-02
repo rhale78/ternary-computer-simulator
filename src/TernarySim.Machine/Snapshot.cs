@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using TernarySim.Core;
@@ -11,19 +10,22 @@ namespace TernarySim.Machine;
 /// contents of the disk, open files of the host bridge, characters and frames waiting at the far end of the cables and the levels on the header J10,
 /// which live outside the machine, and the caches and branch history, which start empty again.
 ///
-/// Layout: "TSNP", version, length of the unpacked data, pieces of the upper RAM, its 16-byte checksum, then the data, Brotli packed. The data
+/// Layout: "TSNP", version, length of the unpacked data, pieces of the upper RAM, its 16-byte checksum, then the data, packed (<see cref="Compressed"/>). The data
 /// ends with the pieces of the upper RAM that hold anything but 0: two bytes with the number of the piece, then its trytes. Usually there are none.
 /// </summary>
 public static class Snapshot
 {
-    /// <summary>Versions 11 and 12 were written by two halves of the same work and never left it: nothing reads them. 13 has both, 14 has the math chip.</summary>
-    public const int Version = 14;
+    /// <summary>Versions 11 and 12 were written by two halves of the same work and never left it: nothing reads them. 13 has both, 14 has the math chip, 15 the envelopes and sides of the voices, 16 the bus watcher, 17 the binary coprocessor, 18 the large page guard.</summary>
+    public const int Version = 18;
 
     /// <summary>What version 13 added: U24, the wish of the block mover for an interrupt, FRAME and the frames of the page guard. The work of disk and network stands behind it.</summary>
     internal const int MappingBytes = (3 * 4) + 1 + 4 + (4 * CpuState.GuardEntries);
 
-    /// <summary>Version 1 knew no serial port, version 2 no network, version 3 no page guard and no modes, version 4 no pins and no counters, version 5 no block mover, version 6 one that could only move, version 7 a page guard whose entries stood in other places, version 8 no upper RAM, version 9 no clock that can be set, version 10 no second interrupt controller, no address translation, and no copies of disk and network over the bus, version 13 no math chip.</summary>
+    /// <summary>Version 1 knew no serial port, version 2 no network, version 3 no page guard and no modes, version 4 no pins and no counters, version 5 no block mover, version 6 one that could only move, version 7 a page guard whose entries stood in other places, version 8 no upper RAM, version 9 no clock that can be set, version 10 no second interrupt controller, no address translation, and no copies of disk and network over the bus, version 13 no math chip, version 14 no envelopes, version 15 no bus watcher, version 16 no binary coprocessor, version 17 no large page guard.</summary>
     private const int OldestVersion = 1;
+
+    /// <summary>What version 18 adds: which page guard the processor has, and the entries that only the large one has.</summary>
+    internal const int GuardBytes = 1 + (2 * 4 * (CpuState.MostGuardEntries - CpuState.GuardEntries));
 
     /// <summary>What version 13 adds behind that for a machine whose disk and network copy nothing.</summary>
     internal const int TransferBytes = 7 + 7;
@@ -53,17 +55,15 @@ public static class Snapshot
             }
         }
         ReadOnlySpan<byte> plain = data.GetBuffer().AsSpan(0, (int)data.Length);
-        byte[] packed = new byte[HeaderSize + BrotliEncoder.GetMaxCompressedLength(plain.Length)];
+        byte[] body = Compressed.Pack(plain);
+        byte[] packed = new byte[HeaderSize + body.Length];
         BinaryPrimitives.WriteUInt32LittleEndian(packed, Magic);
         BinaryPrimitives.WriteInt32LittleEndian(packed.AsSpan(4), Version);
         BinaryPrimitives.WriteInt32LittleEndian(packed.AsSpan(8), plain.Length);
         BinaryPrimitives.WriteInt32LittleEndian(packed.AsSpan(12), pieces);
         Checksum(plain).CopyTo(packed.AsSpan(16));
-        if (!BrotliEncoder.TryCompress(plain, packed.AsSpan(HeaderSize), out int size, quality: 3, window: 22))
-        {
-            throw new InvalidOperationException("The snapshot could not be packed.");
-        }
-        return packed.AsSpan(0, HeaderSize + size).ToArray();
+        body.CopyTo(packed.AsSpan(HeaderSize));
+        return packed;
     }
 
     /// <summary>Puts the computer into the saved state. Its disk and shared folder stay the ones it has.</summary>
@@ -88,10 +88,16 @@ public static class Snapshot
         {
             throw new InvalidDataException("The snapshot is damaged.");
         }
-        byte[] data = new byte[length];
-        if (!BrotliDecoder.TryDecompress(snapshot[HeaderSize..], data, out int unpacked)
-            || unpacked != length
-            || !Checksum(data).AsSpan().SequenceEqual(snapshot.Slice(16, 16)))
+        byte[] data;
+        try
+        {
+            data = Compressed.Unpack(snapshot[HeaderSize..], length);
+        }
+        catch (InvalidDataException)
+        {
+            throw new InvalidDataException("The snapshot is damaged.");
+        }
+        if (data.Length != length || !Checksum(data).AsSpan().SequenceEqual(snapshot.Slice(16, 16)))
         {
             throw new InvalidDataException("The snapshot is damaged.");
         }
@@ -130,6 +136,7 @@ public static class Snapshot
         to.Network.Cable.Station = from.Network.Cable.Station;
         to.Header.CopyFrom(from.Header);
         to.HasMathChip = from.HasMathChip;
+        to.LargeGuard = from.LargeGuard;
         using BinaryReader reader = new(parts);
         LoadParts(reader, to, Version);
         to.Clock.CopySettings(from.Clock);
@@ -189,6 +196,10 @@ public static class Snapshot
         SaveMapping(writer, computer);
         SaveTransfers(writer, computer);
         computer.MathChip.Save(writer);
+        computer.Sound.SaveMore(writer);
+        computer.Watcher.Save(writer);
+        computer.Binary.Save(writer);
+        SaveLargeGuard(writer, computer);
     }
 
     /// <summary>Since version 13.</summary>
@@ -197,7 +208,7 @@ public static class Snapshot
         computer.MoreInterrupts.Save(writer);
         writer.Write(computer.Dma.State.Tells);
         writer.Write(computer.Cpu.Frame);
-        foreach (int frame in computer.Cpu.Frames)
+        foreach (int frame in computer.Cpu.Frames.AsSpan(0, CpuState.GuardEntries))
         {
             writer.Write(frame);
         }
@@ -215,7 +226,7 @@ public static class Snapshot
             computer.MoreInterrupts.Reset();
         }
         computer.Cpu.Frame = isThere ? CpuState.ToFrame(reader.ReadInt32()) : 0;
-        for (int i = 0; i < computer.Cpu.Frames.Length; i++)
+        for (int i = 0; i < CpuState.GuardEntries; i++)
         {
             computer.Cpu.Frames[i] = isThere ? CpuState.ToFrame(reader.ReadInt32()) : 0;
         }
@@ -306,6 +317,55 @@ public static class Snapshot
         {
             computer.MathChip.Load(reader);
         }
+        if (version > 14)
+        {
+            computer.Sound.LoadMore(reader);
+        }
+        if (version > 15)
+        {
+            computer.Watcher.Load(reader);
+        }
+        else
+        {
+            computer.Watcher.Reset();
+        }
+        if (version > 16)
+        {
+            computer.Binary.Load(reader);
+        }
+        else
+        {
+            computer.Binary.Reset();
+        }
+        LoadLargeGuard(reader, computer, isThere: version > 17);
+    }
+
+    /// <summary>Since version 18. The first 27 entries stand where they always stood.</summary>
+    private static void SaveLargeGuard(BinaryWriter writer, Computer computer)
+    {
+        writer.Write(computer.LargeGuard);
+        for (int i = CpuState.GuardEntries; i < CpuState.MostGuardEntries; i++)
+        {
+            writer.Write(computer.Cpu.Guard[i]);
+            writer.Write(computer.Cpu.Frames[i]);
+        }
+    }
+
+    private static void LoadLargeGuard(BinaryReader reader, Computer computer, bool isThere)
+    {
+        CpuState cpu = computer.Cpu;
+        bool isLarge = isThere && reader.ReadBoolean();
+        for (int i = CpuState.GuardEntries; i < CpuState.MostGuardEntries; i++)
+        {
+            cpu.Guard[i] = isThere ? reader.ReadInt32() : CpuState.NoPage;
+            cpu.Frames[i] = isThere ? CpuState.ToFrame(reader.ReadInt32()) : 0;
+        }
+        if (isLarge != computer.LargeGuard)
+        {
+            // The machine keeps the guard it was built with. In the other one the entries stood in other places, and the kernel fills this one again.
+            Array.Fill(cpu.Guard, CpuState.NoPage);
+            Array.Clear(cpu.Frames);
+        }
     }
 
     private static byte[] Checksum(ReadOnlySpan<byte> data)
@@ -331,7 +391,7 @@ public static class Snapshot
         writer.Write(cpu.Halted);
         writer.Write(cpu.Cycles);
         writer.Write(cpu.Instructions);
-        foreach (int entry in cpu.Guard)
+        foreach (int entry in cpu.Guard.AsSpan(0, CpuState.GuardEntries))
         {
             writer.Write(entry);
         }
@@ -356,7 +416,7 @@ public static class Snapshot
         cpu.Halted = reader.ReadBoolean();
         cpu.Cycles = reader.ReadInt64();
         cpu.Instructions = reader.ReadInt64();
-        for (int i = 0; i < cpu.Guard.Length; i++)
+        for (int i = 0; i < CpuState.GuardEntries; i++)
         {
             // Before version 8 the place followed from three trits of the page number. Those entries are dropped: the kernel
             // fills the guard again as soon as a page is missing.

@@ -8,7 +8,7 @@
 #include <stdio.h>
 #include <dos.h>
 
-#define ROUNDS 243                      /* the numbers have to fit the data cache, which holds 729 trytes */
+#define ROUNDS 243                      /* the numbers fit the data cache, even the small one of 729 trytes */
 #define SETS   6
 
 int cycles;                             /* the last value of the cycle counter */

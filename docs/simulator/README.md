@@ -23,6 +23,7 @@ Readers: developers who want to change the code, and advanced students who want 
 | [storage.md](storage.md) | Disk images, the TFS file system, the shared folder, the SQLite database, what is where on the computer |
 | [command-line.md](command-line.md) | Every command of `tern.exe` with options, examples and output |
 | [server.md](server.md) | The server: start-up, REST, WebSocket protocol, safety rules, configuration, logs |
+| [in-the-browser.md](in-the-browser.md) | The whole simulator as a web page without a server: how it is built, what works in it, what it keeps |
 | [book-format.md](book-format.md) | How to write chapters, slides, worksheets, quizzes and exams for the readable book, and how it is made |
 | [development.md](development.md) | Requirements, build, run, test, conventions, recipes for a new instruction, system call, gate and lesson |
 

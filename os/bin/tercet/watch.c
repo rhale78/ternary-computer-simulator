@@ -9,6 +9,8 @@
 struct site *all_sites;                /* in the order of the source */
 int clock_now;
 int kinds_used;
+int regions_used;
+static int region_welcome;             /* on write(p[0..9]) is checked: the only place where a pointer has a part */
 
 static struct site *checking;          /* the watch whose value is checked now */
 static struct fun early;               /* where the value of a variable is looked at before its turn */
@@ -180,6 +182,35 @@ static int ends_here(struct node *n)
     return x->fun ? x->fun == here && x->depth == block_depth : at_program_level();
 }
 
+int takes_region(void)
+{
+    return region_welcome;
+}
+
+/* on write(p[2..5]), on write(p[2]) and on write(p.value): these places in memory, whoever writes there. */
+static void check_region(struct node *n, struct site *s, struct node *x)
+{
+    struct node *region = get(sizeof(struct node));
+    struct type *t = real_type(x->a->type);
+    regions_used = system_used = 1;
+    if (KINDS(n) % 2187 != KIND_WRITE) {
+        error(n->at, "at places in memory only 'write' can be watched: what is read often comes from the data cache, and nobody else sees that");
+        s->dead = 1;
+    }
+    n->op = W_REGION;
+    region->kind = N_REGION;
+    region->at = x->at;
+    region->type = t;
+    region->a = x->a;
+    region->effect = 1;
+    if (x->kind == N_INDEX) {
+        region->b = x->b->kind == N_RANGE ? x->b->a : x->b;
+        region->c = x->b->kind == N_RANGE ? x->b->b : NULL;
+    }
+    n->a->b->a = region;
+    s->type = real_type(t->a);
+}
+
 /* on read, write(x), on created, erased, ref change(x), on added, removed(x). Between two checks n->e keeps what stood in the
    brackets, because the function in n->a gives something else for a field: the object to which it belongs. */
 void check_kind_watch(struct node *n, struct site *s, struct site *kept)
@@ -194,8 +225,11 @@ void check_kind_watch(struct node *n, struct site *s, struct site *kept)
     if (n->e) {
         result->a = n->e;
     }
+    n->op = n->op == W_REGION ? W_ACCESS : n->op;
     checking = s;
+    region_welcome = n->op == W_ACCESS;
     check(&n->a, NULL);
+    region_welcome = 0;
     checking = kept;
     x = n->e = result->a;
     s->test = n->a->fun;
@@ -204,6 +238,9 @@ void check_kind_watch(struct node *n, struct site *s, struct site *kept)
     inner = t->kind == T_MAYBE ? real_type(t->a) : t;
     if (t->kind == T_ERROR) {
         s->dead = 1;
+    } else if (n->op == W_ACCESS && (x->kind == N_INDEX || x->kind == N_MEMBER) && real_type(x->a->type)->kind == T_POINTER) {
+        check_region(n, s, x);
+        t = s->type;
     } else if (n->op == W_ACCESS) {
         if (x->kind != N_NAME && x->kind != N_MEMBER || x->sym == NULL || x->sym->kind != S_VAR && x->sym->kind != S_FIELD
             || x->kind == N_MEMBER && real_type(x->a->type)->kind != T_OBJECT) {
@@ -237,7 +274,7 @@ void check_kind_watch(struct node *n, struct site *s, struct site *kept)
             }
         }
     }
-    event = event_of(n->op == W_ACCESS ? E_ACCESS : E_STATE, t);
+    event = event_of(n->op == W_REGION ? E_REGION : n->op == W_ACCESS ? E_ACCESS : E_STATE, t);
     if (HAS(s->kinds, KIND_ADDED) || HAS(s->kinds, KIND_REMOVED)) {
         event = event_of(E_ITEM, t->kind == T_MAP && !is_a_set(t) ? t->b : t->a);
         event->b = t->kind == T_MAP ? t->a : &t_int;
@@ -421,6 +458,30 @@ static struct content *content_of(struct type *t, int make)
     return c;
 }
 
+struct sites *with_sites(struct sites *list, struct sites *more)
+{
+    for (; more; more = more->next) {
+        list = with_site(list, more->site);
+    }
+    return list;
+}
+
+struct sites *sites_of_pointers(void)
+{
+    struct sites *l = NULL;
+    for (struct content *c = contents; c; c = c->next) {
+        if (c->type->kind == T_POINTER) {
+            l = with_sites(l, c->sites);
+        }
+    }
+    return l;
+}
+
+struct sites **place_of_sites(struct type *t)
+{
+    return &content_of(t, 1)->sites;
+}
+
 struct sites *sites_of_type(struct type *t)
 {
     struct content *c = content_of(t, 0);
@@ -431,7 +492,14 @@ struct sites *sites_of_type(struct type *t)
 static void depends_on_type(struct site *site, struct type *t)
 {
     t = real_type(t);
-    if (t->kind == T_LIST || t->kind == T_MAP) {
+    if (t->kind == T_POINTER) {
+        struct content *c = content_of(t, 1);
+        int known = c->sites && c->sites->site == site;
+        c->sites = with_site(c->sites, site);
+        if (!known) {
+            depends_on_type(site, t->a);
+        }
+    } else if (t->kind == T_LIST || t->kind == T_MAP) {
         struct content *c = content_of(t, 1);
         c->sites = with_site(c->sites, site);
         depends_on_type(site, t->a);
@@ -547,6 +615,9 @@ static void plan_site(struct site *s)
         system_used = 1;
         return;
     }
+    if (n->op == W_REGION) {
+        s->poll = 20;                      /* the chip keeps the first one; and we look behind each statement that could have done it */
+    }
     if (n->op == W_STATE && (s->poll || s->wakes)) {
         s->kinds |= KIND_POLLED;
     }
@@ -632,6 +703,7 @@ void plan_watches(void)
         plan_site(s);
     }
     plan_data();
+    join_pointed();
     if (system_used) {
         for (struct fun *f = funs; f; f = f->next) {
             round++;
@@ -657,12 +729,16 @@ void plan_again(struct fun *f)
             plan_site(s);
         }
     }
+    join_pointed();
 }
 
 /* --- as C --- */
 
 struct sites *sites_of_target(struct node *n)
 {
+    if ((n->kind == N_MEMBER || n->kind == N_INDEX) && real_type(n->a->type)->kind == T_POINTER) {
+        return sites_of_type(n->a->type);
+    }
     if (n->kind == N_MEMBER) {
         return n->a->type->kind == T_PACKED ? sites_of_target(n->a) : n->sym ? n->sym->sites : NULL;
     }
@@ -869,7 +945,7 @@ void put_sites(void)
             put_devices(s);
         }
         to = &row;                     /* the type may write something of its own first */
-        out("static int x%d[] = { 0, 0, 0, 0, %d, %d, %t, %d, %d, %d, %d, %d, 0, (int)", s->number, s->node->kind == N_WAIT ? W_ONCE : is_data(s) ? 7 + s->node->op : s->node->op == W_ACCESS ? -1 : s->node->op == W_STATE ? -2 : s->node->op, s->node->at, s->type,
+        out("static int x%d[] = { 0, 0, 0, 0, %d, %d, %t, %d, %d, %d, %d, %d, 0, (int)", s->number, s->node->kind == N_WAIT ? W_ONCE : is_data(s) ? 7 + s->node->op : s->node->op == W_REGION ? -3 : s->node->op == W_ACCESS ? -1 : s->node->op == W_STATE ? -2 : s->node->op, s->node->at, s->type,
             before->kind == T_MAYBE ? nothing_of(before) : 0, before != s->type && is_boxed(before), s->risky, s->poll, s->wakes);
         put_quoted(s->node->text ? s->node->text : "wait until", s->node->text ? strlen(s->node->text) : 10);
         out(is_data(s) || s->node->kind == N_ON && s->node->op > 0 && s->node->e ? ", (int)x%d_names" : ", 0", s->number);

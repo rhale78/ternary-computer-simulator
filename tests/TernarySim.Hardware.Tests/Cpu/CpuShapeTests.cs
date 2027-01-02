@@ -14,10 +14,11 @@ public sealed class CpuShapeTests
     }
 
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    public void EveryPart_ExplainsItself_AndFitsOnAScreen(bool fastAdder, bool largeCache)
+    [InlineData(false, false, false)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, true, true)]
+    public void EveryPart_ExplainsItself_AndFitsOnAScreen(bool fastAdder, bool largeCache, bool largeGuard)
     {
         List<string> complaints = new List<string>();
         HashSet<string> seen = new HashSet<string>();
@@ -44,7 +45,7 @@ public sealed class CpuShapeTests
                 }
             }
         }
-        Visit(T18.Build(new CpuOptions(fastAdder, largeCache)));
+        Visit(T18.Build(new CpuOptions(fastAdder, largeCache, LargeGuard: largeGuard)));
         Assert.True(complaints.Count == 0, string.Join("\n", complaints));
     }
 
@@ -59,7 +60,9 @@ public sealed class CpuShapeTests
         {
             if (node.Cell is MacroDef)
             {
-                Assert.Equal(entries, Assert.IsType<CacheSram>(T18.CreateMacro(node)).Data.Length);
+                // 2026-12-31: each bank has its tags twice, the second time for the bus listener.
+                IMacroBehavior behavior = T18.CreateMacro(node)!;
+                Assert.Equal(entries, behavior is CacheTagCopy copy ? copy.Tags.Length : Assert.IsType<CacheSram>(behavior).Data.Length);
                 macros.Add(node.Path);
             }
             foreach (InstanceNode child in node.Children)
@@ -68,7 +71,7 @@ public sealed class CpuShapeTests
             }
         }
         Visit(design.Root);
-        Assert.Equal(6, macros.Count);
-        Assert.All(macros, (string path) => Assert.Matches("^(icache|dcache)/bank_(minus|zero|plus)/sram$", path));
+        Assert.Equal(12, macros.Count);
+        Assert.All(macros, (string path) => Assert.Matches("^(icache|dcache)/bank_(minus|zero|plus)/(sram|tag_copy)$", path));
     }
 }

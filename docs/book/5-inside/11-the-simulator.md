@@ -15,7 +15,7 @@ You want to know what time a train arrives. You can look at the timetable (fast,
 | **Gates** | every logic gate of the board, four phases per clock cycle | 71,000 cycles per second | watching signals, the pipeline, the caches |
 | **Transistors** | every transistor, with levels from -2 to +2 | 46,000 cycles per second | seeing what a gate is made of |
 
-(Speeds from `tern bench`, below. They depend on the computer, on the build and on what else is running.) Both circuit engines **leave out the chips that rest**: between two cycles most of the 25 chips see no change, and a chip is computed again only when one of its inputs has changed. That is why the transistors reach two thirds of the speed of the gates.
+(Speeds from `tern bench`, below. They depend on the computer, on the build and on what else is running.) Both circuit engines **leave out the chips that rest**: between two cycles most of the 27 chips see no change, and a chip is computed again only when one of its inputs has changed. That is why the transistors reach two thirds of the speed of the gates.
 
 ## 2. What they share
 
@@ -106,12 +106,12 @@ The circuits cannot take over in the middle of an instruction, because the pipel
 | Hand-over | When | What it does |
 |---|---|---|
 | **fast → circuits** `Load()` | a view wants to watch the circuits | powers the board on, loads the registers and flags into the CPU's flip-flops, refreshes the two caches from memory, copies the timer, interrupt, serial and network state into the chips, withdraws any disk or host interrupt that is pending on the board |
-| **circuits → fast, running** `Store()` | the machine runs on | holds the CPU with HOLD and clocks until the pipeline is empty (at most 2,000 cycles), reads the registers back, copies the device state back. The cycles spent draining **are counted** |
+| **circuits → fast, running** `Store()` | the machine runs on | stops the CPU with STOP and clocks until the pipeline is empty (at most 2,000 cycles), reads the registers back, copies the device state back. The cycles spent draining **are counted** |
 | **circuits → fast, standing still** `Rewind()` | the machine is paused in front of a user | goes back to just before the oldest unfinished instruction, forgets it and all younger ones, **runs no clock cycle**. Registers change in Writeback, but flags and special registers change at the end of Execute, so the engine notes the old values every time an instruction leaves Execute, and puts them back. An instruction that memory or a device has already noticed (a store, a `CALL`, an `IN` or `OUT`) counts as finished |
 
 `Rewind()` is the interesting one. The user presses "pause" at an instant when the pipeline holds five instructions in various states. Showing the machine "as it is" would mean showing a state that no program can see. So the engine **undoes** the half-done work, down to the flags, and the screen shows the machine at the instruction that will run next. The exception is exactly the kind of thing that cannot be undone: a store that has reached memory. That is the line between "work in the pipeline" and "something the world has seen".
 
-**Cache coherence** is the other trap. A disk transfer or a host-bridge request changes RAM behind the processor's back ([chapter 7](07-file-system.md#7-drive-h-and-the-host-bridge)). The devices count `Computer.CacheFlushes`; the circuit sees the change as the `CFLUSH` wire and invalidates its caches; the fast engine does the same in `FlushCaches`.
+**Cache coherence** is the other trap. A disk transfer or a host-bridge request changes RAM behind the processor's back ([chapter 7](07-file-system.md#7-drive-h-and-the-host-bridge)). After a request to the host bridge both engines empty their caches, the circuit through the wire `CFLUSH`. The disk, the network and the block mover name the trytes that they write, and only those leave: in the fast engine through `CacheModel.Drop`, in the circuit through `CDROP` and the bus listener.
 
 ## 7. How the server chooses
 

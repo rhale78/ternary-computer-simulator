@@ -38,6 +38,7 @@ internal static class ExecuteStage
             Summary = "Computes results and addresses, settles jumps and raises traps.",
             Doc = "The operands arrive from Decode, but a newer value may still be on its way through Memory or Writeback; the operand selectors take the newest one. "
                 + "The ALU then does double duty: it computes results, and it computes addresses for loads and stores.\n\n"
+                + "MULW and DIVM have two results and need no memory. So the second one leaves on the wires for a value to store, and Memory passes it on as if it had been loaded.\n\n"
                 + "Flags are written at the end of this stage and read by jumps in this stage, so a jump right behind a compare always sees the right flags.\n\n"
                 + "Everything that can go wrong with an instruction goes wrong here: illegal codes, division by zero, instructions that a program is not allowed to use, and interrupts that took an instruction's place in Decode. "
                 + "Older instructions are further on and finish normally, younger ones are thrown away. That is what makes traps precise.\n\n"
@@ -114,7 +115,8 @@ internal static class ExecuteStage
         b.Output("NEW_S", result["S"], NetRole.Flag);
         b.Output("NEW_C", result["C"], NetRole.Flag);
         b.Output("ADDRESS", b.Pick("address", control["ADDRESS_A"], alu["Y"], operands["LEFT"]), NetRole.Address);
-        b.Output("STORE", b.Pick("store", control["CALL"], operands["SECOND"], next));
+        Sig pair = b.And("has_two_results", b.Gate(Gates.IsPlus, "from_muldiv", control["RESULT"]), control["WRITES_BASE"]);
+        b.Output("STORE", b.Pick("store_or_other", pair, b.Pick("store", control["CALL"], operands["SECOND"], next), muldiv["OTHER"]));
         b.Output("SECOND", operands["SECOND"]);
 
         b.Output("COMPLETES", effects["COMPLETES"]);

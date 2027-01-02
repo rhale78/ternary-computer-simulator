@@ -12,8 +12,8 @@ namespace TernarySim.Hardware.Tests.Export;
 public sealed class VerilogPins
 {
     private const int Cycles = 1500;
-    private static readonly (string Name, int Width)[] Inputs = [("DIN", 27), ("CFG", 5), ("VEC", 4), ("READY", 1), ("IRQ", 1), ("HOLD", 1), ("CFLUSH", 1), ("RST", 1)];
-    private static readonly string[] Outputs = ["A", "RW", "SIZE", "SPACE", "HLDA", "HALTED", "RETIRE"];
+    private static readonly (string Name, int Width)[] Inputs = [("DIN", 27), ("CFG", 5), ("VEC", 4), ("READY", 1), ("IRQ", 1), ("HOLD", 1), ("STOP", 1), ("CFLUSH", 1), ("CDROP", 1), ("RST", 1)];
+    private static readonly string[] Outputs = ["A", "RW", "SIZE", "SPACE", "HLDA", "STOPPED", "LENT", "HALTED", "RETIRE"];
     private readonly Design _design;
 
     public VerilogPins(CpuOptions options)
@@ -91,7 +91,7 @@ public sealed class VerilogPins
             Dictionary<string, int> values = new Dictionary<string, int>
             {
                 ["CFG"] = switches, ["VEC"] = random.Next(-40, 41), ["READY"] = random.Next(4) > 0 ? 1 : -1, ["IRQ"] = random.Next(12) == 0 ? 1 : -1,
-                ["HOLD"] = hold ? 1 : -1, ["CFLUSH"] = random.Next(80) == 0 ? 1 : -1, ["RST"] = reset ? 1 : -1,
+                ["STOP"] = hold ? 1 : -1, ["HOLD"] = random.Next(5) == 0 ? 1 : -1, ["CFLUSH"] = random.Next(80) == 0 ? 1 : -1, ["CDROP"] = random.Next(8) == 0 ? 1 : -1, ["RST"] = reset ? 1 : -1,
             };
             foreach ((string name, int width) in Inputs)
             {
@@ -117,7 +117,7 @@ public sealed class VerilogPins
             }
             expected.Append('\n');
             retired += simulator.Get("RETIRE") > 0 ? 1 : 0;
-            held += simulator.Get("HLDA") > 0 ? 1 : 0;
+            held += simulator.Get("STOPPED") > 0 ? 1 : 0;
             simulator.Step();
         }
         return (stimulus.ToString(), expected.ToString(), retired, held);

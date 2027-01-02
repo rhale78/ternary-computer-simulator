@@ -96,6 +96,10 @@ public sealed class IsaTests
     [InlineData(Op.Shl, 4, 2, 0, 36, 1, 0)]
     [InlineData(Op.Shr, 5, 1, 0, 2, 1, 0)]
     [InlineData(Op.Msk, 5, 1, 0, -1, -1, 0)]
+    [InlineData(Op.Dot, 193710244, 193710244, 0, 18, 1, 0)]
+    [InlineData(Op.Dot, 193710244, -193710244, 1, -18, -1, 0)]
+    [InlineData(Op.Dot, 13, 11, 0, 1, 1, 0)] // +++ times ++-
+    [InlineData(Op.Dot, 8, 9841, -1, 0, 0, 0)] // +0- has as many + as -
     [InlineData(Op.Daa, 0, 12, 1, 29, 1, 0)] // 7 + 5 leaves 12 in one place; 1 and 2 are 27 + 2
     [InlineData(Op.Daa, 0, -12, -1, -29, -1, 0)]
     [InlineData(Op.Daa, 0, 12, 0, 0, 0, 0)]
@@ -104,6 +108,25 @@ public sealed class IsaTests
     {
         AluResult actual = Semantics.Alu(op, a, src, flag, flag);
         Assert.Equal(new AluResult(result, s, c, false), actual);
+    }
+
+    /// <summary>The pair of the two halves: what goes to rd, what goes to rs, and the flags of the latter.</summary>
+    [Theory]
+    [InlineData(Op.Mulw, 20000, 20000, 12579511, 1, 1)]
+    [InlineData(Op.Mulw, -7, 6, -42, 0, 0)]
+    [InlineData(Op.Mulw, 193710244, -193710244, 96855122, -96855122, -1)]
+    [InlineData(Op.Divm, 1234, 10, 123, 4, 1)]
+    [InlineData(Op.Divm, -7, 2, -3, -1, -1)]
+    [InlineData(Op.Divm, 9, -3, -3, 0, 0)]
+    public void Pair_GivesBothHalves(Op op, int rs, int rd, int newRd, int newRs, int s)
+    {
+        Assert.Equal((newRd, new AluResult(newRs, s, 0, false)), Semantics.Pair(op, rs, rd));
+    }
+
+    [Fact]
+    public void Pair_KnowsADivisionByZero()
+    {
+        Assert.True(Semantics.Pair(Op.Divm, 5, 0).Second.DivideByZero);
     }
 
     [Theory]

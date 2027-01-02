@@ -42,8 +42,10 @@ export interface Features {
   waitStates: number;
   /** Carry-select instead of ripple-carry adders. Changing it rebuilds the CPU circuit. */
   fastAdder: boolean;
-  /** Caches with 729 entries in each bank instead of 243, which keep the upper RAM too. */
+  /** Caches with 729 entries in each bank, which keep the upper RAM too; false: 243, for the RAM only. */
   largeCache: boolean;
+  /** A page guard with 81 entries in memory cells. Left out: 27 in flip-flops. */
+  largeGuard?: boolean;
   /** The math chip U25 is in its socket. Missing: it is. */
   mathChip?: boolean;
   /** Video controller and memory chips made of gates. Programs notice no difference. Left out: the quick parts. */
@@ -93,8 +95,9 @@ export type ClientMessage =
   | { t: 'key'; code: number; char: number; down: boolean; shift: boolean; ctrl: boolean; alt: boolean }
   /** Types text as fast as the running program reads it. */
   | { t: 'text'; text: string }
-  /** What the outside world puts on the header J10: 18 pins (A0 to A8, B0 to B8), then IN of the counters -1, 0, +1. null: nothing connected. */
-  | { t: 'pins'; levels: (Trit | null)[] }
+  /** What the outside world puts on the header J10: 18 pins (A0 to A8, B0 to B8), then IN of the counters -1, 0, +1. null: nothing connected. With `first` the levels begin at that contact, and the others stay as they are.
+      held: these wires come off when this browser leaves. */
+  | { t: 'pins'; levels: (Trit | null)[]; first?: number; held?: boolean }
   /** px and py count in the pixels of the picture on show: 648 by 486 in fine graphics, otherwise 243 by 162. */
   | { t: 'mouse'; col: number; row: number; px: number; py: number; buttons: number; wheel: number }
   | { t: 'setRegister'; name: string; value: number }
@@ -180,8 +183,21 @@ export interface Status {
   /** The program that has the machine to itself, without TernDOS, or null while TernDOS has it. */
   bare: BareProgramInfo | null;
   where: Where;
-  /** Three voices. wave: -1 square, 0 triangle, 1 noise. */
-  voices: { frequency: number; volume: number; wave: Trit }[];
+  /** Three voices, as a program has set them. */
+  voices: VoiceInfo[];
+}
+
+export interface VoiceInfo {
+  frequency: number;
+  volume: number;
+  /** -1 square, 0 triangle, 1 noise. */
+  wave: Trit;
+  /** -1 left, 0 both, 1 right. */
+  side: Trit;
+  /** 16 steps of the volume, the lowest trit first, + louder, - softer; the speed in the upper two trits. In the status as it was written, among the devices what is left. */
+  envelope: number;
+  /** Another number is another note, even if all the rest is the same. Only in the status. */
+  note: number;
 }
 
 /** Where a bare program is when the computer is switched on: in RAM already, on a disk behind the boot sector, or in the ROM in place of the BIOS. */
@@ -381,7 +397,7 @@ export interface DevicesBlock {
   /** U23. time and alarm: "2026-12-25 08:09:10", as the registers have them; alarm is null while it is not armed. */
   clock: { milliseconds: number; time: string; alarm: string | null; held: boolean; rang: boolean };
   /** Voices -1, 0, +1, in this order. voice: the one that the ports talk to. */
-  sound: { voice: Trit; voices: { frequency: number; volume: number; wave: Trit }[] };
+  sound: { voice: Trit; voices: VoiceInfo[] };
   /** random: the number handed out last. power: 0 nothing, 1 off, 2 reset was asked for. */
   system: { postCode: number; random: number; power: number; clockKilohertz: number };
   serial: { waiting: number; rate: number; control: number };

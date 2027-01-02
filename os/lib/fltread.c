@@ -12,21 +12,7 @@
 #define BASE   6561                    /* 3^8 */
 #define DIGITS 24                      /* decimal digits that are used; of the others only whether there is one counts */
 
-/* a = a * by + carry. Returns what runs over at the top. */
-int __grow(int *a, int count, int by, int carry)
-{
-    while (count--) {
-        int n = *a * by + carry;
-        carry = n >> 8;
-        n -= carry << 8;
-        if (n < 0) {                   /* >> goes to the nearest, but these digits shall not be negative */
-            n += BASE;
-            carry--;
-        }
-        *a++ = n;
-    }
-    return carry;
-}
+/* 2027-01-01: __grow, a = a * by + carry, is in numbers.asm. */
 
 int __big_compare(const int *a, const int *b, int count)
 {
@@ -54,6 +40,9 @@ int __big_nearest(int *top, int *bottom, int count, int *exponent)
     int e = 0;
     int m = 0;
     int up;
+    while (count > 2 && top[count - 2] == 0 && bottom[count - 2] == 0) {
+        count--;                       /* one piece stays free: neither number grows to more than nine times the larger one */
+    }
     while (__big_compare(top, bottom, count) >= 0) {
         __grow(bottom, count, 3, 0);
         e++;

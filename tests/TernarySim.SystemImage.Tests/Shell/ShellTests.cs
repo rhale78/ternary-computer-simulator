@@ -21,6 +21,17 @@ public sealed class ShellTests
         Assert.StartsWith("SORT [name]", system.Run("sort /?"));
     }
 
+    /// <summary>Somebody types on while DIR fills the screen. The shell looks for Ctrl+C meanwhile, and what it finds instead must not be lost.</summary>
+    [Fact]
+    public void What_is_typed_during_a_command_is_not_lost()
+    {
+        ShellSystem system = ShellSystem.Boot();
+        string[] names = [.. Enumerable.Range(10, 30).Select(i => $"number{i}")];
+        system.Session.Type("dir c:\\bin c:\\lib c:\\bin c:\\lib c:\\help\n" + string.Concat(names.Select(n => $"echo {n} >> all.txt\n")) + "echo the end\n");
+        Assert.True(system.Session.RunUntil(s => s.Screen.Contains("\nthe end"), 2_000_000_000), system.Screen);
+        Assert.Equal(names, system.CheckedVolume().ReadText(@"C:\ALL.TXT").Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.Trim()));
+    }
+
     [Fact]
     public void Echo_PrintsText()
     {

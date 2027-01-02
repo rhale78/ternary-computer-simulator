@@ -69,10 +69,11 @@ These work on every trit separately, like AND and OR of binary, but with three v
 | `XOR` | sum modulo 3, no carry | SUM | S, C = 0 |
 | `MSK` | the product: +1 keeps, 0 clears, −1 negates | MUL | S, C = 0 |
 | `CNS` | the trit where both agree, else 0 (consensus) | CONS | S, C = 0 |
+| `DOT` | the sum of the 18 products, trit by trit: −18 to 18 | MUL, full adders | none |
 | `NTI` | + where the trit is −, otherwise − | NTI | S, C = 0 |
 | `PTI` | − where the trit is +, otherwise + | PTI | S, C = 0 |
 
-All take one cycle. `AND`, `OR`, `XOR`, `MSK` and `CNS` have forms R, I and L; `NTI` and `PTI` have form R (one input). With a constant as the last operand, the assembler asks for **two** registers plus a constant; for three registers write `MOV` first (the assembler says so if you try `AND C, A, B`).
+All take one cycle. `AND`, `OR`, `XOR`, `MSK`, `CNS` and `DOT` have forms R, I and L; `NTI` and `PTI` have form R (one input). With a constant as the last operand, the assembler asks for **two** registers plus a constant; for three registers write `MOV` first (the assembler says so if you try `AND C, A, B`).
 
 A real run, A = 21 = `01T10` and B = 34 = `011T1`:
 
@@ -85,6 +86,8 @@ A real run, A = 21 = `01T10` and B = 34 = `011T1`:
     1014  _start+14     NTI C, A                 C 15 to -193710226, S + to -
     1015  _start+15     PTI D, A                 D 40 to 193710184, S - to +
 ```
+
+`DOT` answers a question that comes up wherever something is judged by many small signs: 18 of them stand in one word, each −1, 0 or 1, and 18 weights in another. Each sign is added, left out or subtracted, as its weight says. A binary processor counts equal bits for that, which takes two instructions, and it has no weight for "does not matter".
 
 You checked AND, OR, XOR, MSK and CNS by hand in chapter 5. Two notes:
 
@@ -128,7 +131,18 @@ The count n is the low 3 trits of the second operand (−13 to +13); a negative 
 | `MULH rd, src` | high word of a × src | S, C = 0 | 20 |
 | `DIV rd, src` | a / src, truncated toward zero | S, C = 0 | 20; by zero: 2, then trap −2 |
 | `MOD rd, src` | remainder, with the sign of the dividend | S, C = 0 | 20; by zero: as DIV |
+| `MULW rd, rs` | rs × rd: the low word goes to rd, the high word to rs | S of the high word, C = 0 | 20 |
+| `DIVM rd, rs` | rs / rd: the quotient goes to rd, the remainder to rs | S of the remainder, C = 0 | 20; by zero: as DIV |
 | `SETcc rd` | rd = 1 if the condition cc holds, else 0 | none | 1 |
+
+`MULW` and `DIVM` have two results. Whoever takes a number apart into digits needs the quotient and the remainder at every step, and with `DIV` and `MOD` the same division runs twice, 40 cycles for one digit:
+
+```
+        MOV   B, 10
+        DIVM  B, A          ; A was 1234: now B is 123, and A is 4
+```
+
+The number to divide stands in the **second** register here. The next instruction waits one cycle if it needs the first register, whose value comes as late as a loaded word.
 
 While a multiplication runs, everything behind it in the pipeline waits (one MUL costs 20 cycles for the instruction, 26 cycles for `MOV A,7; MOV B,6; MUL A,B; ADD A,1; HLT`, CPI 6.50). To multiply by 3, use SHL (1 cycle).
 

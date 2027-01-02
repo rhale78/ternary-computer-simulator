@@ -128,7 +128,7 @@ Going back needs a **recording**, which makes the machine slower. The first Shif
 | Instruction cache, Data cache | recent instructions and data stay close |
 | Page guard | stops ordinary programs at memory that is not theirs. TernDOS switches it on at start |
 | Carry-select adder | fewer gates in a row, more gates in all. On at the start. Switching rebuilds the processor |
-| Large caches | three times as many places in both caches, which then keep the upper RAM too. Off at the start. Switching rebuilds the processor |
+| Large caches | 2,187 places in both caches, which keep the upper RAM too. On at the start. Without them it is 729 places, for the RAM only. Switching rebuilds the processor |
 | Math chip | U25 computes numbers with a fraction. Without it programs do the same sums themselves, with the same results. On at the start |
 | Wait states, 0 to 8 | extra clock cycles the processor waits for memory on every bus transaction |
 

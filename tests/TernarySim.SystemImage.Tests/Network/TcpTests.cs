@@ -311,7 +311,8 @@ public sealed class TcpTests
             ports.Add(syn.Get(0));
         }
         Assert.Equal(12, ports.Count);
-        Assert.Equal(11, numbers.Zip(numbers.Skip(1), (one, two) => (two - one) >> 20).Distinct().Count());
+        // Two of eleven may share one of 4,096 steps by chance, about once in 75 runs.
+        Assert.InRange(numbers.Zip(numbers.Skip(1), (one, two) => (two - one) >> 20).Distinct().Count(), 9, 11);
         Assert.True(numbers.Max() > 0x80000000 && numbers.Min() < 0x80000000);
     }
 }

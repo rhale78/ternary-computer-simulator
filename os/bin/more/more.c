@@ -83,7 +83,7 @@ int main(int argc, char **argv)
     if (help_wanted(argc, argv, "MORE")) {
         return 0;
     }
-    dos_coninfo(&size);
+    dos_consize(&size);
     cols = size.cols;
     page = size.rows > 1 ? size.rows - 1 : 1;
     if (!to_screen) {

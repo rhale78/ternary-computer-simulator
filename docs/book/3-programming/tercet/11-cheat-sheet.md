@@ -101,6 +101,8 @@ bad
 | watch a file, a pin, the clock | the same words | libraries | `FileSystemWatcher`, timers | no |
 | a window whose controls follow values | `window` with `label`, `button` | `tkinter` with traces | WinForms, WPF with binding | no |
 | memory | a collector, by itself | reference counts and a collector | a collector | by itself |
+| a pointer | `@x`, `p.value`, `p + 1`; checked | no | `ref`, or `int*` in `unsafe` | no |
+| functions in C | `use "FAST.C"` | `ctypes` | `DllImport` | no |
 | big whole numbers | no (±193,710,244 and round) | yes, any size | `long`, `BigInteger` | no |
 | a library of everything | no | yes | yes | no |
 

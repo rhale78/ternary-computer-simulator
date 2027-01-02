@@ -11,6 +11,7 @@ internal static class VideoFetch
     public static readonly Lazy<ModuleDef> Edges = new(CreateEdges);
     public static readonly Lazy<ModuleDef> CursorMatch = new(CreateCursorMatch);
     public static readonly Lazy<ModuleDef> Style = new(CreateStyle);
+    private static readonly Lazy<ModuleDef> LeanModule = new(CreateLean);
 
     private const int AddressTrits = 11;
 
@@ -168,16 +169,40 @@ internal static class VideoFetch
         return b.Build();
     }
 
+    private static ModuleDef CreateLean()
+    {
+        ModuleBuilder b = new ModuleBuilder("GlyphLean")
+        {
+            Title = "Leaning letters",
+            Summary = "Moves the upper rows of a letter one dot to the right and the lower ones one to the left.",
+            Doc = "Italic letters need no second font. Rows 0 to 5 go one dot to the right, rows 6 to 8 stay, and the rows below go one to the left, which makes a letter lean by two dots. "
+                + "One trit tells nine selectors which way: + right, 0 stay, - left. The rows are counted from -13, so their upper two trits say which third of the letter it is.\n\n"
+                + "Every letter leaves its first and last dot free. Only drawings that fill the whole cell, such as the lines of a frame, lose something at the edge.",
+        };
+        Sig dots = b.Input("DOTS", 9);
+        Sig row = b.Input("ROW", 2, NetRole.Address);
+        Sig blink = b.Input("BLINK", 1, NetRole.Control);
+        Sig rowTop = b.Gate(Gates.Nti, "row_in_front", row[1]);
+        Sig rowMiddle = b.Gate(Gates.IsPlus, "row_in_middle", row[0]);
+        Sig slope = b.Pick("slope", rowTop, b.Const(-1, 1), b.Pick("slope_above", rowMiddle, b.Const(1, 1), b.Const(0, 1)));
+        Sig lean = b.Amplify("lean_amplifier", b.Gate(Gates.Gate0, "lean", b.Gate(Gates.Nti, "is_italic", blink), slope), 1);
+        Sig dark = b.Const(-1, 1);
+        b.Output("LEANED", b.Gate(Gates.Mux3, "leaned", lean, Sig.Concat(dark, dots[0..8]), dots, Sig.Concat(dots[1..9], dark)));
+        b.Output("IS_MIDDLE", b.And("is_middle", rowTop, rowMiddle), NetRole.Control, true);
+        return b.Build();
+    }
+
     private static ModuleDef CreateStyle()
     {
         ModuleBuilder b = new ModuleBuilder("GlyphStyle")
         {
             Title = "Style of a character",
-            Summary = "Hides, thickens, underlines and inverts the nine dots of a character.",
-            Doc = "The three upper trits of the attribute are the style: underline, blink and weight. A step for each, and always for all nine dots at once:\n\n"
+            Summary = "Leans, hides, thickens, underlines and inverts the nine dots of a character.",
+            Doc = "The three upper trits of the attribute are the style. Each has two meanings and a 0 for neither: + underlined or - struck through, + blinking or - leaning, + bold or - dim. A step for each, and always for all nine dots at once:\n\n"
+                + "- **Lean:** the upper rows move one dot to the right, the lower ones one to the left. One trit says so to nine selectors: +, 0 or -.\n"
                 + "- **Hide:** while BLINK_ON is -, the minimum with - makes a blinking character dark.\n"
                 + "- **Bold:** every dot also lights its right neighbour. The dots stand in the trits from left to right, so the neighbour is one trit further up.\n"
-                + "- **Line:** the maximum with + draws the underline in row 14, or the line cursor in rows 13 and 14.\n"
+                + "- **Line:** the maximum with + draws the underline in row 14, the line through the middle in row 8, or the line cursor in rows 13 and 14.\n"
                 + "- **Block cursor:** front and back change places. Dark is - and bright is +, so multiplying with - does it.",
         };
         Sig dots = b.Input("DOTS", 9);
@@ -187,8 +212,9 @@ internal static class VideoFetch
         Sig shape = b.Input("SHAPE", 1, NetRole.Control);
         Sig blinkOn = b.Input("BLINK_ON", 1, NetRole.Control, true);
 
+        ModuleInstance leaning = b.Add(LeanModule.Value, "leaning", ("DOTS", dots), ("ROW", row[1..3]), ("BLINK", style[1]));
         Sig isShown = b.Or("is_shown", blinkOn, b.Not("steady", b.Gate(Gates.IsPlus, "blinks", style[1])));
-        Sig shown = b.Gate(Gates.Min, "hide", dots, isShown);
+        Sig shown = b.Gate(Gates.Min, "hide", leaning["LEANED"], isShown);
         Sig neighbour = b.Gate(Gates.Min, "neighbour", shown[1..9], b.Gate(Gates.IsPlus, "is_bold", style[2]));
         Sig thick = Sig.Concat(b.Gate(Gates.Max, "thicken", shown[0..8], neighbour), shown[8]);
 
@@ -199,7 +225,8 @@ internal static class VideoFetch
         Sig cursor = b.And("cursor", atCursor, blinkOn);
         Sig cursorLine = b.And("cursor_line", cursor, isEither, b.Gate(Gates.IsZero, "is_line", shape));
         Sig underline = b.And("underline", isLast, b.Gate(Gates.IsPlus, "is_underlined", style[0]));
-        Sig line = b.And("line", lineRows, b.Or("either_line", cursorLine, underline));
+        Sig strike = b.And("strike", leaning["IS_MIDDLE"], isLast, b.Gate(Gates.Nti, "is_struck", style[0]));
+        Sig line = b.Or("line", b.And("line_below", lineRows, b.Or("either_line", cursorLine, underline)), strike);
         Sig upright = b.Not("upright", b.And("inverted", cursor, b.Gate(Gates.IsPlus, "is_block", shape)));
         b.Output("GLYPH", b.Gate(Gates.Mul, "turn_over", b.Gate(Gates.Max, "draw_line", thick, line), upright));
         return b.Build();

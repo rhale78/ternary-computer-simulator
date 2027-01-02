@@ -100,7 +100,7 @@ internal sealed partial class Parser(AssemblyUnit unit, DiagnosticBag diagnostic
         _nesting++;
         while (_lexer.NextLine())
         {
-            options.Stop.ThrowIfCancellationRequested();
+            Patience.Check(options.Stop);
             _location = -1;
             try
             {

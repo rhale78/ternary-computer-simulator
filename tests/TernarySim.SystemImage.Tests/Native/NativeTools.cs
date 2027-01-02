@@ -36,7 +36,7 @@ internal static class NativeTools
 
     public static ExecutableFile Build(string name)
     {
-        AssemblyOutput output = SystemBuilder.BuildProgram(SourcesOf(name), LibFolder);
+        AssemblyOutput output = SystemBuilder.BuildProgram(SourcesOf(name), LibFolder, complete: true);
         return output.Success ? output.Program! : throw new InvalidOperationException(string.Join('\n', output.Diagnostics));
     }
 
@@ -55,6 +55,10 @@ internal static class NativeTools
         }
         machine.Write(@"C:\LIB\LIBC.ASM", LibraryText);
         machine.Write(@"C:\LIB\LIBC.IDX", Index.Value);
+        foreach ((string path, short[] trytes) in SystemBuilder.LibraryReferences(LibraryHost.OsFolder, TernarySim.Toolchain.SharedLibraryBuilder.BuildAll(LibraryHost.OsFolder)))
+        {
+            machine.Write(path, trytes);
+        }
         return machine;
     }
 

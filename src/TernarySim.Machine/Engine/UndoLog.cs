@@ -16,8 +16,10 @@ internal sealed class UndoLog
 
     private readonly Entry[] _entries = new Entry[Capacity];
     private readonly int[] _registers = new int[Capacity * RegisterCount];
-    private readonly int[] _guards = new int[Capacity * CpuState.GuardEntries];
-    private readonly int[] _frames = new int[Capacity * CpuState.GuardEntries];
+    // Only the entries that this processor has: with the usual guard a third of the work and of the 85 MB.
+    private int _entriesOfGuard;
+    private int[] _guards = [];
+    private int[] _frames = [];
     private readonly int[] _counters = new int[Capacity * EngineStatistics.NotedCount];
     private readonly LinkedList<Block> _blocks = new();
     private readonly MemorySystem _memory;
@@ -42,6 +44,7 @@ internal sealed class UndoLog
         _computer = computer;
         _memory = computer.Memory;
         _statistics = statistics;
+        MeasureGuard();
         // What has been counted in another way must not turn up between two notes.
         statistics.Fold?.Invoke();
         _memory.BlockWriting += KeepBlock;
@@ -74,8 +77,8 @@ internal sealed class UndoLog
     {
         int slot = (int)(_next % Capacity);
         cpu.Registers.CopyTo(_registers, slot * RegisterCount);
-        cpu.Guard.CopyTo(_guards, slot * CpuState.GuardEntries);
-        cpu.Frames.CopyTo(_frames, slot * CpuState.GuardEntries);
+        Array.Copy(cpu.Guard, 0, _guards, slot * _entriesOfGuard, _entriesOfGuard);
+        Array.Copy(cpu.Frames, 0, _frames, slot * _entriesOfGuard, _entriesOfGuard);
         (ClockedNote note, long time, long cycles) = _early ?? (_computer.NoteClocked(), deviceTime, cpu.Cycles);
         Span<int> counters = _counters.AsSpan(slot * EngineStatistics.NotedCount, EngineStatistics.NotedCount);
         if (_early is null)
@@ -142,8 +145,8 @@ internal sealed class UndoLog
         Entry entry = _entries[slot];
         TakeBackCounters(cpu, entry, slot);
         Array.Copy(_registers, slot * RegisterCount, cpu.Registers, 0, RegisterCount);
-        Array.Copy(_guards, slot * CpuState.GuardEntries, cpu.Guard, 0, CpuState.GuardEntries);
-        Array.Copy(_frames, slot * CpuState.GuardEntries, cpu.Frames, 0, CpuState.GuardEntries);
+        Array.Copy(_guards, slot * _entriesOfGuard, cpu.Guard, 0, _entriesOfGuard);
+        Array.Copy(_frames, slot * _entriesOfGuard, cpu.Frames, 0, _entriesOfGuard);
         cpu.Frame = entry.Frame;
         cpu.Pc = entry.Pc;
         cpu.Flags = entry.Flags;
@@ -195,6 +198,19 @@ internal sealed class UndoLog
         _countedFrom = 0;
         _blocks.Clear();
         _blockTrytes = 0;
+        MeasureGuard();
+    }
+
+    /// <summary>The log is empty whenever the guard has become another one.</summary>
+    private void MeasureGuard()
+    {
+        int entries = 3 * _computer.Cpu.GuardSets;
+        if (entries != _entriesOfGuard)
+        {
+            _entriesOfGuard = entries;
+            _guards = new int[Capacity * entries];
+            _frames = new int[Capacity * entries];
+        }
     }
 
     /// <summary>Stops listening to the memory system.</summary>

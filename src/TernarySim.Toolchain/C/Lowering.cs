@@ -948,6 +948,7 @@ internal sealed class Lowering
             BinaryOp.Xor => IrOp.Xor,
             BinaryOp.Mask => IrOp.Mask,
             BinaryOp.Consensus => IrOp.Consensus,
+            BinaryOp.Dot => IrOp.Dot,
             BinaryOp.Shl => IrOp.Shl,
             BinaryOp.Shr => IrOp.Shr,
             BinaryOp.Compare3 => IrOp.Compare3,

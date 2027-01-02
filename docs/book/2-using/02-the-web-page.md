@@ -44,7 +44,7 @@ Under 900 pixels of width the panes stack under each other and the rail on the l
 | **Code** | the program that runs, as C, as assembly, or both. The current instruction is gold | [Part 3](../3-programming/README.md) |
 | **Registers and memory** | registers, memory as numbers, text or typed values; calls, watches, breakpoints | chapter 3 |
 | **Pipeline** | the five stages and which instruction is in each; stalls and wrong guesses | [asm-4](../3-programming/asm-4-the-pipeline.md) |
-| **Caches** | the 729 entries of each cache; hits and misses | Part 5 |
+| **Caches** | the 2,187 entries of each cache; hits and misses | Part 5 |
 | **Operating system** | processes, locks, memory map, consoles, a log of events | [kernel chapters](../5-inside/README.md) |
 | **Performance** | where the clock cycles go; compares feature sets | [asm-4](../3-programming/asm-4-the-pipeline.md) |
 | **Logic analyser** | chosen wires as waves, over 27 to 729 clock cycles | Part 4, Part 5 |

@@ -23,7 +23,7 @@ namespace TernarySim.Server;
 /// <summary>Everything the program consists of, put together by hand.</summary>
 public sealed class TernaryServer : IAsyncDisposable
 {
-    public const long MaxBodyBytes = 4 << 20;
+    public const long MaxBodyBytes = FileStore.MaxShown;
 
     /// <summary>Pages on other computers. Enough for some classes at once.</summary>
     private const int MostViewers = 100;

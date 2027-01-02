@@ -16,8 +16,9 @@
        PUTB path  name         the same, and the contents come from stream_write_bytes
 
    Every path begins at the shared directory. The end of the contents is the end of the stream.
-   Stations from before 2026-12-25 do not know the B: to GET they answer without it, and to PUTB they say NO and that they
-   do not understand. Then everything goes as it always did. */
+   From 2026-12-25 to 2026-12-31 NET COPY asked with B and sent with PUTB. That spares a third of the trits on the wire, but the
+   wire is idle most of the time, and packing and unpacking took half of the time of a copy. NET SHARE still knows both.
+   Since 2027-01-01 the stream packs small characters by itself, in a way that is quick for a ternary machine. */
 #ifndef NETCMD_H
 #define NETCMD_H
 
@@ -30,6 +31,7 @@
 
 #define SHARE_PORT 5
 #define CHAT_PORT  7
+#define PIECE      8748                    /* what is read or written at once: twelve sectors */
 #define LINE       243                     /* longest line of the protocol */
 #define STRANGE    "I do not understand that"
 
@@ -49,5 +51,6 @@ int  part_begin(struct part *p, const char *path, char *why);    /* 1, or 0 and 
 int  part_write(struct part *p, const char *data, int count);    /* 0 when the disk is full */
 int  part_finish(struct part *p, char *why);
 void part_give_up(struct part *p);
+int  part_hear(struct stream *s, char *piece);                   /* the next PIECE of it: how much, 0 at the end, or an error */
 
 #endif

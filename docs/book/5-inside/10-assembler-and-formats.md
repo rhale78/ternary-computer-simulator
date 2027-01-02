@@ -156,7 +156,7 @@ The record `L 4 1 16` says "offset 4 comes from line 16 of file 1", and line 16 
 
 | File | What it is |
 |---|---|
-| `rom.trytes` | the ROM image, two bytes a tryte (21,620 bytes, 10,810 trytes in this build); `tern build` makes it |
+| `rom.trytes` | the ROM image, two bytes a tryte (24,732 bytes, 12,366 trytes in this build); `tern build` makes it |
 | `disk.tfs` | the disk image: sector after sector, a tryte as two bytes ([chapter 7](07-file-system.md)) |
 | `kernel.sym` | the symbols of the kernel, for the debugger |
 | `*.LST` | a listing, made by `ASM.EXE` with `-l`: address, up to four trytes, and the source line |

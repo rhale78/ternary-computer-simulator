@@ -138,7 +138,7 @@ public sealed class WhereBuilder(Computer computer, DebugInfo debug, SourceStore
         if (!i.IsLegal || part is not (CpuPart.Bus or CpuPart.Registers))
         {
             // It starts when the last operand has come from memory. A division by zero ends before it has begun.
-            bool works = moment.Pipeline.MulDivBusy && !moment.Pipeline.MemoryWaits && (i.Op == Op.Mul || (i.Form == Form.R ? cpu.Registers[i.Rs + 4] : i.Imm) != 0);
+            bool works = moment.Pipeline.MulDivBusy && !moment.Pipeline.MemoryWaits && (i.Op is Op.Mul or Op.Mulw || (i.Op == Op.Divm ? cpu.Registers[i.Rd + 4] : i.Form == Form.R ? cpu.Registers[i.Rs + 4] : i.Imm) != 0);
             return (part, works ? text + ", one trit per clock cycle" : text);
         }
         // Copies, constants and addresses go through the adder too, if need be with 0 as the other number.
@@ -168,7 +168,7 @@ public sealed class WhereBuilder(Computer computer, DebugInfo debug, SourceStore
         }
         if (!moment.Accesses)
         {
-            return "nothing to load or store, the result passes through";
+            return InstructionSet.Get(i.Op).Shape == Shape.Pair ? "nothing to load or store, both results pass through" : "nothing to load or store, the result passes through";
         }
         if (moment.Pipeline.MemoryWaits)
         {
@@ -346,6 +346,13 @@ public sealed class WhereBuilder(Computer computer, DebugInfo debug, SourceStore
                 int number = T3.Mask(i.Imm, 40);
                 return (CpuPart.Trap, $"{cpu.Ivec} + 9 × {number} = {T3.Wrap18(cpu.Ivec + (9L * number))}", null);
             }
+            case Shape.Pair:
+            {
+                (int first, AluResult second) = Semantics.Pair(i.Op, rs, rd);
+                string both = second.DivideByZero ? $"{rs} / 0: traps to vector -2"
+                    : i.Op == Op.Mulw ? $"{rs} × {Bracket(rd)}: low word {first}, high word {second.Value}" : $"{rs} / {Bracket(rd)} = {first} and leaves {second.Value}";
+                return (CpuPart.MulDiv, both, null);
+            }
             case Shape.SetInterrupt:
                 return (CpuPart.Special, T3.GetTrit(i.Rs, 0) > 0 ? "interrupts on" : "interrupts off", null);
             case Shape.ReadSpecial:
@@ -387,6 +394,7 @@ public sealed class WhereBuilder(Computer computer, DebugInfo debug, SourceStore
             Op.Or => (CpuPart.Logic, $"maximum of {a} and {b}, trit by trit = {y}", null),
             Op.Xor => (CpuPart.Logic, $"{a} and {b} added without carries = {y}", null),
             Op.Msk => (CpuPart.Logic, $"{a} masked with {b} = {y}", null),
+            Op.Dot => (CpuPart.Logic, $"sum of the 18 products of {a} and {b}, trit by trit = {y}", null),
             Op.Cns => (CpuPart.Logic, $"trits where {a} and {b} agree = {y}", null),
             Op.Daa => (CpuPart.Decimal, $"digits of {b} after an addition put right = {y}{overflow}", null),
             Op.Das => (CpuPart.Decimal, $"digits of {b} after a subtraction put right = {y}{overflow}", null),

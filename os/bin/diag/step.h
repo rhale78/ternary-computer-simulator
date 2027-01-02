@@ -11,7 +11,7 @@
 #define NOP_CODE -6480
 #define QUIET    (FLAG_KERNEL - FLAG_I)    /* kernel mode, no interrupts */
 
-enum { HLT = 2, INT = 3, RETI = 4, SEI = -1, MTS = -3, MOV = 5, CMP = 10, SET = 27, DIV = 25, MOD = 26,
+enum { HLT = 2, INT = 3, RETI = 4, SEI = -1, MTS = -3, MOV = 5, CMP = 10, SET = 27, DIV = 25, MOD = 26, MULW = 33, DIVM = 35,
        JMP = -5, CALL = -6, RET = -7, BR3 = -8, DJNZ = -9, LD = -14, ST = -15, LDT = -16, STT = -17, LDA = -18, STA = -19,
        LDTA = -20, STTA = -21, SWP = -22, LDP = -23, STP = -24, LDM = -25, STM = -26, LDTP = -27, STTP = -28, LDTM = -29, STTM = -30,
        IN = -32, OUT = -33 };

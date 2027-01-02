@@ -8,7 +8,7 @@
 
 Memory is slow, the cache is a small fast copy of the part of memory you used lately. Two questions describe any cache: **where** may a piece of memory be kept (the mapping), and **how much** comes in at a miss (the fill rule). The TERN-1 answers: *in exactly one place* and *three trytes*. Everything below follows from these two answers.
 
-This chapter speaks of the **small** caches, which are built in at the start. For the large ones ([part 4, chapter 7](../4-machine/07-hazards-caches-guard-traps.md#small-and-large-caches)) put 2,187 for 729, 729 for 243 and "low seven trits" for "low six trits", and everything holds again.
+This chapter speaks of the **small** caches: their numbers are easier to do by hand, and small programs already fill them. Build them in with `tern run --bare file --small-cache`, or switch **Large caches** off in **Hardware**. For the large ones, the standard ([part 4, chapter 7](../4-machine/07-hazards-caches-guard-traps.md#small-and-large-caches)), put 2,187 for 729, 729 for 243 and "low seven trits" for "low six trits", and everything holds again.
 
 ## The rule
 
@@ -59,7 +59,7 @@ The last row shows that exceeding the size does not destroy the cache: only the 
 
 ## Checked on the simulator
 
-Programs of a loop of `LDT` or `LD` and a `DJNZ` were run with `tern run --bare` (fast engine, default settings, which means 2 wait states; the cycle count only). The extra cycles are compared with a twin program that reads the same address again and again, which has one miss only:
+Programs of a loop of `LDT` or `LD` and a `DJNZ` were run with `tern run --bare --small-cache` (fast engine, otherwise default settings, which means 2 wait states; the cycle count only). The extra cycles are compared with a twin program that reads the same address again and again, which has one miss only:
 
 | Program | Cycles | Twin | Extra | Misses predicted by the rule, minus the twin's 1 |
 |---|---|---|---|---|

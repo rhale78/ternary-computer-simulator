@@ -10,7 +10,7 @@ internal sealed record Executed(int Pc, Instruction Instruction, int Next, int A
 /// The control rules of the gate-level pipeline (src/TernarySim.Hardware/Cpu) cycle by cycle: slow and simple.
 /// It is told what the program did and answers in which cycle each instruction left Fetch.
 /// </summary>
-internal sealed class PipelineOracle(int cfg, int waits, MemorySystem memory, bool large = false)
+internal sealed class PipelineOracle(int cfg, int waits, MemorySystem memory, bool large = true)
 {
     private const int MulDivCycles = 20;
     private const int DivideByZeroCycles = 2;
@@ -82,7 +82,7 @@ internal sealed class PipelineOracle(int cfg, int waits, MemorySystem memory, bo
 
             bool memoryWaits = access && !(served || (dataDone && (!swaps || hasRead)));
             hasRead = swaps && (dataDone ? !hasRead : hasRead);
-            bool multiplies = inExecute is not null && inExecute.Instruction.Op is Op.Mul or Op.Mulh or Op.Div or Op.Mod;
+            bool multiplies = inExecute is not null && inExecute.Instruction.Op is Op.Mul or Op.Mulh or Op.Div or Op.Mod or Op.Mulw or Op.Divm;
             if (multiplies && !memoryWaits)
             {
                 busyCycles++;
@@ -201,7 +201,7 @@ internal sealed class PipelineOracle(int cfg, int waits, MemorySystem memory, bo
     {
         return e.Instruction.Op switch
         {
-            Op.Int or Op.Reti or Op.Div or Op.Mod => CycleCause.Trap,
+            Op.Int or Op.Reti or Op.Div or Op.Mod or Op.Divm => CycleCause.Trap,
             Op.Mts => CycleCause.Flush,
             _ => CycleCause.Branch,
         };
@@ -220,7 +220,7 @@ internal sealed class PipelineOracle(int cfg, int waits, MemorySystem memory, bo
         {
             if (_forward)
             {
-                stall |= execute is Instruction x && (Loads(x.Op) || x.Op == Op.In) && x.Op != Op.Ret && x.Rd == register;
+                stall |= execute is Instruction x && (Loads(x.Op) || x.Op is Op.In or Op.Mulw or Op.Divm or Op.Dot) && x.Op != Op.Ret && x.Rd == register;
             }
             else
             {
@@ -253,7 +253,7 @@ internal sealed class PipelineOracle(int cfg, int waits, MemorySystem memory, bo
             Op.Ret => e.Accesses,
             Op.Int or Op.Reti => true,
             Op.Mts => WritesConfiguration(e.Instruction),
-            Op.Div or Op.Mod => e.Taken,
+            Op.Div or Op.Mod or Op.Divm => e.Taken,
             Op.Jmp or Op.Call or Op.Djnz or Op.Br3 => e.Taken != guessed,
             _ => false,
         };
@@ -303,7 +303,7 @@ internal sealed class PipelineOracle(int cfg, int waits, MemorySystem memory, bo
         return i.Op switch
         {
             Op.Call or Op.Ret => [Asm.SP],
-            Op.Ldp or Op.Ldtp or Op.Ldm or Op.Ldtm => [i.Rd, i.Rs],
+            Op.Ldp or Op.Ldtp or Op.Ldm or Op.Ldtm or Op.Mulw or Op.Divm => [i.Rd, i.Rs],
             Op.Stp or Op.Sttp or Op.Stm or Op.Sttm => [i.Rs],
             Op.Nop or Op.Int or Op.Reti or Op.Sei or Op.Mts or Op.Cmp or Op.Jmp or Op.Br3 or Op.Out or Op.St or Op.Stt or Op.Sta or Op.Stta => [],
             _ => [i.Rd],

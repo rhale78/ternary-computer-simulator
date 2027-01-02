@@ -39,7 +39,17 @@ public sealed class InterruptAtWorkTests
         Compare(waits, 100_000 + (1000 * waits), 320);
     }
 
-    private static void Compare(int waits, int firstSeed, int programs)
+    /// <summary>The same programs, and now and then they sleep until the next tick. It may come while HLT is still behind a multiplication or a fetch.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(5)]
+    public void Programs_that_sleep_have_the_same_causes(int waits)
+    {
+        Compare(waits, 7064 + (1000 * waits), 32, sleeps: true);
+    }
+
+    private static void Compare(int waits, int firstSeed, int programs, bool sleeps = false)
     {
         Lock gate = new Lock();
         List<string> wrong = [];
@@ -48,7 +58,7 @@ public sealed class InterruptAtWorkTests
         {
             int seed = firstSeed + index;
             int features = index % 32;
-            TestMemory image = Program(seed);
+            TestMemory image = Program(seed, sleeps);
             Computer one = Create(image, features, waits);
             FastEngine fast = new FastEngine(one);
             Assert.Equal(StopReason.Halted, fast.Run(1_000_000));
@@ -86,7 +96,7 @@ public sealed class InterruptAtWorkTests
             .Select((int at) => new Note(memory.ReadWord(at), memory.ReadWord(at + 2), memory.ReadWord(at + 4), memory.ReadWord(at + 6))).ToArray();
     }
 
-    private static Computer Create(TestMemory image, int features, int waits)
+    internal static Computer Create(TestMemory image, int features, int waits)
     {
         Computer computer = new Computer(new ComputerOptions { Time = new FixedTime(), WaitStates = waits, Switches = T3.FromPlanes((uint)features, 0) });
         Lockstep.Image(image)(computer.Memory);
@@ -94,9 +104,10 @@ public sealed class InterruptAtWorkTests
     }
 
     /// <summary>A loop of all sorts of instructions that wait for each other, and a timer that interrupts it again and again.</summary>
-    private static TestMemory Program(int seed)
+    internal static TestMemory Program(int seed, bool sleeps = false)
     {
         Random random = new Random(seed);
+        Random sleepy = new Random(seed + 1_000_003);
         TestMemory image = new TestMemory();
         ProgramWriter w = new ProgramWriter(image);
         w.L(Op.Mov, Reg.SP, Reg.A, 60_000).L(Op.Mov, Reg.A, Reg.A, Vectors).Special(Op.Mts, Reg.A, SpecialReg.Ivec).Mov(Reg.X, Log);
@@ -110,8 +121,17 @@ public sealed class InterruptAtWorkTests
             Reg one = free[random.Next(3)];
             Reg two = free[random.Next(3)];
             string next = "next" + i;
-            switch (random.Next(16))
+            switch (random.Next(18))
             {
+                case 16:
+                    // The line may be asking all this time. It gets through when it is switched on again, and then the question is behind which instruction.
+                    Out(w, 10, 0);
+                    w.R(random.Next(2) == 0 ? Op.Mulw : Op.Add, one, two).R(Op.Ld, one, Reg.Y);
+                    Out(w, 10, 1);
+                    break;
+                case 17:
+                    w.Mov(two, 1 + random.Next(9)).R(random.Next(2) == 0 ? Op.Mulw : Op.Divm, two, one).R(Op.Add, two, one);
+                    break;
                 case 0:
                     w.R(Op.Mul, one, two);
                     break;
@@ -145,6 +165,10 @@ public sealed class InterruptAtWorkTests
                 default:
                     w.R(random.Next(2) == 0 ? Op.Add : Op.Sub, one, two);
                     break;
+            }
+            if (sleeps && sleepy.Next(8) == 0)
+            {
+                w.R(Op.Sei, Reg.A, (Reg)1).Halt();
             }
         }
         w.R(Op.Sei, Reg.A, (Reg)1).To("again", Op.Djnz, Cond.AL, Form.I, Reg.FP).R(Op.Sei, Reg.A, (Reg)(-1)).Halt();

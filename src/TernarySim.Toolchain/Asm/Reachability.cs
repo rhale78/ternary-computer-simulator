@@ -1,3 +1,5 @@
+using TernarySim.Toolchain.Formats;
+
 namespace TernarySim.Toolchain.Asm;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace TernarySim.Toolchain.Asm;
 /// It follows every name that kept code mentions, so it is also the place that finds undefined symbols.
 /// Mistakes in a library function nobody uses are not reported.
 /// </summary>
-internal sealed class Reachability(AssemblyUnit unit, DiagnosticBag diagnostics)
+internal sealed class Reachability(AssemblyUnit unit, DiagnosticBag diagnostics, IReadOnlyList<LibraryReference> libraries)
 {
     private readonly Queue<FuncBlock> _waiting = [];
 
@@ -84,6 +86,8 @@ internal sealed class Reachability(AssemblyUnit unit, DiagnosticBag diagnostics)
             symbol.Visited = true;
             switch (symbol.Kind)
             {
+                case SymbolKind.Undefined when Import(symbol):
+                    break;
                 case SymbolKind.Undefined:
                     diagnostics.Error(at.Location, Undefined(symbol));
                     break;
@@ -95,6 +99,19 @@ internal sealed class Reachability(AssemblyUnit unit, DiagnosticBag diagnostics)
                     break;
             }
         }
+    }
+
+    private bool Import(Symbol symbol)
+    {
+        for (int i = 0; i < libraries.Count; i++)
+        {
+            if (libraries[i].Names.TryGetValue(symbol.Name, out LibraryName name))
+            {
+                (symbol.Kind, symbol.KnownValue, symbol.Space) = (SymbolKind.Imported, name.Offset, Spaces.Of(i, name.Part));
+                return true;
+            }
+        }
+        return false;
     }
 
     private void DropTheRest()

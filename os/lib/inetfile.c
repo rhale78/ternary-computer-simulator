@@ -17,7 +17,7 @@ int inet_kind(const char *name)
             return INET_TEXT;
         }
     }
-    return INET_BYTES;
+    return stricmp(extension, ".LIB") == 0 ? INET_TRYTES : INET_BYTES;
 }
 
 int inet_encode(char *to, const char *from, int count, int how)
@@ -25,6 +25,14 @@ int inet_encode(char *to, const char *from, int count, int how)
     char *start = to;
     while (count-- > 0) {
         int c = *from++;
+        if (how == INET_TRYTES) {
+            if (c < 0) {
+                c += 65536;
+            }
+            *to++ = c % 256;
+            *to++ = c / 256;
+            continue;
+        }
         if (c < 0 || how == INET_BYTES && c > 255) {
             return E_INVALID;
         }
@@ -110,6 +118,23 @@ int inet_take(struct inettake *k, const char *bytes, int count, int last)
         if (k->how == INET_BYTES) {
             kept = k->waiting;
             k->waiting = 0;
+        } else if (k->how == INET_TRYTES) {
+            for (; 2 * kept + 1 < k->waiting; kept++) {
+                int c = k->held[2 * kept] + 256 * k->held[2 * kept + 1];
+                if (c > 32767) {
+                    c -= 65536;
+                }
+                if (c < -9841 || c > 9841) {
+                    return E_INVALID;
+                }
+                lines[kept] = c;
+            }
+            p = lines;
+            k->held[0] = k->held[2 * kept];
+            k->waiting -= 2 * kept;
+            if (k->job.last && k->waiting) {
+                return E_INVALID;               /* half a tryte */
+            }
         } else {
             n = bin_read_text(piece, PIECE, k->held, k->waiting, &k->job);
             k->waiting -= k->job.taken;

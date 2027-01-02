@@ -1,6 +1,6 @@
 # TernDOS system calls
 
-A **system call** is how a program asks the kernel to do something it cannot do itself: read a file, start a program, draw on the screen. TernDOS has 108 of them; an unknown number is answered with `E_INVALID`. This page lists every call with its number, its C function from `os/lib/dos.h`, its arguments, its result, and the errors it can return. How a call travels through the kernel is described in [kernel.md](kernel.md).
+A **system call** is how a program asks the kernel to do something it cannot do itself: read a file, start a program, draw on the screen. TernDOS has 113 of them; an unknown number is answered with `E_INVALID`. This page lists every call with its number, its C function from `os/lib/dos.h`, its arguments, its result, and the errors it can return. How a call travels through the kernel is described in [kernel.md](kernel.md).
 
 ## How to make a call
 
@@ -14,7 +14,7 @@ int pid = __syscall(SYS_GETPID, 0, 0, 0, 0);       /* the same as dos_getpid() *
 
 The C library's `stdio.h` (`fopen`, `printf`, ...), `stdlib.h` (`malloc`, `system`) and `conio.h` are built on these calls; programs that use them rarely call `dos_*` directly. See [c-library.md](c-library.md).
 
-A calculation with `float` is not a system call. The library uses a trap of its own for it, `INT 34`: see [the math chip](../hardware/math-chip.md#who-uses-it).
+A calculation with `float` is not a system call. The library uses a trap of its own for it, `INT 34`: see [the math chip](../hardware/math-chip.md#who-uses-it). So has one calculation with 32 bits, `INT 35`: see [the binary coprocessor](../hardware/binary-chip.md#who-uses-it).
 
 **Results.** A result of 0 or more means success (a handle, a count, a number); a negative result is an error. Compare against the names in `sys.h`; `strerror(code)` gives a text. The calls whose success value can be negative are `dos_wait` (an exit code) and `dos_random`; for every other call a negative result is an error.
 
@@ -32,7 +32,7 @@ A calculation with `float` is not a system call. The library uses a trap of its 
 | -6 | `E_DISKFULL` | no free cluster, or no room in the directory | write, create, mkdir |
 | -7 | `E_NOTDIR` | a part of the path, or the target, is not a directory | chdir, readdir, rmdir |
 | -8 | `E_ISDIR` | a directory where a file is needed | open, delete |
-| -9 | `E_NOMEM` | no memory, no process slot, or the program is too big | spawn |
+| -9 | `E_NOMEM` | no memory, or the program is too big | spawn |
 | -10 | `E_FORMAT` | not an `.EXE`, or damaged; not a TFS disk | spawn |
 | -11 | `E_INTR` | interrupted: the process was killed or Ctrl+C was pressed | read, sleep, wait, readkey |
 | -12 | `E_MANYOPEN` | no free handle, open-file entry, node or pipe | open, pipe, dup |
@@ -40,8 +40,10 @@ A calculation with `float` is not a system call. The library uses a trap of its 
 | -14 | `E_NOTEMPTY` | the directory is not empty | rmdir |
 | -15 | `E_UNFIT` | drive H: the file cannot hold these trytes: a file of bytes takes 0 to 255, a text nothing negative | write, close |
 | -16 | `E_DAMAGED` | drive H: a `.TRB` file whose head, length or check sum is wrong | open |
+| -17 | `E_MANYPROG` | the table of processes is full: 27 programs and threads, idle and the system among them | spawn |
+| -18 | `E_LIBRARY` | a shared library that the program was built with is not in `C:\STORE`, or the file there is another one | spawn |
 
-`strerror(code)` (and so `perror`, and the error messages of the shell) gives these texts: `E_FAILED` "The operation failed", `E_NOTFOUND` "File not found", `E_EXISTS` "Already exists", `E_BADHANDLE` "Bad file handle", `E_DENIED` "Access denied", `E_DISKFULL` "The disk is full", `E_NOTDIR` "Not a directory", `E_ISDIR` "That is a directory", `E_NOMEM` "Not enough memory", `E_FORMAT` "Not a program TernDOS can run", `E_INTR` "Interrupted", `E_MANYOPEN` "Too many open files", `E_INVALID` "Invalid name or value", `E_NOTEMPTY` "The directory is not empty", `E_UNFIT` "A file of this kind cannot hold this content on drive H:", `E_DAMAGED` "The file is damaged"; 0 gives "No error" and anything else "Unknown error".
+`strerror(code)` (and so `perror`, and the error messages of the shell) gives these texts: `E_FAILED` "The operation failed", `E_NOTFOUND` "File not found", `E_EXISTS` "Already exists", `E_BADHANDLE` "Bad file handle", `E_DENIED` "Access denied", `E_DISKFULL` "The disk is full", `E_NOTDIR` "Not a directory", `E_ISDIR` "That is a directory", `E_NOMEM` "Not enough memory", `E_FORMAT` "Not a program TernDOS can run", `E_INTR` "Interrupted", `E_MANYOPEN` "Too many open files", `E_INVALID` "Invalid name or value", `E_NOTEMPTY` "The directory is not empty", `E_UNFIT` "A file of this kind cannot hold this content on drive H:", `E_DAMAGED` "The file is damaged", `E_MANYPROG` "Too many programs are running", `E_LIBRARY` "A shared library is missing"; 0 gives "No error" and anything else "Unknown error".
 
 ## The calls
 
@@ -52,7 +54,7 @@ Notation: "→" gives the result on success.
 | # | C function | Arguments | Result and errors |
 |---|---|---|---|
 | 1 | `int dos_exit(int code)` | exit code | does not return. The code is what the parent receives from `dos_wait` and what the shell stores in `ERRORLEVEL` |
-| 2 | `int dos_spawn(const char *path, char **argv, int flags, int *handles)` | program file (with extension, no search of `PATH`); `argv`: NULL-terminated list of argument strings, `argv[0]` is the program name (NULL or empty list: the file's own name); `flags`: `SPAWN_FOREGROUND` (0) or `SPAWN_BACKGROUND` (1); `handles`: NULL, or three handles for stdin, stdout, stderr (-1 = inherit) | → the new process number. Errors: `E_INVALID` (empty path, arguments over 19,683 trytes), `E_NOMEM` (no free process slot, or no memory), `E_FORMAT` (not a valid `.EXE`), `E_NOTFOUND`, `E_BADHANDLE` (a given handle is not open), `E_MANYOPEN`, `E_INTR` (the caller is being killed) |
+| 2 | `int dos_spawn(const char *path, char **argv, int flags, int *handles)` | program file (with extension, no search of `PATH`); `argv`: NULL-terminated list of argument strings, `argv[0]` is the program name (NULL or empty list: the file's own name); `flags`: `SPAWN_FOREGROUND` (0) or `SPAWN_BACKGROUND` (1); `handles`: NULL, or three handles for stdin, stdout, stderr (-1 = inherit) | → the new process number. Errors: `E_INVALID` (empty path, arguments over 19,683 trytes), `E_NOMEM`, `E_MANYPROG` (no free process slot), `E_FORMAT` (not a valid `.EXE`), `E_NOTFOUND`, `E_BADHANDLE` (a given handle is not open), `E_MANYOPEN`, `E_INTR` (the caller is being killed) |
 | 3 | `int dos_wait(int pid)` | process number | waits until that process has ended, frees its slot, → its exit code. `E_NOTFOUND` if there is no such process or it is the caller itself; `E_INTR` if the caller is killed while waiting. Any process can be waited for, not only a child; after the first successful wait the slot is gone, a second wait gives `E_NOTFOUND`. **An exit code can be negative, so `E_NOTFOUND` and a program's own -2 cannot be told apart** |
 | 4 | `int dos_getpid(void)` | | → the caller's process number |
 | 5 | `int dos_kill(int pid)` | process number | → 0: the process is marked and ends at its next return to program code; it sleeps no longer if it was in an interruptible sleep. Its exit code will be -11. `E_NOTFOUND` (no such process, or it has ended), `E_DENIED` (the system processes `IDLE` and `SYSTEM`) |
@@ -71,7 +73,7 @@ A program may have several threads ([kernel.md](kernel.md#threads)). Use the fun
 
 | # | Name | Arguments | Result and errors |
 |---|---|---|---|
-| 76 | `SYS_THREAD` | `struct newthread *`, words: `start` (where the thread begins; gets the next two as arguments), `function`, `argument`, `stack` (trytes), `swap` and `swapped` (first and last address of the exchange in `swap.asm`), `own` (address of a word that each thread has for itself: `errno`) | → the number of the new thread. `E_NOMEM` (no slot or no memory), `E_INVALID`, `E_INTR` (the program is ending) |
+| 76 | `SYS_THREAD` | `struct newthread *`, words: `start` (where the thread begins; gets the next two as arguments), `function`, `argument`, `stack` (trytes), `swap` and `swapped` (first and last address of the exchange in `swap.asm`), `own` (address of a word that each thread has for itself: `errno`) | → the number of the new thread. `E_NOMEM`, `E_MANYPROG` (no slot), `E_INVALID`, `E_INTR` (the program is ending) |
 | 77 | `SYS_THREADEXIT` | exit code | ends the calling thread and does not return. In the main thread: waits until the others have ended, → 0 |
 | 78 | `SYS_THREADJOIN` | thread number | waits until that thread has ended and frees its slot, → its exit code. `E_NOTFOUND`: no such thread in this program, or somebody else has had the code; `E_INVALID`: the caller itself; `E_INTR` |
 | 79 | `SYS_THREADSELF` | | → the number of the calling thread; in the main thread it is the pid |
@@ -107,7 +109,7 @@ Calls 1 (`dos_exit`) and 5 (`dos_kill`) end a program with all its threads. `dos
 
 `malloc` in the C library is usually the better choice: it keeps small blocks together in chunks and makes `free` cheap.
 
-`dos_blockmove` costs about 2,500 cycles, most of it for filling the caches again, and then 2.4 cycles per tryte, 1.5 for a fill. `dos_blockfind` costs about 1,000 cycles, because the caches stay as they are, and then 1.4 cycles per tryte, or 2.4 for a comparison. You rarely need to call them yourself: `memcpy`, `memmove`, `memset`, `memcmp` and `memchr` do it where it is faster ([large blocks](c-library.md#large-blocks)), and so does `graph.h`.
+`dos_blockmove` costs about 2,200 cycles for the call and its checks, and then 2.4 cycles per tryte, 1.4 for a fill. `dos_blockfind` costs about 1,000 cycles, because the caches stay as they are, and then 1.4 cycles per tryte, or 2.4 for a comparison. You rarely need to call them yourself: `memcpy`, `memmove`, `memset`, `memcmp` and `memchr` do it where it is faster ([large blocks](c-library.md#large-blocks)), and so does `graph.h`.
 
 ### Files and directories
 
@@ -148,13 +150,20 @@ These calls address the console that the calling process belongs to, which need 
 
 | # | C function | Arguments | Result and errors |
 |---|---|---|---|
-| 30 | `int dos_coninfo(struct coninfo *info)` | | → 0 and fills `cols` (80), `rows` (25), `page` (address of the text page: one word per cell), `attr` (current colour), `col`, `row`, `console` (0 to 2) |
+| 30 | `int dos_coninfo(struct coninfo *info)` | | → 0 and fills `cols` (80), `rows` (25), `page` (address of the text page: one word per cell), `attr` (current colour), `col`, `row`, `console` (0 to 2). `int dos_consize(struct coninfo *info)` is the same call with 4374 as its second argument: `page` stays 0. Use it when you do not write to the page by yourself, then a long output is four times as fast |
 | 31 | `int dos_gotoxy(int col, int row)` | from 0 | → 0 |
 | 32 | `int dos_setcolor(int attribute)` | `ATTR(fg, bg)` plus styles | → 0; takes effect for text written afterwards |
 | 33 | `int dos_clear(void)` | | clears the screen with the current colour and homes the cursor; → 0 |
 | 34 | `int dos_cursor(int shape)` | -1 hidden, 0 underline, 1 block | → 0 |
 | 35 | `int dos_readkey(int wait)` | 1: wait for a key; 0: return at once. A program in the background hears no keys: 0 gives always 0, and 1 waits until the program is ended | → a key event: character + 19683 × (code + 243 × modifiers), decode with `KEY_CHAR`, `KEY_CODE`, `KEY_MODS`, `HAS_SHIFT`, `HAS_CTRL`, `HAS_ALT` (all in `sys.h`); 0 if `wait` is 0 and no key is waiting; `E_INTR` |
 | 36 | `int dos_mouse(struct mouse *info)` | | → 0 and fills `col`, `row` (text cell), `buttons`, `wheel` (movement since the last call, which resets it), `px`, `py` (pixel position). `buttons` is 0 when the caller's console is not on the screen. Presses and releases of a button that happened since the last call come first, one per call; each has its own position |
+| 109 | `int dos_held(int code)` | a `KEY_` code, 0 to 242 | → 1 while this key is down and what is typed goes to the caller, otherwise 0. For games: it needs no reading of keys, and it does not wait. Once a program has asked, a full queue of keys no longer stops the keyboard; what finds no room there is lost. `E_INVALID` for another code |
+| 110 | `int dos_side(int voice, int side)`, `int dos_envelope(int voice, int steps, int speed)` | voice -1, 0 or 1; side -1 left, 0 both, 1 right; 16 trits, the lowest first: 1 louder, 0 stay, -1 softer; speed -4 (0.44 ms for a step) over 0 (35 ms) to 4 (2.9 s) | → 0, or `E_DENIED` while another program has the voice. `dos_voice` ends the old envelope, so call `dos_envelope` after it. `dos_note(hertz, ms, side, steps)` of the library plays one note on the middle voice, waits for its end and lets the 16 steps share its time. A ternary number is read from the right here: `0tT0TT` is softer, softer, stay, softer. The side stays for all notes of the program. When it ends, or when another program takes the voice, side and envelope are 0 again |
+| 111 | `int watch_place(int place, void *address, int trytes, int kind)` | place -1, 0 or 1; 0 trytes give it up; kind 1 reads, -1 writes, 0 both. The memory has to belong to the program | → 0, `E_INVALID`, or `E_DENIED` while another program has the bus watcher U26. It belongs to the first program that uses it, until that program ends. Memory that the program gives back is no longer watched |
+| 112 | `int watch_wait(struct touch *t, int ms)` | negative: no limit | → 1: something has touched a place, and `*t` says what; 0: the time is over. The first touch is kept, `more` says that there were others. `code` is a few instructions behind the one that did it, or 0 when the system did it for a program |
+| 113 | `int bus_count(int which)`, `int bus_start(void)`, `int bus_stop(void)` | -4 instructions, -3 fetches, -2 loads, -1 stores, 0 touches, 1 ports, 2 cycles of waiting, 3 of sleep, 4 with a borrowed bus. 5 starts all at 0, 6 stops them and quiets the places until the next start or `watch_place` | → the counter; 5 and 6 give 0, or `E_DENIED` while another program has the chip. All of them count for the whole machine |
+| 114 | `__syscall(SYS_OWNMEMORY, behind, (int)&length, 0, 0)` | an address, 0 at first | → where the next stretch of memory begins that belongs to the program, and its length in `length`; 0 when there is none behind it. The pages that guard the stacks of threads are left out. For the collector of Tercet |
+| 115 | `__syscall(SYS_CHECKSUM, (int)sum, (int)bytes, count, 0)` | the CRC-32 so far as two halves, lower one first; bytes, one in each tryte | → 1, and the sum goes on; 0 when something is no byte, and then it stays as it was; `E_INVALID`. This is what `bin_crc32` of `binary.h` calls |
 | 91 | `int dos_mousetime(void)` | | → the time in milliseconds, as `dos_millis()` counts, at which that has happened which `dos_mouse` told last. For a window manager, whose clicks may have waited |
 | 105 | `int dos_stir(void)` | | → 0. `dos_readkey(KEY_OR_MOUSE)` on the same console returns 0 at once, or the next such call does. For a thread that has news for the one that waits for keys; `gui_wake()` uses it |
 | 92 | `int dos_form(int handle)` | | → what drive H takes the open file for: `FORM_TEXT` 2, `FORM_BYTES` 3, `FORM_TRITS` 4, `FORM_RAW` 5 (`.EXE .PIC .PAK`), or 0 for everything that is not on H. `dos_opencopy(path, mode, from)` of the library uses it: a copy of bytes stays bytes, whatever its name |

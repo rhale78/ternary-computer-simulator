@@ -33,6 +33,27 @@ public class LibraryIndexTests
         Assert.All(lines, line => Assert.EndsWith(".endfunc\n", Cut(library.Text, line)));
     }
 
+    /// <summary>The disk leaves CR out of a text. With one file from Windows in the library every place behind it was wrong.</summary>
+    [Fact]
+    public void LineEndsFromWindowsMoveNothing()
+    {
+        string folder = Directory.CreateTempSubdirectory("library").FullName;
+        try
+        {
+            foreach (string path in Directory.GetFiles(Path.Combine(LibraryHost.OsFolder, "lib")))
+            {
+                File.Copy(path, Path.Combine(folder, Path.GetFileName(path)));
+            }
+            string sum = Path.Combine(folder, "netcheck.asm");
+            File.WriteAllText(sum, File.ReadAllText(sum).ReplaceLineEndings("\r\n"));
+            Assert.DoesNotContain('\r', SystemBuilder.BuildLibrary(folder, [])!.Text);
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
     private static string Cut(string library, string line)
     {
         string[] parts = line.Split(' ');

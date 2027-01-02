@@ -56,8 +56,9 @@ Dump of sector 0, trytes 0..53, from a running system (decimal, nine to a row; t
 | 29 | word | kernel entry address | -728,631 (low -360, high -37) | where it jumps: load address + 729, after the vector table |
 | 31 | 16 trytes | volume label | 84 69 82 78 68 79 83 = `TERNDOS`, then zeros | |
 | 47 .. | | the rest of the boot code | | |
+| 700 .. 728 | | settings of the ROM | 0 | begin with `SE` when somebody has saved some ([bios.md](bios.md#settings)) |
 
-`tfs_mount` accepts a disk when offsets 9 and 10 hold `T` and `F` and the version is 1 (otherwise `E_FORMAT`). `TfsVolume.InstallBoot` keeps offsets 9..46 when it writes the boot code.
+`tfs_mount` accepts a disk when offsets 9 and 10 hold `T` and `F` and the version is 1 (otherwise `E_FORMAT`). `TfsVolume.InstallBoot` keeps offsets 9..46 and the settings when it writes the boot code.
 
 ## The file allocation table
 
@@ -301,7 +302,7 @@ Differences from drive C:
 |---|---|---|---|
 | text | UTF-8 | one character per tryte, 0 to 9841 | everything else, when it holds valid UTF-8 without a 0 byte, or begins with the mark of UTF-16 |
 | bytes | as they are | one byte per tryte, 0 to 255 | `.BIN .DAT .BMP .PNG .WAV .ZIP .GZ .TAR .JPG .GIF .PDF`, and every old file that is no text |
-| raw | two bytes per tryte, the lower one first | any tryte | `.EXE`, `.PIC` (pictures of WIN), `.PAK` (archives of [PACK](pack-format.md)). Their size on the host is twice the size on H: |
+| raw | two bytes per tryte, the lower one first | any tryte | `.EXE`, `.PIC` (pictures of WIN), `.PAK` (archives of [PACK](pack-format.md)), `.TFS` (disks) and `.TRYTES` (ROMs), both from [BOOTABLE](bios.md#a-disk-of-its-own). Their size on the host is twice the size on H: |
 | trits in bytes | 9 bytes for 5 trytes, and a head with a check sum | any tryte | `.TRB` |
 
 - The content counts only for files that are there already (`O_READ`, `O_RDWR`, `O_APPEND`). For a new file there is only the name.

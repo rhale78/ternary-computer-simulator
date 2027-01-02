@@ -57,6 +57,7 @@ describe('the value on a wire', () => {
     const cases: [string | null, number, number?, number?][] = [
       ['PUSH B', op(R, -26, 1, -4)],
       ['POP B', op(R, -23, 1, -4)],
+      ['DIVM B, A', op(R, 35, 1, 0)],
       ['SWP B, [X]', op(R, -22, 1, -1)],
       ['SWP B, [X+7]', op(I, -22, 1, -1), 7],
       ['LD B, [X]+', op(R, -23, 1, -1)],

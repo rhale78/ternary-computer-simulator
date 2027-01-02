@@ -29,7 +29,7 @@ public sealed class PinTextTests
     public void No_text_is_left_without_its_pin()
     {
         Dictionary<string, CellDef> cells = new Dictionary<string, CellDef>();
-        Stack<CellDef> pending = new Stack<CellDef>([Board.Build(new CpuOptions()), Board.Build(new CpuOptions(false, true, true))]);
+        Stack<CellDef> pending = new Stack<CellDef>([Board.Build(new CpuOptions()), Board.Build(new CpuOptions(false, false, true))]);
         while (pending.TryPop(out CellDef? cell))
         {
             if (cells.TryAdd(cell.Name, cell) && cell is ModuleDef module)
@@ -60,11 +60,12 @@ public sealed class PinTextTests
     }
 
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, true)]
-    public void Every_pin_of_the_large_parts_of_the_processor_explains_itself(bool fast, bool largeCache)
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(false, true, true)]
+    public void Every_pin_of_the_large_parts_of_the_processor_explains_itself(bool fast, bool largeCache, bool largeGuard)
     {
-        ModuleDef chip = T18.Build(new CpuOptions(fast, largeCache));
+        ModuleDef chip = T18.Build(new CpuOptions(fast, largeCache, LargeGuard: largeGuard));
         List<CellDef> cells = [];
         foreach (InstanceDef part in chip.Instances)
         {

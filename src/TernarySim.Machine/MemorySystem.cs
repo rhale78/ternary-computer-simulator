@@ -60,6 +60,18 @@ public sealed class MemorySystem
     /// <summary>Called with address and length before a device writes a block, so the undo log can keep the old content.</summary>
     internal Action<int, int>? BlockWriting { get; set; }
 
+    /// <summary>One of the chips that can lead the bus has written these 1 to 3 trytes. The caches of the processor drop them.</summary>
+    internal Action<int, int>? ChangedByChip { get; set; }
+
+    /// <summary>One of the chips that can lead the bus moves something: address, trytes, + read or - write, and <see cref="CyclesLeft"/>.</summary>
+    internal Action<int, int, int, long>? Moves { get; set; }
+
+    /// <summary>What such a chip says before it moves: how much of the time that is just passing comes after the move.</summary>
+    internal long CyclesLeft { get; set; } = OnlyLooks;
+
+    /// <summary>In <see cref="CyclesLeft"/>: nothing moves, the chip only works out how long it will take.</summary>
+    internal const long OnlyLooks = -1;
+
     /// <summary>Index = address + RamMax.</summary>
     public short[] Ram { get; } = GC.AllocateArray<short>(RamSize, pinned: true);
 

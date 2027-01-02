@@ -27,6 +27,42 @@ public class ProgramTests
             """);
     }
 
+    /// <summary>A quotient and a remainder of the same numbers share a division, also when one of them changes the number.</summary>
+    [Fact]
+    public void Quotients_and_remainders_side_by_side()
+    {
+        CProgram.ExpectMain("1", """
+            int wrong = 0;
+            for (int n = -400; n <= 400; n += 7) {
+                int m = n; int digit = m % 10; m /= 10;
+                if (m != quotient(n, 10) || digit != n - 10 * m) wrong++;
+                m = n; m %= 28; if (m != rest(n, 28)) wrong++;
+                m = n; m /= -8; digit = n % -8; if (m != quotient(n, -8) || digit != rest(n, -8)) wrong++;
+                m = n; digit = m / 82; m = m % 82 + m / 82 + m % 82; if (m != 2 * rest(n, 82) + quotient(n, 82) || digit != quotient(n, 82)) wrong++;
+                m = n % 10; digit = n / 10; m += n % 10 + digit; if (m != 2 * rest(n, 10) + quotient(n, 10)) wrong++;
+            }
+            int large = 193710244; if (large / 10 != 19371024 || large % 10 != 4 || -large % 10 != -4) wrong++;
+            show(wrong == 0);
+            """, """
+            int quotient(int a, int b) { return a / b; }
+            int rest(int a, int b) { return a % b; }
+            """);
+    }
+
+    /// <summary>*p++ changes p without being an assignment to it. Until 2027-01-01 the remainder came from the old quotient.</summary>
+    [Fact]
+    public void A_pointer_that_moves_on_between_quotient_and_remainder()
+    {
+        CProgram.ExpectMain("20000 0 20000 0 20001 8", """
+            show(tens((int *)200008)); show(rest); show(any((int *)200008, 10)); show(rest); show(back((int *)200010, 10)); show(rest);
+            """, """
+            int s; int rest;
+            int tens(int *p) { int q = (int)p / 10; s = *p++; rest = (int)p % 10; return q; }
+            int any(int *p, int d) { int q = (int)p / d; s = *p++; rest = (int)p % d; return q; }
+            int back(int *p, int d) { int q = (int)p / d; s = *--p; rest = (int)p % d; return q; }
+            """);
+    }
+
     [Fact]
     public void Functions_and_recursion()
     {
@@ -173,11 +209,11 @@ public class ProgramTests
     [Fact]
     public void Ternary_builtins()
     {
-        CProgram.ExpectMain("1 -1 -1 1 1 -1 1 0 -1 2 15", """
+        CProgram.ExpectMain("1 -1 -1 1 1 -1 -1 1 0 -1 2 15", """
             int n = -1, z = 0, p = 1;
             show(__nti(n) @ 1); show(__nti(z) @ 1); show(__nti(p) @ 1);
             show(__pti(n) @ 1); show(__pti(z) @ 1); show(__pti(p) @ 1);
-            show(__cons(p, p)); show(__cons(p, n)); show(__cons(n, n));
+            show(__dot(p, n)); show(__cons(p, p)); show(__cons(p, n)); show(__cons(n, n));
             show(__mulh(100000000, 8));
             show(__in(5));
             """);
@@ -324,7 +360,7 @@ public class ProgramTests
                 asm("LD A, [global]\nADD A, A, 5\nST [global], A");
                 return n;
             }
-            """);
+            """, library: false);
     }
 
     [Fact]

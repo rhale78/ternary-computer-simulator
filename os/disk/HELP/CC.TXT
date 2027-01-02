@@ -1,17 +1,17 @@
-CC file.c [more.c ...] [/B] [-S] [-o name.exe] [-I folder] [-D name=value]
+CC file.c [more.c ...] [/B] [/SHARED] [-S] [-o name.exe] [-I dir] [-D a=b]
 
 Translates C programs into FILE.EXE, and into FILE.SYM with the names and
 lines for the debugger. Several files, .ASM ones too, become one program.
 
   /B   checks indexes and memory: a wrong index stops the program and says
        where, and what is written behind a block of malloc is found
+  /SHARED  takes the C library from C:\STORE: a small program, built in half
+       the time. SET SHARED=ON makes it the rule, /COMPLETE is the opposite
   -S   stops at the assembly text, FILE.ASM
   -o   chooses the name of the result
   -I   looks for #include files in this folder as well
+  -N   adds this to labels that other files do not see (TCT needs it)
   -D   defines a macro, as #define would
-
-  CC /B HELLO.C
-  HELLO
 
 Without the checks of /B: UNCHECKED(a[i]), #pragma bounds off (and on), or
 #pragma bounds off function before one. With SET HEAP=STRICT a program built

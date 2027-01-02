@@ -1,0 +1,6 @@
+title Say hello
+task Write the words   Hello, world!
+
+test
+want Hello, world!
+why The comma and the exclamation mark count, capital letters do not.

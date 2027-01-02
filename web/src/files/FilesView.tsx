@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { toast } from '../design';
 import type { FileEntry } from '../net/protocol';
 import { useBlocks, useMachine } from '../net/stores';
+import { IN_PAGE } from '../local/mode';
 import { DriveBackup } from './DriveBackup';
 import { DrivePane } from './DrivePane';
 import { Editor } from './Editor';
@@ -68,20 +69,22 @@ export default function FilesView() {
           onPath={setPathC}
           writable={!powered}
           onOpen={(entry) => open({ ...entry, readOnly: powered })}
-          onCopy={(entry) => void copy(entry)}
-          tools={<DriveBackup />}
+          onCopy={IN_PAGE ? undefined : (entry) => void copy(entry)}
+          tools={!IN_PAGE && <DriveBackup />}
           onDeleted={(path) => path === file?.path && close()}
         />
-        <DrivePane
-          drive="H"
-          title="Drive H"
-          help="A folder of your real computer. TernDOS sees it too, so this is the way for files in and out."
-          path={pathH}
-          onPath={setPathH}
-          writable
-          onOpen={open}
-          onDeleted={(path) => path === file?.path && close()}
-        />
+        {!IN_PAGE && (
+          <DrivePane
+            drive="H"
+            title="Drive H"
+            help="A folder of your real computer. TernDOS sees it too, so this is the way for files in and out."
+            path={pathH}
+            onPath={setPathH}
+            writable
+            onOpen={open}
+            onDeleted={(path) => path === file?.path && close()}
+          />
+        )}
       </div>
       {file && <Editor key={file.path} entry={file.path.startsWith('C') && powered ? { ...file, readOnly: true } : file} onClose={close} onDirty={setDirty} />}
     </div>

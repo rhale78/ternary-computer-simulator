@@ -69,6 +69,9 @@ void gr_makemask(int *mask, const char *bits, int width, int height);
                                       /* bits: a trit per pixel, leftmost lowest, a new tryte for each row.
                                          mask: (width + 5) / 6 * height words */
 void gr_stamp(int x, int y, int width, int height, const int *mask, int color, int back);
+void gr_sprite(int x, int y, int width, int height, const char *bits, int plus, int zero, int minus);
+                                      /* bits as for gr_makemask. Each trit chooses one of three colours, and GR_NONE leaves
+                                         what is there: gr_sprite(..., GR_WHITE, GR_NONE, GR_BLACK) is white, black, nothing */
 int  gr_print(int x, int y, const char *text, int color, int back, const struct gr_font *font);
                                       /* font NULL: the built-in one. Returns the next x */
 int  gr_textwidth(const char *text, const struct gr_font *font);

@@ -2,7 +2,7 @@
 
 The C library is in `os/lib/` (on the disk: `C:\LIB`). It has 37 public headers (and the private `internal.h`, `guishare.h` and `imageread.h`) and about 8,100 lines of Tern C and assembly. There is no separate linker: the compiler assembles `crt0.asm`, your program and the library sources it needs in one go, and drops every function nobody calls, so a small program stays small. This page lists every header, grouped, with one line for each function, and shows the places where Tern C differs from the C you know. The system calls underneath are in [system-calls.md](system-calls.md); how to build programs is in [writing-programs.md](writing-programs.md).
 
-Contents: [Differences from standard C](#differences-from-standard-c) · [Start and end of a program](#start-and-end-of-a-program) · [`sys.h`](#sysh) · [`stdio.h`](#stdioh) · [`stdlib.h`](#stdlibh) · [`heap.h`](#heaph) · [`string.h`](#stringh) · [`ctype.h`](#ctypeh) · [`time.h`](#timeh) · [`limits.h`, `float.h`, `stddef.h`, `stdarg.h`, `setjmp.h`, `errno.h`, `assert.h`](#the-small-headers) · [`math.h`](#mathh) · [`expr.h`](#exprh) · [`net.h`](#neth) · [`inet.h`](#ineth) · [`pins.h`](#pinsh) · [`dos.h`](#dosh) · [`thread.h`](#threadh) · [`conio.h`](#conioh) · [`graph.h`](#graphh)
+Contents: [Differences from standard C](#differences-from-standard-c) · [Start and end of a program](#start-and-end-of-a-program) · [`sys.h`](#sysh) · [`stdio.h`](#stdioh) · [`stdlib.h`](#stdlibh) · [`heap.h`](#heaph) · [`string.h`](#stringh) · [`ctype.h`](#ctypeh) · [`time.h`](#timeh) · [`limits.h`, `float.h`, `stddef.h`, `stdarg.h`, `setjmp.h`, `errno.h`, `assert.h`](#the-small-headers) · [`math.h`](#mathh) · [`matrix.h`](#matrixh) · [`expr.h`](#exprh) · [`net.h`](#neth) · [`inet.h`](#ineth) · [`pins.h`](#pinsh) · [`watch.h`](#watchh) · [`bios.h`](#biosh) · [`dos.h`](#dosh) · [`thread.h`](#threadh) · [`conio.h`](#conioh) · [`graph.h`](#graphh)
 
 ## Differences from standard C
 
@@ -65,13 +65,13 @@ The contract between the kernel and programs; included by `dos.h`, `conio.h`, `e
 | `KEY_CHAR(k)`, `KEY_CODE(k)`, `KEY_MODS(k)`, `KEY_HIGH(k)` | take apart a key event `k` = character + 19683 × (code + 243 × modifiers) |
 | `HAS_SHIFT(k)`, `HAS_CTRL(k)`, `HAS_ALT(k)` | modifier tests (`MOD_SHIFT` 1, `MOD_CTRL` 3, `MOD_ALT` 9 are the modifier trit values) |
 | `KEY_BACKSPACE` 8, `KEY_TAB` 9, `KEY_ENTER` 13, `KEY_ESC` 27, `KEY_SPACE` 32, `KEY_PGUP` 33, `KEY_PGDN` 34, `KEY_END` 35, `KEY_HOME` 36, `KEY_LEFT` 37, `KEY_UP` 38, `KEY_RIGHT` 39, `KEY_DOWN` 40, `KEY_INS` 45, `KEY_DEL` 46, `KEY_F1` 96 (F2 is 97, and so on) | key codes. A letter key's code is its capital letter: `'C'` is 67 |
-| `ATTR(fg, bg)` | a text attribute: `fg + 27 × bg`; add `STYLE_UNDERLINE` 729, `STYLE_BLINK` 2187, `STYLE_BOLD` 6561 |
+| `ATTR(fg, bg)` | a text attribute: `fg + 27 × bg`; add `STYLE_UNDERLINE` 729 or `STYLE_STRIKE` -729, `STYLE_BLINK` 2187 or `STYLE_ITALIC` -2187, `STYLE_BOLD` 6561 or `STYLE_DIM` -6561. Each pair shares one trit |
 | `RGB3(r, g, b)` | a colour from three trits: `9r + 3g + b`, each -1, 0 or 1 (27 colours) |
 | colours | `BLACK` -13, `DARKBLUE` -12, `BLUE` -11, `DARKGREEN` -10, `DARKCYAN` -9, `GREEN` -7, `CYAN` -5, `DARKRED` -4, `PURPLE` -3, `OLIVE` -1, `GREY` 0, `LIGHTBLUE` 1, `LIGHTGREEN` 3, `LIGHTCYAN` 4, `RED` 5, `MAGENTA` 7, `ORANGE` 8, `PINK` 9, `YELLOW` 11, `CREAM` 12, `WHITE` 13 |
 
 ## `stdio.h`
 
-Buffered files. A `FILE` is the structure `struct FILE`; `stdin`, `stdout`, `stderr` are `&__stdfiles[0..2]` for the handles 0, 1, 2. Output to a console is flushed at the end of each line; to anything else when the buffer (`BUFSIZ` = 729 trytes) is full, on `fflush`, `fclose`, `exit`, and before a child program is started with `spawn*`. Constants: `EOF` (-9842), `BUFSIZ`, `FILENAME_MAX` (162).
+Buffered files. A `FILE` is the structure `struct FILE`; `stdin`, `stdout`, `stderr` are `&__stdfiles[0..2]` for the handles 0, 1, 2. Output to a console is flushed at the end of each line; to anything else when the buffer (`BUFSIZ` = 729 trytes; larger pieces go past it) is full, on `fflush`, `fclose`, `exit`, and before a child program is started with `spawn*`. Constants: `EOF` (-9842), `BUFSIZ`, `FILENAME_MAX` (162).
 
 | Group | Function | Description |
 |---|---|---|
@@ -177,7 +177,6 @@ C:\W>IMAGE STRANGE.PNG OUT.BMP
 **What strict mode does not see:**
 
 - Something written *before* a block. The marks in front of it show that later, as in `HEAP_MARKED`.
-- A word that begins in the last tryte of a block. The processor looks at the first tryte of a word only.
 - An overrun that stays inside of the block, for instance from one member of a struct into the next. That is what the index checks are for.
 - A pointer that is far off and hits other memory of the program.
 - Anything in further blocks, when there are 999 strict ones or they take half of the free memory. Those are marked instead.
@@ -197,21 +196,41 @@ Strings end with a 0 tryte. Lengths are in trytes.
 | Compare | `strcmp(a, b)`, `strncmp(a, b, count)`, `stricmp(a, b)`, `strnicmp(a, b, count)` (ignore case) |
 | Search | `strchr(s, c)`, `strrchr(s, c)`, `strstr(s, find)`, `stristr(s, find)` (ignores case), `strspn(s, set)`, `strcspn(s, set)`, `strpbrk(s, set)`, `strtok(s, separators)` |
 | Case | `strupr(s)`, `strlwr(s)` (change in place) |
+| Patterns | `int strlike(s, pattern)`: 1 when all of `s` fits. `?` is one character, `*` any number of them, `#` a digit, `[a-z_]` one of these, `[!a-z]` none of these. `[*]` is a star itself |
+| Change | `strtrim(s)` takes blanks, tabs and line ends off both ends, in place. `int strreplace(to, from, old, new, size)` puts `new` for every `old`; it returns the whole length, so `size` or more means that something was cut off |
 | Errors | `char *strerror(int error)` text for a negative system call result (see the table in [system-calls.md](system-calls.md)) |
+
+### What they cost
+
+On 2027-01-01 the functions that programs use most were written in assembly (`os/lib/strings.asm`), `fgets` and `printf` got shorter ways, and `memcpy` and `memset` lost two divisions, which cost 40 cycles even for a copy of three characters. Cycles for each character of a text of 200, the call included, at two wait states:
+
+| Function | Before | Now |
+|---|---|---|
+| `strchr`, `memchr` | 9.5, 11.6 | 7.4, 6.6 |
+| `memcmp`, `strncmp` | 14.2, 17.2 | 5.3, 8.9 |
+| `stricmp`, equal; the same letters in the other case | 25.1; 136.9 | 9.9; 26.1 |
+| `strcspn` with one character | 48.9 | 13.1 |
+| `fgets`, a line of a file, with the reading from the disk | 52.1 | 28.2 |
+| `printf`, one line of a directory, as a whole | 5,600 | 3,300 |
+
+`printf` does `%d` and `%s`, with `-`, `0`, a width and for a text its most characters, in one place. Everything else goes a longer way. One more `%d` costs 260 cycles in the short way and 790 in the long one.
 
 ### Large blocks
 
-The five memory functions have the kernel use the block mover U19 (system calls 74 and 75) when that is faster. You notice nothing but the time. Cycles, measured on 2026-12-25 under TernDOS with two wait states; the best of several calls:
+The five memory functions have the kernel use the block mover U19 (system calls 74 and 75) when that is faster. You notice nothing but the time. Cycles under TernDOS with two wait states, the best of several calls. `memcpy` and `memset` were measured again on 2026-12-31, when the chip no longer emptied the caches; the others on 2026-12-25:
 
 | Call | Trytes | Loop | Now |
 |---|---|---|---|
-| `memcpy` | 9 / 81 / 729 | 114 / 305 / 2,028 | 116 / 307 / 2,066 |
-| | 4,374 | 15,887 | 13,320 |
-| | 13,122 | 49,682 | 34,670 |
+| `memcpy` | 729 | 2,054 | 2,054 |
+| | 1,458 | 5,306 | 5,306 (the chip: 5,757) |
+| | 1,944 | 7,157 | 6,905 |
+| | 4,374 | 15,887 | 13,118 |
+| | 13,122 | 49,682 | 34,228 |
 | `memcpy`, blocks 19,683 apart | 243 | 8,190 | 3,264 |
 | | 2,187 | 75,698 | 8,032 |
-| `memset` | 729 | 1,296 | 1,299 |
-| | 39,366 | 66,903 | 58,708 |
+| `memset` | 729 | 1,315 | 1,315 (the chip: 3,013) |
+| | 6,561 | 10,796 | 10,796 (the chip: 11,373) |
+| | 13,122 | 21,503 | 20,419 |
 | `memcmp`, equal blocks | 9 / 81 | 169 / 1,105 | 177 / 1,115 |
 | | 729 | 10,470 | 4,280 |
 | | 13,122 | 193,606 | 34,518 |
@@ -222,8 +241,8 @@ The limits:
 
 | Function | Goes to the kernel |
 |---|---|
-| `memcpy`, `memmove` | from 2,916 trytes, wherever the blocks lie. Until 2026-12-26 there was a second limit for blocks whose pages shared an entry of the page guard ([kernel.md](kernel.md#block-moves)) |
-| `memset` | from 19,683 trytes. The loop is nearly as fast as the chip, and a call empties the caches |
+| `memcpy`, `memmove` | from 1,944 trytes (2,916 until 2026-12-31), wherever the blocks lie. Until 2026-12-26 there was a second limit for blocks whose pages shared an entry of the page guard ([kernel.md](kernel.md#block-moves)) |
+| `memset` | from 9,477 trytes (19,683 until 2026-12-31). The loop is nearly as fast as the chip |
 | `memcmp`, `memchr` | from 243 trytes, but the first 81 are looked at by the loop: most differences come early, and then no call is needed |
 
 On the bare machine and in the kernel nobody could answer a system call. The functions look at the mode of the processor first, and in kernel mode the loop does all the work. It also does when the kernel refuses, so a wrong pointer ends the program in the same way as always. A program that uses only `memcpy` is 72 trytes larger than before; HELLO, whose `printf` needs `memchr` as well, 209.
@@ -269,13 +288,18 @@ Angles are in radians. The results are right to the last trit or two of the 14, 
 | `float floor(float x)`, `ceil`, `round`, `trunc` | down, up, nearest, toward zero |
 | `float fmod(float x, float y)` | what is left of a division, exact, with the sign of `x`; 0 when `y` is 0 |
 | `float sqrt(float x)` | Newton's method, three rounds; 0 for a negative number |
-| `float exp(float x)`, `log`, `log10` | natural logarithm and base 10; `log(0)` is `-FLT_MAX`, of a negative number 0 |
+| `float cbrt(float x)` | the cube root, of negative numbers too; exact for cubes of whole numbers |
+| `float exp(float x)`, `log`, `log10`, `log2`, `log3` | natural logarithm and those to base 10, 2 and 3; the log of 0 is `-FLT_MAX`, of a negative number 0. `log2` and `log3` are exact for powers of 2 and 3 |
 | `float pow(float x, float y)` | multiplies for whole `y` below 1000, so that `pow(2, 10)` is exactly 1024; a negative `x` with a fraction in `y` gives 0 |
 | `float sin(float x)`, `cos`, `tan` | up to ±100,000; farther out a float says nothing about the angle, and `sin` and `cos` give 0 |
 | `float asin(float x)`, `acos`, `atan`, `atan2(float y, float x)` | |
 | `int math_chip(int use)` | 0: `+ - * /` leave the [math chip](../hardware/math-chip.md) alone. 1: they use it when there is one, as they do from the start. Returns 1 when they use it now. The results are the same; `FLOATS /T` shows the times |
 
 A program that uses no float gets none of this: `printf` links its part for `%f` only when a `float` is given to a function with `...` parameters.
+
+## `matrix.h`
+
+Tables of real numbers. A matrix is an array of `float`, one row behind the other: the number in row r and column c, both from 0, is `a[r * cols + c]`. `mat_mul(to, a, b, rows, inner, cols)`, `mat_turn` (rows become columns), `mat_unit`, `mat_dot`, `mat_det`; `mat_solve(a, right, size, cols)` finds x with a · x = right, puts it into `right` and uses up `a`; `mat_invert(to, a, size)`. The last two answer 0 when there is no single answer. Before each division the largest number of the column goes to the top, which keeps the errors small.
 
 ## `expr.h`
 
@@ -299,7 +323,7 @@ Streams over the network, and who is there. The rules of a stream are in [networ
 | `int stream_write(struct stream *s, const void *from, int count)`, `stream_puts` | the count, or an error. Up to three blocks may still be under way; the later calls look after them, and an error can come from an earlier write |
 | `int stream_flush(struct stream *s)` | waits until the other side has everything: 0, or an error |
 | `int stream_read(struct stream *s, void *to, int most)` | waits for at least one tryte; 0 when the other side has ended |
-| `int stream_write_bytes(struct stream *s, const void *from, int count)`, `int stream_read_bytes(struct stream *s, void *to, int most)` | the same for files and messages of bytes: 7 bytes travel in 4 trytes. Other trytes arrive too, but save nothing. Both sides must use them for the same part of the conversation; what the other side cannot have written gives `E_DAMAGED` |
+| `int stream_write_bytes(struct stream *s, const void *from, int count)`, `int stream_read_bytes(struct stream *s, void *to, int most)` | the same for files and messages of bytes: 7 bytes travel in 4 trytes. That is for slow wires. Over the network of the machine use `stream_write`: it is faster, and packs small characters by itself. Other trytes arrive too, but save nothing. Both sides must use them for the same part of the conversation; what the other side cannot have written gives `E_DAMAGED` |
 | `int stream_gets(struct stream *s, char *line, int size)` | one line without its end: 1, or 0 when there is none |
 | `int stream_end(struct stream *s)` | waits until the other side has everything; nothing more to write, reading goes on |
 | `void stream_abort(struct stream *s)` | breaks off: the other side gets an error instead of an end |
@@ -349,6 +373,23 @@ The pins and counters of the header J10. A pin is a number: `PIN_A(0)` to `PIN_A
 | `pins_mode`, `pins_write`, `pins_read`, `pins_wait` | the same for many pins at once: a word with one trit for each, `PIN_TRIT(pin)` is the trit of one ([system-calls.md](system-calls.md#pins-and-counters)) |
 | `counter_start`, `counter_stop`, `counter_read`, `counter_wait` | the counters -1, 0 and 1. Their pin is + while more than `compare` is left, then - |
 | `int cycles_in(int microseconds)` | how many cycles that is at the present speed, for the period of a counter |
+
+## `watch.h`
+
+Who touches this memory, and where does the time go? The functions ask the bus watcher U26 ([watch-chip.md](../hardware/watch-chip.md)). It belongs to one program at a time. The sample `CULPRIT.C` finds the thread that writes behind the end of a table.
+
+| Function | What it does |
+|---|---|
+| `int watch_place(int place, const void *address, int trytes, int kind)` | watches this memory; place -1, 0 or 1; `WATCH_READS`, `WATCH_WRITES` or `WATCH_BOTH`. 0 trytes: no longer |
+| `int watch_wait(struct touch *t, int milliseconds)` | sleeps until something touches a place: 1, or 0 when the time is over. `t->address`, `place`, `direction` (1 read, -1 written), `by_chip`, `pid`, `thread`, `code`, `more` |
+| `int bus_start(void)`, `int bus_stop(void)` | all counters begin at 0; they stand still |
+| `int bus_count(int which)` | `BUS_INSTRUCTIONS`, `BUS_FETCHES`, `BUS_READS`, `BUS_WRITES`, `BUS_HITS`, `BUS_PORTS`, `BUS_WAITS`, `BUS_ASLEEP`, `BUS_LENT` |
+
+A load that the data cache answers does not go over the bus and is not seen. All writes are.
+
+## `bios.h`
+
+The services of the ROM, for programs in `C:\BOOT` that run without TernDOS: text, keys, sectors, time and sound. All are on the page about the [BIOS](bios.md#the-services). Under TernDOS they do not work.
 
 ## `dos.h`
 
@@ -449,7 +490,7 @@ A mutex, a semaphore and a condition need no preparation: all zeros is a free mu
 
 A shared variable that another thread changes should be `volatile`, or be read only between `mutex_lock` and `mutex_unlock`. Otherwise the compiler may keep it in a register.
 
-Measured costs: lock and unlock 164 cycles while nobody waits; start and join about 14,000 cycles; `malloc` and `free` together about 500 cycles once there are threads, about 100 before.
+Measured costs: lock and unlock 133<!--=kernel.lock--> cycles while nobody waits; start and join about 14,000 cycles; `malloc` and `free` together about 500 cycles once there are threads, about 100 before.
 
 ## `tools.h`
 
@@ -577,15 +618,34 @@ Graphics mode: one picture of **243 × 162 pixels** (`GR_WIDTH`, `GR_HEIGHT`), *
 | `void gr_save(int x, int y, int width, int height, char *to)`, `void gr_draw(..., const char *from)` | a part of the picture to ordinary memory, and back or elsewhere |
 | `void gr_makemask(int *mask, const char *bits, int width, int height)` | makes a mask for `gr_stamp`: `bits` has one trit per pixel, the leftmost lowest, and `(width + 8) / 9` trytes per row; `mask` needs `(width + 5) / 6 * height` words |
 | `void gr_stamp(int x, int y, int width, int height, const int *mask, int color, int back)` | one colour through a mask; `back` is the colour between, or `GR_NONE` |
+| `void gr_sprite(int x, int y, int width, int height, const char *bits, int plus, int zero, int minus)` | a picture of three colours, one trit for each pixel, `bits` as for `gr_makemask`. A colour may be `GR_NONE`: such pixels leave what is there. With `GR_WHITE, GR_NONE, GR_BLACK` a figure has light, dark and transparent parts, and nine pixels fit into a tryte. Binary computers need two bits for that, and one of the four values is left over |
 | `int gr_print(int x, int y, const char *text, int color, int back, const struct gr_font *font)` | a string with a background or `GR_NONE`, in the font given or, with `NULL`, the built-in one; returns the next x |
 | `int gr_textwidth(const char *text, const struct gr_font *font)` | its width in pixels |
 | `void gr_palette(int color, int value)` | in **text** mode and fine graphics: gives the colour -13..13 a new 9-trit value |
+
+### What drawing costs
+
+The loops are written in assembly (`os/lib/draw.asm`), because a compiler cannot keep the ten values of a line in eight registers. Measured on 2027-01-01 in normal graphics at 5 MHz, in cycles, with the C version of the day before beside it:
+
+| What | In C | Now | For each pixel |
+|---|---|---|---|
+| `gr_line`, 150 pixels | 21,500 | 3,000 | 20 |
+| `gr_vline`, 150 pixels | 16,000 | 2,200 | 15 |
+| `gr_circle`, radius 60 | 41,000 | 3,800 | 11 |
+| `gr_text`, 25 letters | 59,600 | 9,200 | 370 for a letter |
+| `gr_sprite`, 18 x 18 | 12,800 | 6,300 | 20 |
+| `gr_fill`, 150 x 150 | 61,000 | 37,000 | 1.6 |
+| `gr_copy`, the whole picture 8 rows up or down | 162,000 | 94,000 | 2.5 |
+
+Large rectangles go to the block mover of the board. `gr_pixel` has stayed in C: it costs about 55 cycles, and most of them are the call and the four comparisons with the edges. Whoever draws thousands of single pixels takes `gr_address()` and writes there.
+
+The loops get their work in one common place, so only **one thread of a program** may draw at a time. With several, put a mutex around the calls.
 
 ### Fine graphics
 
 `int gr_openfine(void)` opens a picture of **648 × 486 square pixels** instead, with **27 colours** (-13 to 13, the same as for text; `gr_palette` changes them). `GR_PEN(r, g, b)` makes one from three parts that are -1, 0 or 1. All functions above work in it. `gr_width` and `gr_height` always say how large the open picture is; `GR_WIDTH` and `GR_HEIGHT` are the size of the first mode only.
 
-A tryte holds three pixels, the leftmost one in its lowest trits, and a row has 216 trytes. The loops for rectangles and letters (`os/lib/fine.asm`) therefore work on whole words of six pixels, and their speed depends little on where a rectangle begins. Measured at 5 MHz, in milliseconds:
+A tryte holds three pixels, the leftmost one in its lowest trits, and a row has 216 trytes. The loops for rectangles and letters (`os/lib/fine.asm`; lines, circles and sprites are in `os/lib/draw.asm`) therefore work on whole words of six pixels, and their speed depends little on where a rectangle begins. Measured at 5 MHz, in milliseconds:
 
 | What | ms | What | ms |
 |---|---|---|---|
@@ -594,11 +654,12 @@ A tryte holds three pixels, the leftmost one in its lowest trits, and a row has 
 | `gr_copy` 300 × 200, up or down | 15 to 28 | `gr_save` or `gr_draw`, 120 × 200 | 17 |
 | `gr_copy` 300 × 200, to the left | 28 | the same, 12 × 18 (a mouse pointer) | 1 |
 | `gr_copy` 300 × 200, to the right in the same rows | 31 to 56 | `gr_box` 300 × 200 | 3 |
-| `gr_copy` of the whole screen 8 rows up | 54 | `gr_line` from corner to corner | 27 |
+| `gr_copy` of the whole screen 8 rows up | 54 | `gr_line` from corner to corner | 5 |
+| `gr_circle`, radius 100 | 4 | `gr_disc`, radius 100 | 25 |
 
 Fastest are text at an x that is a multiple of 3, and copies that move by a multiple of 3 pixels sideways: their whole trytes go to the block mover of the board when the rectangle is large enough, and only the edges to the processor. A `struct gr_font` describes a font of your own: its height, first character and number of characters, one width for all or a table, and the masks of all letters one behind the other, up to 6 pixels wide (`strips` 1; fast) or 12 (`strips` 2). `gr_smallfont()` returns the built-in one.
 
-59,049 trytes of video memory from `GR_SPARE` on are free for the program with the fine picture, for example for things it copies often. A program in graphics mode on another console writes into 39,366 of them.
+59,049 trytes of video memory from `GR_SPARE` on are free for the program with the fine picture, for example for things it copies often. Open the picture first: until then the text screens may be using them. A program in graphics mode on another console writes into 39,366 of them.
 
 Example (`PICTURE.C`): a fan of rainbow lines with a disc and text:
 
@@ -722,6 +783,8 @@ Files, numbers and texts of binary computers. Bytes are *loose* here: one, 0 to 
 | `bin_read_real(&value, bytes, size, how)`, `bin_write_real(bytes, value, size, how)` | IEEE numbers of 2, 4 or 8 bytes to and from `float`, the nearest there is. They return `REAL_NUMBER` 0, `REAL_LARGE`, `REAL_SMALL`, `REAL_INFINITE`, `REAL_NAN`, or -1 |
 | `bin_read_digits(r, words, &exponent, bytes, size, how, base)`, `bin_write_digits(...)` | The same without the limits of a `float`: a wide number times a power of 10 or 3 |
 | `u32_add`, `u32_sub`, `u32_mul`, `u32_and`, `u32_or`, `u32_xor`, `u32_not`, `u32_shl`, `u32_shr`, `u32_rol`, `u32_ror`, `u32_compare`, `u32_set`, `u32_read`, `u32_write` | Arithmetic modulo 2³² for algorithms that were made for binary machines. A number is `int x[2]`, the lower 16 bits first |
+| `u32_div(quotient, rest, a, b)` | 32 bits without signs. By 0 the quotient is 4294967295 and the rest is `a` |
+| `u32_order(r, a, b, order, upper)`, `int_order(&a, b, order)` | One order for the [binary coprocessor](../hardware/binary-chip.md): `U32_AND` to `U32_ROTATE`, with 32 bits or with whole numbers. They return the status, or 0 on a machine without an operating system. `u32_mul`, `u32_div` and `bin_crc32` use the chip by themselves; for the other `u32_` functions the way there is longer than the work |
 | `bin_read_text(text, room, bytes, count, &job)`, `bin_write_text(bytes, room, text, count, &job)` | Texts in `TEXT_UTF8`, `TEXT_UTF16`, `TEXT_UTF16BE`, `TEXT_LATIN1`, `TEXT_CP437`, in pieces of any length. `struct bintext` says what to put in place of a character that cannot be taken over (0: stop there) and counts them |
 | `bin_text_mark(bytes, count, &code)` | The mark at the start of some texts: its length, or 0 |
 | `bin_crc32(crc, bytes, count)`, `bin_sum16(&sum, bytes, count)` | The sum of ZIP and PNG, and that of the Internet protocols, in pieces |

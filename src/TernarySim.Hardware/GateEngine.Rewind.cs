@@ -64,7 +64,7 @@ public sealed partial class GateEngine
         _cpu.CopyTo(target);
         if (IsLive)
         {
-            T18.Store(_simulator, Board.CpuPath, target);
+            T18.Store(_simulator, Board.CpuPath, target, _guard);
             GoBefore(target, 0);
         }
     }
@@ -101,7 +101,7 @@ public sealed partial class GateEngine
             return;
         }
         Tail tail = _tail ??= new Tail(_simulator);
-        T18.Store(_simulator, Board.CpuPath, _cpu);
+        T18.Store(_simulator, Board.CpuPath, _cpu, _guard);
         if (tail.HasHalfWritten)
         {
             // The first of two trytes in different frames is in memory already. The instruction is undone, and SWP must find the old one when it runs again.
@@ -201,7 +201,7 @@ public sealed partial class GateEngine
         if (tail.ChangesGuard)
         {
             CpuState now = new CpuState();
-            T18.Store(_simulator, Board.CpuPath, now);
+            T18.Store(_simulator, Board.CpuPath, now, _guard);
             _beforeMemory = _beforeMemory with { Guard = now };
             _beforeWriteback = _beforeWriteback with { Guard = _beforeWriteback.Guard ?? now };
         }

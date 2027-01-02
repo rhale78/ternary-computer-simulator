@@ -113,6 +113,13 @@
 #define SYS_WAITUNTIL  106
 #define SYS_FENCE      107             /* the last page of a block from SYS_ALLOC belongs to nobody from now on, see heap.c */
 #define SYS_FILECOPY   108             /* the disk copies from one open file of drive C to another, see dos_filecopy */
+#define SYS_HELD       109             /* is the key with this code down? */
+#define SYS_VOICE      110             /* side and envelope of a voice of the sound chip */
+#define SYS_WATCHPLACE 111             /* the bus watcher, see watch.h */
+#define SYS_WATCHWAIT  112
+#define SYS_BUSCOUNT   113
+#define SYS_OWNMEMORY  114             /* (behind, &length): the next stretch of memory that belongs to the program, or 0 */
+#define SYS_CHECKSUM   115             /* (sum, bytes, count): CRC-32 with the binary coprocessor, see bin_crc32 */
 
 /* Errors */
 #define E_FAILED   -1
@@ -131,6 +138,8 @@
 #define E_NOTEMPTY -14
 #define E_UNFIT    -15    /* drive H: a file of bytes takes 0 to 255, a text no negative characters */
 #define E_DAMAGED  -16    /* drive H: a .TRB file whose head, length or check sum is wrong */
+#define E_LIBRARY  -18    /* a shared library that the program was built with is not in C:\STORE, or is another one than it says */
+#define E_MANYPROG -17    /* no process slot is free: 27 programs and threads at most */
 
 /* open modes, seek origins, spawn flags */
 #define O_READ    0
@@ -179,6 +188,7 @@ struct dirent {
     char reserved[2];
 };
 
+#define CON_NO_PAGE 4374      /* second argument of SYS_CONINFO: only the size and the cursor */
 struct coninfo  { int cols; int rows; int page; int attr; int col; int row; int console; };
 struct mouse    { int col; int row; int buttons; int wheel; int px; int py; };
 struct datetime { int year; int month; int day; int hour; int minute; int second; int weekday; int millis; };
@@ -187,6 +197,18 @@ struct datetime { int year; int month; int day; int hour; int minute; int second
 
 struct meminfo  { int total; int free; int largest; int kernel; int upper; int upper_free; };   /* upper: how much of `total` is upper RAM, 0 on a machine without it */
 struct diskinfo { int total; int free; int sector; char label[17]; };   /* label: "" when there is none */
+/* watch_wait() tells: something has touched a place that is watched. */
+struct touch {
+    int address;            /* where the transfer began */
+    int place;              /* -1, 0 or 1 */
+    int direction;          /* 1 it was read, -1 written */
+    int by_chip;            /* 1: by the disk controller, the network or the block mover. Then the rest says who was running meanwhile */
+    int pid;
+    int thread;             /* what thread_self() says there */
+    int code;               /* a few instructions behind the one that did it, or 0: the system did it for the program */
+    int more;               /* 1: there were others since. They are not kept */
+};
+
 struct procinfo { int pid; int parent; int state; int console; int base; int size; int ticks; char *name; };
 
 /* What blockfind(at, count, what, how) looks for */
@@ -403,6 +425,9 @@ struct inetport {
 #define STYLE_UNDERLINE   729
 #define STYLE_BLINK       2187
 #define STYLE_BOLD        6561
+#define STYLE_STRIKE     (-729)           /* the other side of the same trits: not with STYLE_UNDERLINE, */
+#define STYLE_ITALIC     (-2187)          /* not with STYLE_BLINK, */
+#define STYLE_DIM        (-6561)          /* not with STYLE_BOLD */
 #define BLACK      -13
 #define DARKBLUE   -12
 #define BLUE       -11

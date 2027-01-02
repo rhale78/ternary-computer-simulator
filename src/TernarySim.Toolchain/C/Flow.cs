@@ -47,10 +47,10 @@ internal static class Bits
 /// <summary>What an instruction reads and writes, and the shape of the flow between blocks.</summary>
 internal static class Flow
 {
-    /// <summary>True for instructions that also move the pointer they go through.</summary>
+    /// <summary>True for instructions that also change A: they move the pointer they go through, or leave the remainder there.</summary>
     public static bool Steps(Ins ins)
     {
-        return ins.Op is IrOp.LoadStep or IrOp.StoreStep or IrOp.LoadBack or IrOp.StoreBack;
+        return ins.Op is IrOp.LoadStep or IrOp.StoreStep or IrOp.LoadBack or IrOp.StoreBack or IrOp.DivideBoth;
     }
 
     public static int Uses(Ins ins, Span<int> into)

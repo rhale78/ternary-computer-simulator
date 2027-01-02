@@ -20,7 +20,8 @@ struct operation {
 };
 
 #define LOWEST -33
-/* From operation -33 to 30. Holes have no name. */
+#define HIGHEST 35
+/* From operation -33 to 35. Holes have no name. */
 static const struct operation operations[] = {
     { "OUT", OUTPUT, -1, 0 },      { "IN", INPUT, -1, 0 },        { NULL },
     { "STT", STORE_DOWN, -1, -1 }, { "LDT", LOAD_DOWN, -1, -1 },  { "STT", STORE_UP, -1, -1 },
@@ -43,7 +44,9 @@ static const struct operation operations[] = {
     { "SHR", ALU, -1, 0 },         { "ROL", ALU, -1, 0 },         { "NTI", UNARY, -1, -1 },
     { "PTI", UNARY, -1, -1 },      { "MUL", ALU, -1, 1 },         { "MULH", ALU, -1, 1 },
     { "DIV", ALU, -1, 1 },         { "MOD", ALU, -1, 1 },         { "SET", SETCC, -1, -1 },
-    { "CNS", ALU, -1, 1 },         { "DAA", UNARY, -1, -1 },      { "DAS", UNARY, -1, -1 }
+    { "CNS", ALU, -1, 1 },         { "DAA", UNARY, -1, -1 },      { "DAS", UNARY, -1, -1 },
+    { "DOT", ALU, -1, 1 },         { NULL },
+    { "MULW", ALU, -1, -1 },       { NULL },                      { "DIVM", ALU, -1, -1 }
 };
 
 /* All indexed from -4 to 4. */
@@ -83,7 +86,7 @@ int disassemble(int address, char *text)
     char *condition = conditions[rs + 4];
     char place[27];
     const struct operation *o = &operations[op - LOWEST];
-    if (op < LOWEST || op > 30 || o->name == NULL || form < o->first || form > o->last) {
+    if (op < LOWEST || op > HIGHEST || o->name == NULL || form < o->first || form > o->last) {
         return unknown(text, tryte);
     }
     put_base(place, s, value);

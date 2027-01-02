@@ -144,13 +144,13 @@ export const DEEPER: Lesson[] = [
       },
       {
         title: 'Keep a copy',
-        text: `Programs use the same places again and again, above all in loops. So the processor keeps copies in two small memories of 729 trytes each, one
+        text: `Programs use the same places again and again, above all in loops. So the processor keeps copies in two small memories of 2,187 trytes each, one
           for [[u1/icache|instructions]] and one for [[u1/dcache|data]].
 
           Each address has exactly one place where its copy may lie. Beside each tryte lies a **tag**, the upper part of the address, which says whose
           copy it is. If the tag matches, that is a **hit**, and the answer comes in the same cycle.
 
-          The processor can also be built with caches of 2,187 trytes each: **Hardware**, **Large caches**. This lesson speaks of the small ones.`,
+          The processor can also be built with caches of 729 trytes each: switch **Large caches** off in **Hardware**. This lesson speaks of the large ones.`,
         task: {
           text: 'Open the view of the caches and watch hits and misses.',
           done: { when: 'view', view: 'caches' },
@@ -159,16 +159,16 @@ export const DEEPER: Lesson[] = [
       },
       {
         title: 'Two addresses, one place',
-        text: `Addresses that lie 729 apart share a place and drive each other out. A program that hops between two such addresses misses every time, although the
+        text: `Addresses that lie 2,187 apart share a place and drive each other out. A program that hops between two such addresses misses every time, although the
           cache is almost empty.
 
           Real processors soften this by giving each address several possible places. That needs more comparators, and they all have to work in the same
           cycle.`,
         widget: {
           kind: 'quiz',
-          question: 'A loop walks through 1,000 words again and again. How many of its reads hit?',
+          question: 'A loop walks through 2,000 words again and again. How many of its reads hit?',
           answers: [
-            { text: 'Almost all, after the first round', why: '1,000 words are 2,000 trytes, and the cache holds 729. The end of the row drives out its beginning.' },
+            { text: 'Almost all, after the first round', why: '2,000 words are 4,000 trytes, and the cache holds 2,187. The end of the row drives out its beginning.' },
             { text: 'Few', right: true, why: 'When the walk starts again, the copies of the first words are long gone. Work on pieces that fit, and the same job becomes much faster.' },
             { text: 'Exactly half', why: 'There is no such rule. It depends on what fits and in which order it is used.' },
           ],

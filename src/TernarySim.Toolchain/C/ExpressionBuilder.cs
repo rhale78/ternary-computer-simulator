@@ -721,6 +721,7 @@ internal sealed class ExpressionBuilder(DiagnosticBag bag, TranslationUnit unit,
             int value = kind switch
             {
                 BinaryOp.Consensus => T3.Consensus(a.Value, b.Value),
+                BinaryOp.Dot => T3.Dot(a.Value, b.Value),
                 BinaryOp.MulHigh => (int)((((long)a.Value * b.Value) - T3.Wrap18((long)a.Value * b.Value)) / T3.WordMod),
                 _ => Folding.Binary(op, a.Value, b.Value),
             };
@@ -1179,6 +1180,8 @@ internal sealed class ExpressionBuilder(DiagnosticBag bag, TranslationUnit unit,
                 return Unary(at, UnaryOp.Pti, arguments[0]);
             case "__cons":
                 return Arithmetic(at, BinaryOp.Consensus, "", arguments[0], arguments[1]);
+            case "__dot":
+                return Arithmetic(at, BinaryOp.Dot, "", arguments[0], arguments[1]);
             case "__mulh":
                 return Arithmetic(at, BinaryOp.MulHigh, "", arguments[0], arguments[1]);
             case "__trit" when arguments[1] is NumberExpr:

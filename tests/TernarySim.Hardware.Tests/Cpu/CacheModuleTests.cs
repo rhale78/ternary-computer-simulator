@@ -97,4 +97,87 @@ public sealed class CacheModuleTests
         Assert.True(hits > 300, $"Only {hits} hits.");
         Assert.True(large == hitsAbove > 100, $"{hitsAbove} hits in the upper RAM.");
     }
+
+    /// <summary>The bus listener and a cache: what another chip writes leaves, everything else stays, and no load ever sees an old tryte.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WhatAnotherChipWrites_LeavesTheCache(bool large)
+    {
+        Design whole = Design.Elaborate(T18.Build(new CpuOptions(LargeCache: large)));
+        ModuleBuilder b = new ModuleBuilder("ListenerAndCache");
+        b.ShareClock();
+        ModuleInstance listener = b.Add(whole.Find("listener").Cell, "listener",
+            ("DROP", b.Input("DROP", 1, NetRole.Control, true)), ("A", b.Input("A", 18, NetRole.Address)), ("SIZE", b.Input("SIZE", 1, NetRole.Control)));
+        ModuleInstance made = b.Add(whole.Find("icache").Cell, "icache",
+        [
+            ("ENABLE", b.Const(1, 1)), ("READ", b.Input("READ", 1, NetRole.Control, true)), ("ADDRESS", b.Input("ADDRESS", 18, NetRole.Address)), ("CLEAR", b.Input("CLEAR", 1, NetRole.Control, true)),
+            ("BUS_DONE", b.Input("BUS_DONE", 1, NetRole.Control, true)), ("BUS_DATA", b.Input("BUS_DATA", 27)),
+            .. Enumerable.Range(0, 3).SelectMany((int i) => new (string, Sig)[] { ("LOOK_INDEX" + i, listener["INDEX" + i]), ("LOOK_TAG" + i, listener["TAG" + i]), ("DROP" + i, listener["DROP" + i]) }),
+        ]);
+        b.Output("HIT", made["HIT"], NetRole.Control, true);
+        CircuitSimulator cache = new CircuitSimulator(Design.Elaborate(b.Build()), (InstanceNode node) => T18.CreateMacro(node)!);
+        int places = large ? 2187 : 729;
+        int last = large ? UpperMax - 3 : 2_391_481;
+        Random random = new Random(6);
+        Dictionary<int, int> held = new Dictionary<int, int>();
+        int Place(int address)
+        {
+            return ((address % places) + places) % places;
+        }
+        bool Served(int address)
+        {
+            return address >= -2_391_484 && address <= last;
+        }
+        int dropped = 0;
+        int spared = 0;
+        int hits = 0;
+        cache.Set("CLEAR", 1);
+        cache.Step();
+        cache.Set("CLEAR", -1);
+        for (int turn = 0; turn < 8000; turn++)
+        {
+            int address = T3.Wrap18((long)Places[random.Next(Places.Length)] + random.Next(-4, 5));
+            int other = T3.Wrap18((long)Places[random.Next(Places.Length)] + random.Next(-4, 5) + (random.Next(4) == 0 ? places : 0));
+            int size = random.Next(1, 4);
+            // Both at the same time: the processor may go on while another chip writes.
+            bool reads = random.Next(4) > 0;
+            bool drops = random.Next(2) == 0;
+            string context = $"turn {turn}, {(reads ? "reads " + address : "")} {(drops ? $"drops {size} at {other}" : "")}";
+            cache.Set("READ", reads ? 1 : -1);
+            cache.Set("ADDRESS", address);
+            cache.Set("DROP", drops ? 1 : -1);
+            cache.Set("A", other);
+            cache.Set("SIZE", size - 2);
+            bool here = reads && Served(address) && Enumerable.Range(address, 3).All((int a) => held.TryGetValue(Place(a), out int what) && what == a);
+            cache.Set("BUS_DONE", reads && !here && !drops ? 1 : -1);
+            cache.Settle();
+            Assert.True(cache.Get("HIT") == (here ? 1 : -1), context);
+            hits += here ? 1 : 0;
+            cache.Step();
+            if (reads && !here && !drops && Served(address))
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    held[Place(address + i)] = address + i;
+                }
+            }
+            if (drops && Served(other))
+            {
+                for (int i = 0; i < size; i++)
+                {
+                    if (held.TryGetValue(Place(other + i), out int what) && what == other + i)
+                    {
+                        held.Remove(Place(other + i));
+                        dropped++;
+                    }
+                    else
+                    {
+                        spared++;
+                    }
+                }
+            }
+        }
+        Assert.True(hits > 200 && dropped > 300 && spared > 300, $"{hits} hits, {dropped} dropped, {spared} others.");
+    }
 }

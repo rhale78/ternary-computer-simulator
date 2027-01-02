@@ -210,7 +210,7 @@ internal sealed class NetworkBench
         b.Output("HOLD", chip["HOLD_OUT"], NetRole.Control, true);
         b.Output("LINE", chip["TX"]);
         b.Output("IRQ", chip["IRQ"]);
-        b.Output("FLUSH", chip["FLUSH"]);
+        b.Output("DROP", chip["DROP"]);
         return Design.Elaborate(b.Build());
     }
 
@@ -280,8 +280,9 @@ internal sealed class NetworkBench
             Wrong += register == 4 ? T3.Mask(expected, 13) : 0;
             Lost += register == 4 ? T3.Shr(expected, 3) : 0;
         }
-        bool flush = _chip.Get("FLUSH") > 0;
-        int flushes = _model.CacheFlushes;
+        bool drop = _chip.Get("DROP") > 0;
+        bool changed = false;
+        _model.Memory.ChangedByChip = (int _, int _) => changed = true;
         if (owns && _chip.Get("DIRECTION") < 0)
         {
             int[] trytes = [T3.Lo(bus), T3.Hi(bus), _chip.Get("BUS2")];
@@ -297,7 +298,7 @@ internal sealed class NetworkBench
         {
             _model.WritePort(NetworkPort.Base + register, value);
         }
-        Assert.True(flush == _model.CacheFlushes > flushes, $"{place}: the caches are {(flush ? "" : "not ")}emptied.");
+        Assert.True(drop == changed, $"{place}: the chip says {(drop ? "" : "not ")}that it writes.");
         Fetched += way < 0 && _model.Network.Copy.Direction == 0 ? 1 : 0;
         Assert.Equal(_model.Network.Copy.ToString(), _transfer.ReadCopy().ToString());
         NetworkState expectedState = _model.Network.State;

@@ -27,6 +27,10 @@ int main(int argc, char **argv)
         check_program(program);
     }
     if (errors == 0 && argc >= 3) {
+        if (is_foreign_file(argv[2])) {
+            printf("TCT: %s belongs to the program and would be overwritten. Give it another name, or leave out /S.\n", argv[2]);
+            return EXIT_FAILURE;
+        }
         write_program(program, argv[2]);
         if (errors) {
             remove(argv[2]);

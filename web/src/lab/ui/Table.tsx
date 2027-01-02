@@ -3,6 +3,7 @@ import { CopyIcon } from '@phosphor-icons/react/dist/csr/Copy';
 import { DownloadSimpleIcon } from '@phosphor-icons/react/dist/csr/DownloadSimple';
 import { Button, classes, Empty, toast, TritText } from '../../design';
 import { partOf } from '../model/circuit';
+import { INPUTS } from '../model/library';
 import { pieceOf, presentRow, tableText, truthTable, valuesOf } from '../sim/table';
 import { signOf } from '../sim/words';
 import type { Bench } from '../work/bench';
@@ -36,7 +37,7 @@ export function TablePanel({ bench }: { bench: Bench }) {
   const set = (levels: Uint8Array): void => {
     bench.setInputs(valuesOf(table.inputs, levels));
   };
-  const settable = table.inputs.every((column) => partOf(circuit, column.part) !== undefined);
+  const settable = table.inputs.every((column) => INPUTS.has(partOf(circuit, column.part)?.type ?? ''));
   /** The rows are one stop of the Tab key. The arrow keys go from row to row and set the switches on the way. */
   const walk = (event: KeyboardEvent<HTMLElement>, at: number): void => {
     const to = { ArrowUp: at - 1, ArrowDown: at + 1, Enter: at, ' ': at }[event.key];

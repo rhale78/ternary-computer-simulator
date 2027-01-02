@@ -97,7 +97,21 @@ public sealed class BasicInEditTests
         List<string> lines = [];
         foreach (string[] list in new[] { words.Where(w => w != "REM").ToArray(), functions })
         {
-            lines.AddRange(list.Chunk(9).Select(part => string.Join(": ", part)));      // statements, or DATA would swallow the next word
+            // Statements, or DATA would swallow the next word. As many in a line as fit into the window, so that all lines are to be seen.
+            string line = list[0];
+            foreach (string word in list[1..])
+            {
+                if (line.Length + word.Length > 74)
+                {
+                    lines.Add(line);
+                    line = word;
+                }
+                else
+                {
+                    line += ": " + word;
+                }
+            }
+            lines.Add(line);
         }
         EditSystem edit = Start(Source, (Source, string.Join('\n', lines) + "\n"));
         int keyword = Colour(edit, lines[0], "AND");

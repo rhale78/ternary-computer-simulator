@@ -131,7 +131,8 @@ __sha256_rounds:
         MOV   A, E
         SHA_STORE Y+2
         ADD   Y, Y, 12
-        CMP   Y, __sha_words+768
+        MOV   B, __sha_words+768        ; in two steps since 2027-01-02, for the shared library
+        CMP   Y, B
         JNE   .word
 
 ; ---- 64 rounds ----
@@ -233,7 +234,8 @@ __sha256_rounds:
         SHA_STORE X+26
         ADD   X, X, 16
         ADD   Y, Y, 12
-        CMP   Y, __sha_words+768
+        MOV   B, __sha_words+768
+        CMP   Y, B
         JNE   .round
         POP   FP
         POP   Y

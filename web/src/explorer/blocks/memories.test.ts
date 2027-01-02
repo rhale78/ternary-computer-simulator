@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CACHE, LARGE_CACHE, NETWORK_MEMORY, ROM } from './memories';
+import { CACHE, SMALL_CACHE, NETWORK_MEMORY, ROM, TAG_COPY } from './memories';
 import { DEVICES, dice, PARTS, pinsOf, wiresOf, type Levels } from './testing';
 import type { BlockPlan } from './types';
 
@@ -38,12 +38,12 @@ describe('the inside of the ROM', () => {
   });
 });
 
-describe.each([[CACHE, 121], [LARGE_CACHE, 364]] as const)('the inside of a cache memory, $cell', (diagram, last) => {
+describe.each([[CACHE, 364], [SMALL_CACHE, 121]] as const)('the inside of a cache memory, $cell', (diagram, last) => {
   it('shows entry, tag and data as the memory gives them', () => {
     const next = dice(5);
     for (let round = 0; round < 300; round++) {
-      const [index, data, tag, inUse, write, clear] = [next(-last, last), next(-9841, 9841), next(-3280, 3280), next(0, 1), next(-1, 1), next(-1, 1)];
-      const pins = pinsOf(PARTS[diagram.cell]!, { INDEX: index, DATA_IN: 7, TAG_IN: -5, WRITE: write, CLEAR: clear, DATA: data, TAG: tag + 6561 * inUse });
+      const [index, data, tag, inUse, write, clear, drop] = [next(-last, last), next(-9841, 9841), next(-3280, 3280), next(0, 1), next(-1, 1), next(-1, 1), next(-1, 1)];
+      const pins = pinsOf(PARTS[diagram.cell]!, { INDEX: index, DATA_IN: 7, TAG_IN: -5, WRITE: write, CLEAR: clear, LOOK: 3, DROP: drop, DATA: data, TAG: tag + 6561 * inUse });
       const facts = diagram.derive(pins, null, 'sram');
       expect(facts.line! * 9 + facts.place!).toBe(index);
       expect(facts.inUse).toBe(inUse === 1);
@@ -52,8 +52,25 @@ describe.each([[CACHE, 121], [LARGE_CACHE, 364]] as const)('the inside of a cach
       // CacheSram.ClockEdge: clearing wins over writing.
       expect(facts.clears).toBe(clear > 0);
       expect(facts.writes).toBe(write > 0 && clear <= 0);
+      expect(facts.drops).toBe(drop > 0 && clear <= 0);
       expect(diagram.faces(facts)['data_cells']).toMatchObject({ kind: 'cells', way: facts.writes ? 'write' : 'read' });
     }
+  });
+});
+
+describe('the inside of the second copy of the tags', () => {
+  it('shows the tag that the bus listener asks for, and what the clock edge will do', () => {
+    const at = (levels: Record<string, number>) => {
+      const facts = TAG_COPY.derive(pinsOf(PARTS['CacheTagCopy']!, { INDEX: 0, TAG_IN: 0, WRITE: -1, CLEAR: -1, DROP: -1, LOOK: -50, TAG: 6561 - 12, ...levels }), null, 'tag_copy');
+      const face = TAG_COPY.faces(facts)['tag_cells']!;
+      return { facts, text: face.kind === 'cells' ? face.text : '' };
+    };
+    expect(at({}).facts).toMatchObject({ inUse: true, tag: -12 });
+    expect(at({}).facts.line! * 9 + at({}).facts.place!).toBe(-50);
+    expect(at({ DROP: 1 }).text).toBe('this entry goes');
+    expect(at({ DROP: 1, CLEAR: 1 }).text).toBe('all entries go');
+    expect(at({ WRITE: 1 }).text).toBe('takes a new tag');
+    expect(at({ TAG: -12 }).text).toBe('not in use');
   });
 });
 
@@ -76,7 +93,7 @@ describe('the inside of the frame memory', () => {
 describe('the selectors of the memories', () => {
   it('leave the words in them free of the way to the chosen column', () => {
     // The name is written from x 9 on, 5.2 for a letter as measured in a picture, and the way comes up from the pins below.
-    for (const diagram of [ROM, CACHE, LARGE_CACHE] as { blocks: Record<string, BlockPlan> }[]) {
+    for (const diagram of [ROM, CACHE, SMALL_CACHE] as { blocks: Record<string, BlockPlan> }[]) {
       for (const [name, plan] of Object.entries(diagram.blocks).filter(([key]) => /(column|data|tag)_selector/.test(key))) {
         const words = 9 + name.replace(/_\d$/, '').length * 6;
         for (const [side, x] of Object.values(plan.pins)) {

@@ -66,6 +66,7 @@ public sealed class ConsoleTests
                 print("\e[2J\e[5;10Hhere\e[31;44mred\e[0m");
                 print("\e[10;1Habcdef\e[3D\e[K");
                 print("\e[1;4;97mbold\e[0m\e[7mswap\e[0m");
+                print("\e[12;1H\e[3;9mlean\e[23;29mup");
                 print("\e[20;1Htab\tstop\e[?25l");
                 __syscall(SYS_CONINFO, &c, 0, 0, 0);
                 print("\e[22;1H");
@@ -84,6 +85,8 @@ public sealed class ConsoleTests
         Assert.Contains("row=19", system.Screen);
         Assert.Equal(-4 + (27 * -12), Attribute(system, 4, 13));                        // dark red on dark blue
         Assert.Equal(13 - 351 + (729 * (9 + 1)), Attribute(system, 9, 3));              // white, bold, underlined
+        Assert.Equal(0 - 351 + (729 * (-3 - 1)), Attribute(system, 11, 0));             // leaning, struck through
+        Assert.Equal(0 - 351, Attribute(system, 11, 4));
         Assert.Equal(-13, Attribute(system, 9, 7));                                     // black on grey
         Assert.Equal(-1, system.Session.Computer.Video.Shape);
     }

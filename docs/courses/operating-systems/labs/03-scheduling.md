@@ -31,7 +31,7 @@ Run six at once (`burn 3000 & ...`).
 
 ## 4. Slice and switch: arithmetic
 
-The tick is 10 ms, the slice 9 ticks, the processor 5,000,000 cycles per second, and a `yield` costs about 1,168 cycles (the kernel's own speed test).
+The tick is 10 ms, the slice 9 ticks, the processor 5,000,000 cycles per second, and a `yield` costs about 460 cycles (the kernel's own speed test).
 
 9. A slice in cycles: ______
 10. The cost of a switch as a part of a slice, in percent: ______

@@ -1,6 +1,7 @@
 import { JOINT, newPart, partOf, sameEnd, type Circuit, type End, type Part, type Turn } from './circuit';
 import { Draft } from './draft';
 import { boundsOf, boxOf, nearest, overlaps, pinPoint, shift, tidy, type Box, type Spot } from './geometry';
+import { freshContact, isContact } from './contacts';
 import { INPUTS, INSTRUMENTS, isInstrument, type PartLibrary, type Side } from './library';
 import { Netlist } from './nets';
 import { RouteMap, type Terminal } from './route';
@@ -14,7 +15,11 @@ export type NewPart = Pick<Part, 'type' | 'x' | 'y'> & Partial<Part>;
 
 export function addPart(circuit: Circuit, library: PartLibrary, part: NewPart): Circuit {
   const draft = new Draft(circuit, library);
-  const { id: _, ...plain } = newPart(0, part.type, part.x, part.y, { ...part, name: part.name ?? freshName(circuit, part.type) });
+  const { id: _, ...plain } = newPart(0, part.type, part.x, part.y, {
+    ...part,
+    name: part.name ?? freshName(circuit, part.type),
+    ...(isContact(part.type) && { value: part.value ?? freshContact(circuit, part.type) }),
+  });
   const added = draft.addPart(plain);
   draft.follow(new Set([added.id]));
   return joinTouching(draft.done(), library, new Set([added.id]));
@@ -320,7 +325,10 @@ export function paste(circuit: Circuit, library: PartLibrary, piece: Circuit, dx
   let named = circuit;
   for (const { id, ...part } of piece.parts) {
     const taken = part.name !== '' && part.type !== 'text' && named.parts.some((other) => other.name === part.name);
-    const made = draft.addPart({ ...part, x: part.x + dx, y: part.y + dy, name: taken ? freshName(named, part.type) : part.name });
+    const made = draft.addPart({ ...part, x: part.x + dx, y: part.y + dy, name: taken ? freshName(named, part.type) : part.name,
+      // Two answers on one pin fight, two readers of one pin do not.
+      ...(part.type === 'topin' && named.parts.some((other) => other.type === 'topin' && other.value === part.value) && { value: freshContact(named, 'topin') }),
+    });
     ids.set(id, made.id);
     named = { ...named, parts: [...named.parts, made] };
   }

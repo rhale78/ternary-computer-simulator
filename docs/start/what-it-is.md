@@ -16,7 +16,7 @@ This project is such a computer, built in software, down to the last transistor.
 
 | Name | What it is |
 |---|---|
-| **TERN-1** | the computer that is imagined: a processor called **T18** (it works on numbers of 18 ternary digits), a board of 25 chips, a disk, a screen, a keyboard, a mouse, three voices of sound, a serial plug and a network plug |
+| **TERN-1** | the computer that is imagined: a processor called **T18** (it works on numbers of 18 ternary digits), a board of 27 chips, a disk, a screen, a keyboard, a mouse, three voices of sound, a serial plug and a network plug |
 | **TernarySim** | the program that runs on your own computer and plays TERN-1, so that you can use it and look inside it |
 
 TERN-1 has an operating system of its own, **TernDOS**, that looks like the DOS of the 1980s. It also has a graphical desktop (`WIN`), four programming languages and about 70 programs, with more than 60 samples to read and change. [What is included](what-is-included.md) lists them all.

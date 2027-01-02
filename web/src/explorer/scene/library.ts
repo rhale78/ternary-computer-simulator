@@ -1,3 +1,6 @@
+import { IN_PAGE } from '../../local/mode';
+import { answerWorker } from '../../local/relay';
+import { ask } from '../../net/ask';
 import { cells } from '../../net/api';
 import { isSwitching, type CellDto, type InstanceDto, type TransistorDto } from '../../net/protocol';
 import { Blocks, VIEWS } from '../blocks';
@@ -161,6 +164,9 @@ export class Library {
   ) {
     this.worker = new Worker(new URL('../layout/layout.worker.ts', import.meta.url), { type: 'module' });
     this.worker.onmessage = (message: MessageEvent<LayoutAnswer>) => {
+      if (IN_PAGE && answerWorker(message, ask)) {
+        return;
+      }
       const { name, layout, error } = message.data;
       const wait = this.waiting.get(name);
       this.waiting.delete(name);

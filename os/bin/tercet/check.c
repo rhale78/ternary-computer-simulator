@@ -29,6 +29,9 @@ int comparable(struct type *t)
     if (t->kind == T_OBJECT) {
         return member(t->class, name_of("<=>")) != NULL;
     }
+    if (t->kind == T_POINTER) {
+        return 1;
+    }
     return t->kind <= T_TEXT && t->kind != T_NONE && t->kind != T_NOTHING;
 }
 
@@ -64,11 +67,23 @@ struct type *common(struct type *a, struct type *b)
 
 /* --- conversions --- */
 
-static const char *hint(struct type *from, struct type *to)
+static const char *hint(struct node *n, struct type *from, struct type *to)
 {
     static char text[120];
     if (from->kind == T_MAYBE && fits(from->a, to)) {
+        if (why_nothing(n)) {
+            return why_nothing(n);
+        }
         return "; it may be nothing: ask 'is nothing' first, or write ?? and another value";
+    }
+    if (to->kind == T_MAYBE) {
+        to = real_type(to->a);
+    }
+    if (to->kind == T_POINTER && real_type(to->a)->kind == from->kind) {
+        return "; write @ in front of a variable for a pointer to it";
+    }
+    if (to->kind == T_POINTER && from->kind == T_LIST && real_type(to->a)->kind == real_type(from->a)->kind) {
+        return "; @list[0] is a pointer to its first item";
     }
     if (to->kind == T_TEXT && (is_number(from) || from->kind == T_TRUTH)) {
         return "; write text(x) or \"{x}\"";
@@ -104,7 +119,7 @@ void convert(struct node **p, struct type *to, const char *what)
         if (from->kind == T_NONE) {
             error(n->at, "%s needs %t, but this gives no value", what, to);
         } else {
-            error(n->at, "%s needs %t, found %t%s", what, to, from, hint(from, to));
+            error(n->at, "%s needs %t, found %t%s", what, to, from, hint(n, from, to));
         }
         n->type = &t_error;
         return;
@@ -196,6 +211,9 @@ static struct type *check_name(struct node **p, struct type *want)
         }
         return &t_error;
     }
+    if (s->kind == S_FOREIGN) {
+        return call_foreign(n, s, NULL);
+    }
     n->sym = s;
     s->used = 1;
     if (s->kind == S_CLASS && s->class->kind == C_CASE && s->class->tree->a == NULL) {
@@ -267,8 +285,12 @@ static struct type *check_name(struct node **p, struct type *want)
 
 static void no_member(struct node *n, struct type *t)
 {
-    if (t->kind == T_MAYBE) {
+    if (t->kind == T_MAYBE && why_nothing(n->a)) {
+        error(n->at, "this may be nothing, so .%n has to wait%s", n->name, why_nothing(n->a));
+    } else if (t->kind == T_MAYBE) {
         error(n->at, "this may be nothing, so .%n has to wait: ask 'is nothing' first, or write ?? and another value", n->name);
+    } else if (t->kind != T_ERROR && n->a->kind == N_NAME && n->a->name->pointed && (strcmp(n->name->text, "value") == 0 || strcmp(n->name->text, "count") == 0)) {
+        error(n->at, "%t has no %n; of a pointer to it that is (@%n).%n", t, n->name, n->a->name, n->name);
     } else if (t->kind != T_ERROR) {
         error(n->at, "%t has no %n", t, n->name);
     }
@@ -301,7 +323,14 @@ struct type *check_member(struct node **p)
     if (t->kind == T_EVENT) {
         return check_event_part(n, t);
     }
-    if (t->kind != T_OBJECT && t->kind != T_PACKED) {
+    if (t->kind == T_POINTER) {
+        n->sym = NULL;
+        return check_pointer_part(n, t);
+    }
+    if (t->kind == T_STRUCT && !struct_is_known(t->class, n->at)) {
+        return &t_error;
+    }
+    if (t->kind != T_OBJECT && t->kind != T_PACKED && t->kind != T_STRUCT) {
         no_member(n, t);
         return &t_error;
     }
@@ -314,6 +343,10 @@ struct type *check_member(struct node **p)
         error(n->at, "%n is hidden inside of %n", n->name, s->class->name);
     }
     n->sym = s;
+    if (t->kind == T_STRUCT && s->tree->text) {
+        error(n->at, "Tercet has nothing for the field %n of %n", s->name, s->class->name);
+        return &t_error;
+    }
     switch (s->kind) {
     case S_FIELD:
         if (here && here->kind != F_PROGRAM) {
@@ -374,7 +407,9 @@ static struct type *wrong_sides(struct node *n, struct type *a, struct type *b, 
     if (a->kind == T_ERROR || b->kind == T_ERROR) {
         return &t_error;
     }
-    if (a->kind == T_MAYBE || b->kind == T_MAYBE) {
+    if (a->kind == T_MAYBE && why_nothing(n->a) || b->kind == T_MAYBE && why_nothing(n->b)) {
+        error(n->at, "'%s' cannot work with %t%s", op_name(n->op), a->kind == T_MAYBE ? a : b, why_nothing(a->kind == T_MAYBE ? n->a : n->b));
+    } else if (a->kind == T_MAYBE || b->kind == T_MAYBE) {
         error(n->at, "'%s' cannot work with %t: it may be nothing; ask 'is nothing' first, or write ?? and another value",
               op_name(n->op), a->kind == T_MAYBE ? a : b);
     } else if (n->op == K_PLUS && (a->kind == T_TEXT || b->kind == T_TEXT)) {
@@ -565,6 +600,9 @@ struct type *check_binary(struct node **p, struct type *want)
     if (a->kind == T_ERROR || b->kind == T_ERROR) {
         return &t_error;
     }
+    if (a->kind == T_POINTER || b->kind == T_POINTER) {
+        return check_pointer_step(n, a, b);
+    }
     if (op >= K_MIN && op <= K_ROL) {
         return tritwise(n, a, b);
     }
@@ -699,7 +737,7 @@ static struct type *check_index(struct node *n)
     if (n->a->kind == N_NAME && n->a->sym == NULL) {
         return &t_error;
     }
-    if (t->kind == T_LIST || t->kind == T_MAP || t->kind == T_TEXT) {
+    if (t->kind == T_LIST || t->kind == T_MAP || t->kind == T_TEXT || t->kind == T_POINTER) {
         note_risky();
     }
     if (n->b->kind == N_RANGE) {
@@ -709,6 +747,9 @@ static struct type *check_index(struct node *n)
         }
         if (t->kind == T_TEXT || t->kind == T_LIST) {
             return t;
+        }
+        if (t->kind == T_POINTER && takes_region()) {
+            return real_type(t->a);
         }
         if (t->kind != T_ERROR) {
             error(n->at, "only texts and lists have parts, not %t", t);
@@ -740,7 +781,7 @@ static struct type *check_index(struct node *n)
     if (t->kind == T_TEXT) {
         return t;
     }
-    if (t->kind == T_LIST) {
+    if (t->kind == T_LIST || t->kind == T_POINTER) {
         return real_type(t->a);
     }
     if (is_whole(t)) {
@@ -1057,6 +1098,8 @@ static struct type *check_kind(struct node **p, struct type *want)
         return check_binary(p, want);
     case N_UNARY:
         return check_unary(n);
+    case N_ADDRESS:
+        return check_address(n);
     case N_AND:
     case N_OR: {
         struct know *k;
@@ -1181,7 +1224,7 @@ static void now_is(struct node *n, struct type *t)
     if (n->kind == N_CONVERT) {
         n = n->a;
     }
-    if (n->kind == N_NAME && n->sym && n->sym->kind == S_VAR && n->sym->type && !n->sym->boxed && !n->sym->from) {
+    if (n->kind == N_NAME && n->sym && n->sym->kind == S_VAR && n->sym->type && !n->sym->boxed && !n->sym->from && can_learn(n->sym)) {
         n->sym->now = t;
     }
 }

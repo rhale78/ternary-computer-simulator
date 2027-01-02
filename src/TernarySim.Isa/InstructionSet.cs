@@ -87,6 +87,11 @@ public enum Op : sbyte
     Cns = 28,
     Daa = 29,
     Das = 30,
+    Dot = 31,
+
+    // Their lowest two trits are those of MULH and MOD. So the decoder of the multiplier needs no gate to know them.
+    Mulw = 33,
+    Divm = 35,
 
     Jmp = -5,
     Call = -6,
@@ -122,6 +127,9 @@ public enum Shape
 {
     None,
     Alu,
+
+    /// <summary>Two registers in, and a result for each of them.</summary>
+    Pair,
     Move,
     Compare,
     Unary,
@@ -204,8 +212,12 @@ public static class InstructionSet
         new(Op.Mod, "MOD", "RIL", Shape.Alu, true, "Remainder, with the sign of the dividend."),
         new(Op.Set, "SET", "R", Shape.SetCond, false, "Store 1 if a condition holds, else 0."),
         new(Op.Cns, "CNS", "RIL", Shape.Alu, true, "Tritwise consensus: the value where both agree, else 0."),
+        new(Op.Dot, "DOT", "RIL", Shape.Alu, false, "Multiply trit by trit and add up the 18 products: a sum with weights of -1, 0 and +1."),
         new(Op.Daa, "DAA", "R", Shape.Unary, true, "Decimal adjust after addition: puts coded decimal digits right and carries the seventh out."),
         new(Op.Das, "DAS", "R", Shape.Unary, true, "Decimal adjust after subtraction."),
+
+        new(Op.Mulw, "MULW", "R", Shape.Pair, true, "Multiply, keeping both words: the low one in rd, the high one in rs."),
+        new(Op.Divm, "DIVM", "R", Shape.Pair, true, "Divide rs by rd, keeping both results: the quotient in rd, the remainder in rs."),
 
         new(Op.Jmp, "JMP", "RIL", Shape.Jump, false, "Jump, always or on a condition."),
         new(Op.Call, "CALL", "RIL", Shape.Jump, false, "Call a subroutine, always or on a condition."),

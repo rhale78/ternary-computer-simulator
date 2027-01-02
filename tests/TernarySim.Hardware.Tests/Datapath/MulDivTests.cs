@@ -7,7 +7,7 @@ namespace TernarySim.Hardware.Tests.Datapath;
 
 public sealed class MulDivTests
 {
-    private static readonly Op[] Operations = [Op.Mul, Op.Mulh, Op.Div, Op.Mod];
+    private static readonly Op[] Operations = [Op.Mul, Op.Mulh, Op.Div, Op.Mod, Op.Mulw, Op.Divm];
 
     [Theory]
     [InlineData(false)]
@@ -98,7 +98,7 @@ public sealed class MulDivTests
 
     private static void Check(CircuitSimulator sim, Op op, int a, int src)
     {
-        AluResult expected = Semantics.Alu(op, a, src, 0, 0);
+        AluResult expected = op is Op.Mulw or Op.Divm ? Semantics.Pair(op, a, src).Second : Semantics.Alu(op, a, src, 0, 0);
         sim.Set("OP", (int)op);
         sim.Set("A", a);
         sim.Set("B", src);
@@ -119,6 +119,11 @@ public sealed class MulDivTests
             Assert.True(expected.Value == sim.Get("Y"), $"{what}: Y={sim.Get("Y")}, expected {expected.Value}");
             Assert.True(expected.S == sim.Get("S"), $"{what}: S={sim.Get("S")}, expected {expected.S}");
             Assert.True(expected.C == sim.Get("C"), $"{what}: C={sim.Get("C")}, expected {expected.C}");
+            if (op is Op.Mulw or Op.Divm)
+            {
+                int half = Semantics.Pair(op, a, src).First;
+                Assert.True(half == sim.Get("OTHER"), $"{what}: OTHER={sim.Get("OTHER")}, expected {half}");
+            }
         }
         sim.Step();
     }

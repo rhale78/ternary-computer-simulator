@@ -62,7 +62,7 @@ Every slot jumps to the same place, `trap_entry`. The hardware has already left 
 | -19 to -27 | hardware line 9 to 17 | the second interrupt controller U24: clock alarm (9), block mover (10), math chip (11); the rest is free |
 | 1 to 40 | `INT n` | a program |
 
-The kernel handles two software vectors: 33 for system calls, and 34, which lets the math chip U25 calculate one floating point number (a handler of its own, `math_order` in `trap.asm`, a dozen instructions with interrupts off; the C library uses it for every `+ - * /` on `float` numbers when the chip is there). Another `INT n` ends in `fault()` and gives `unknown trap` (read from `fault()` in `irq.c`; not run). The hardware lines are numbered `-10 - line`: line 0 (the timer) is vector -10, and line 9 (the alarm of the clock) is vector -19.
+The kernel handles three software vectors: 33 for system calls, 35, which lets the binary coprocessor U27 calculate with 32 bits, and 34, which lets the math chip U25 calculate one floating point number (a handler of its own, `math_order` in `trap.asm`, a dozen instructions with interrupts off; the C library uses it for every `+ - * /` on `float` numbers when the chip is there). Another `INT n` ends in `fault()` and gives `unknown trap` (read from `fault()` in `irq.c`; not run). The hardware lines are numbered `-10 - line`: line 0 (the timer) is vector -10, and line 9 (the alarm of the clock) is vector -19.
 
 ## 3. One door, two kinds of visitor
 
@@ -139,11 +139,13 @@ Seven instructions. The service number goes in `A` (4 is `SYS_GETPID` in `os/lib
 |---|---|---|
 | 1 | hardware | `EPC` = the address after `INT 33`; `EFL` = the flags; `CAUSE` = 33; interrupts off; mode -1; jump to slot 33, which jumps to `trap_entry` |
 | 2 | `trap_entry` | the mode in `EFL` says "program", so `SP` is loaded from `kstack_top`: the top of this process's kernel stack. The trap frame is pushed there |
-| 3 | `trap()` | `from_user` is true. First two checks that apply to every trap from a program: `SP` must lie between `stackfloor` and `stacktop` of the program, else `stack overflow`; `EPC` must not be negative, else `jump out of its memory` |
-| 4 | `trap()` | cause 33 and from a program: **interrupts on**, `f->a = syscall(f->a, f->b, f->c, f->d, f->e)`, interrupts off |
+| 3 | `trap_entry` | the trap came from a program. First two checks that apply to every trap from a program: `SP` must lie between `stackfloor` and `stacktop` of the program, else `stack overflow`; `EPC` must not be negative, else `jump out of its memory` |
+| 4 | `trap_entry` | cause 33 and from a program: **interrupts on**, `f->a = syscall(f->a, f->b, f->c, f->d, f->e)`, interrupts off |
 | 5 | `syscall()` | checks the number, calls `calls[number](b, c, d, e)` |
 | 6 | `before_user()` | the process may be killed, or its turn may be over; if so this is where it ends or another process runs |
 | 7 | `trap_exit` | the frame is popped; `RETI` returns to the instruction after `INT 33` with the result in `A` |
+
+Until 2027-01-01 steps 3, 4 and 6 were in the C function `trap()`, which still does them for everything that is not a plain system call. When one of the checks of step 3 fails, `trap_entry` calls it, and it writes the message. In assembly the registers need not be read from the frame again, and a third of the time was saved.
 
 The **table of calls** is an array of function pointers, filled in the order of the numbers, number 0 empty. The last number is 108:
 
@@ -166,11 +168,11 @@ A note on the numbers. The last call is `SYS_FILECOPY`, 108, and the check in th
 ```text
 H:\>LOCKCOST
 empty loop      3047 cycles for 1000 rounds
-lock + unlock   167979 cycles, 164 per round beyond the loop
-dos_getpid()    403078 cycles, 400 per round beyond the loop
+lock + unlock   136630 cycles, 133 per round beyond the loop
+dos_getpid()    206398 cycles, 203 per round beyond the loop
 ```
 
-A system call that does nothing costs **400 cycles**, about 80 microseconds at 5 MHz. The seven instructions of the library function are a small part. The rest is the trap itself: the hardware entry, 11 pushes and 11 pops of the frame, the checks in `trap()`, `before_user()`, `syscall()` and its table, and `RETI`. This run does not say how the 400 divide among them. (The second line, the lock, is explained in [chapter 5](05-threads-and-locks.md). These counts were measured with the processor's default features, pipeline and caches on, see [Assembly 4](../3-programming/asm-4-the-pipeline.md).)
+A system call that does nothing costs **203<!--=kernel.call--> cycles**, about 40 microseconds at 5 MHz. (It was 400 until 2027-01-01.) The seven instructions of the library function are a small part. The rest is the trap itself: the hardware entry, 11 pushes and 11 pops of the frame, the checks, `syscall()` and its table, and `RETI`. This run does not say how the 203 divide among them. (The second line, the lock, is explained in [chapter 5](05-threads-and-locks.md). These counts were measured with the processor's default features, pipeline and caches on, see [Assembly 4](../3-programming/asm-4-the-pipeline.md).)
 
 ## 5. Faults: when the visitor misbehaves
 
@@ -219,10 +221,10 @@ The doc page lists the allowed ports as "IN of ports 28 to 38, 41 to 49, 69 to 7
 
 ## 6. before_user()
 
-At the end of `trap()`, when the trap came from a program, the kernel runs this:
+At the end of `trap()`, when the trap came from a program, and at the end of a system call, when one of the two conditions holds, the kernel runs this:
 
 ```c
-static void before_user(struct trapframe *f)
+void before_user(struct trapframe *f)
 {
     while (current->killed || need_resched) {
         if (current->killed) {

@@ -7,7 +7,7 @@
 static char root[PATH_MAX];                /* complete, without \ at the end unless it is C:\ */
 static int  writable;
 static struct stream client;
-static char block[STREAM_BYTES];
+static char block[PIECE];
 
 static int answer(const char *word, const char *text)
 {
@@ -58,7 +58,7 @@ static void serve_get(const char *path, const char *full, int bytes)
     }
     snprintf(size, sizeof(size), bytes ? "%d\tB" : "%d", entry.size);
     answer("OK", size);
-    while ((count = fread(block, 1, bytes ? STREAM_BYTES : STREAM_BLOCK, f)) > 0 &&
+    while ((count = fread(block, 1, bytes ? STREAM_BYTES : PIECE, f)) > 0 &&
            (bytes ? stream_write_bytes(&client, block, count) : stream_write(&client, block, count)) > 0) {
         sent += count;
     }
@@ -107,7 +107,7 @@ static void serve_put(char *path, char *name, int bytes)
         return;
     }
     answer("OK", "");
-    while ((count = bytes ? stream_read_bytes(&client, block, STREAM_BYTES) : stream_read(&client, block, STREAM_BLOCK)) > 0) {
+    while ((count = bytes ? stream_read_bytes(&client, block, STREAM_BYTES) : part_hear(&client, block)) > 0) {
         if (!part_write(&part, block, count)) {
             int error = errno;
             part_give_up(&part);

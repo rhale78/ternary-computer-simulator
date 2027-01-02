@@ -3,7 +3,7 @@ using TernarySim.Machine;
 namespace TernarySim.SystemImage.Tests.Kernel;
 
 /// <summary>System call 74: the block mover U19 for ordinary programs, which reach their own memory and the picture with it and nothing else.</summary>
-public sealed class BlockMoveTests
+public sealed class BlockMoveTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     private const string Calls = """
         #define alloc(n) __syscall(SYS_ALLOC, n, 0, 0, 0)
@@ -212,6 +212,152 @@ public sealed class BlockMoveTests
         system.Run("move", 0, 400_000_000);
         system.Expect("longest pause is short=1");
         Assert.Contains("took long=1\ndone=1\n", system.Screen);
+    }
+
+    /// <summary>
+    /// The chip works alone and the processor runs on from its caches, so a program that only computes makes use of the time that the other one waits. Until
+    /// 2026-12-31 the kernel asked the chip again and again whether it was ready, and both together took as long as one after the other.
+    /// </summary>
+    [Fact]
+    public void A_program_that_computes_goes_on_while_another_one_copies()
+    {
+        // Both begin with the next full five seconds, so that the time for loading them does not count.
+        const string Clock = """
+            int millis(void) { return __syscall(SYS_MILLIS, 0, 0, 0, 0); }
+            int together(void) {
+                int start = (millis() / 5000 + 1) * 5000;
+                while (millis() < start) __syscall(SYS_SLEEP, 1, 0, 0, 0);
+                return start;
+            }
+
+            """;
+        TestSystem system = Boot(Clock + """
+            int main(void) {
+                int size = 300000;
+                int a = alloc(size);
+                int b = alloc(size);
+                int wrong = 0;
+                for (int i = 0; i < size; i += 700) *(char *)(a + i) = i / 700;
+                int t = together();
+                for (int i = 0; i < 4; i++) copy(b, a, size, 1, 0, 0);
+                t = millis() - t;
+                for (int i = 0; i < size; i += 700) if (*(char *)(b + i) != i / 700) wrong++;
+                say("wrong", wrong);
+                say("copies", t);
+                return 0;
+            }
+            """, ("COUNT", Clock + """
+            int main(void) {
+                int t = together();
+                int n = 0;
+                for (int i = 0; i < 700000; i++) n += i;
+                t = millis() - t;
+                say("counts", t);
+                return 0;
+            }
+            """));
+        int Time(string what)
+        {
+            return int.Parse(system.Screen.Split(what + "=")[^1].Split('\n')[0]);
+        }
+        system.Run("move", 0, 400_000_000);
+        system.Run("count", 0, 400_000_000);
+        int alone = Time("copies") + Time("counts");
+        system.Session.Type("count &\n");
+        system.Session.RunFor(1_000_000);
+        system.Run("move", 0, 400_000_000);
+        system.Session.RunUntil(s => System.Text.RegularExpressions.Regex.Count(s.Screen, @"counts=\d+\n") > 1, 40_000_000);
+        int together = Math.Max(Time("copies"), Time("counts"));
+        Assert.DoesNotContain("wrong=1", system.Screen);
+        Assert.True(together < alone * 3 / 4, $"One after the other {alone} ms, together {together} ms: copies {Time("copies")}, counts {Time("counts")}.");
+        output.WriteLine($"One after the other {alone} ms, together {together} ms: copies {Time("copies")}, counts {Time("counts")}.");
+    }
+
+    /// <summary>
+    /// A trusted program such as DIAG may acknowledge the interrupt of the block mover before the kernel has seen it. Whoever sleeps until a copy has
+    /// finished must notice it all the same. WIN slept forever here.
+    /// </summary>
+    [Fact]
+    public void A_copy_ends_even_if_somebody_takes_its_interrupt_away()
+    {
+        TestSystem system = TestSystem.Boot(("COPIER", """
+            char from[40000]; char to[40000];
+            int main(void) {
+                struct blockmove m;
+                for (int i = 0; i < 60; i++) {
+                    m.to = (int)to; m.from = (int)from; m.count = 40000; m.rows = 1; m.to_step = m.from_step = 0; m.fill = 0; m.value = 0;
+                    if (__syscall(SYS_BLOCKMOVE, &m, 0, 0, 0) < 0) { print("refused "); return 1; }
+                }
+                print("copied ");
+                return 0;
+            }
+            """), ("THIEF", "int main(void) { asm(\".equ __trusted, 1\"); for (;;) { asm(\" DI\"); __out(126, 3); asm(\" EI\"); } }"));
+        system.Session.Type("thief &\n");
+        system.Session.RunFor(2_000_000);
+        system.Session.Type("copier &\n");
+        system.Session.RunFor(40_000_000);
+        Assert.True(system.Screen.Contains("copied", StringComparison.Ordinal), system.Screen);
+    }
+
+    /// <summary>It may go on for a minute, and somebody else uses the time meanwhile. Ctrl+C still ends it between two pieces.</summary>
+    [Fact]
+    public void A_long_move_beside_a_busy_program_can_be_stopped()
+    {
+        TestSystem system = Boot("""
+            int main(void) {
+                int a = alloc(20000);
+                int b = alloc(20000);
+                print("begins\n");
+                copy(b, a, 19000, 9841, 0, 0);
+                print("never\n");
+                return 0;
+            }
+            """, ("BUSY", "int main(void) { for (int i = 0; ; i++) { } }"));
+        system.Session.Type("busy &\n");
+        system.Session.RunFor(1_000_000);
+        system.Session.Type("move\n");
+        system.Expect("begins");
+        system.Session.RunFor(500_000);
+        system.Session.Press(67, '\u0003', ctrl: true);
+        long before = system.Session.Computer.Cpu.Cycles;
+        system.Session.RunUntil(s => s.Screen.TrimEnd().EndsWith("ready0>", StringComparison.Ordinal), 100_000_000);
+        Assert.DoesNotContain("never", system.Screen);
+        Assert.InRange(system.Session.Computer.Cpu.Cycles - before, 0, 2_000_000);
+    }
+
+    /// <summary>
+    /// The answer of a search stands in the ports of the chip until the next order. An interrupt may copy a block in between, a large datagram for
+    /// example, so the kernel keeps away from the chip for that long.
+    /// </summary>
+    [Fact]
+    public void Nobody_uses_the_chip_before_the_answer_of_a_search_is_read()
+    {
+        TestSystem system = Boot("""
+            char big[2000];
+            char back[2000];
+            int main(void) {
+                int ends[2];
+                int wrong = 0;
+                for (int i = 0; i < 2000; i++) big[i] = i;
+                __syscall(SYS_PIPE, (int)ends, 0, 0, 0);
+                __syscall(SYS_WRITE, ends[1], (int)big, 600, 0);
+                __syscall(SYS_READ, ends[0], (int)back, 600, 0);
+                for (int i = 0; i < 600; i++) wrong += back[i] != i;
+                say("wrong", wrong);
+                return 0;
+            }
+            """);
+        Computer computer = system.Session.Computer;
+        int kept = system.KernelAddress("answer_waits");
+        foreach (bool waits in new[] { false, true })
+        {
+            computer.WritePort(-6, 77);
+            computer.Memory.WriteTryte(kept, waits ? 1 : 0);
+            system.Run("move");
+            Assert.Contains("wrong=0", system.Screen);
+            // COUNT stands as in the last order.
+            Assert.Equal(waits ? 77 : 600, computer.ReadPort(-6));
+        }
     }
 
     /// <summary>The chip keeps the value of a fill in the register that a copy uses as its buffer, and the kernel copies while others run.</summary>

@@ -219,7 +219,7 @@ $ curl http://localhost:5261/api/settings/theme
 
 (The tables of a cell, such as `"table":[2,0,0]`, list the output level for each input combination in the order -, 0, + as 0, 1, 2: NTI gives + (2) for a - input and - (0) for the others.) The two bench results are the same program on two sets of features; the instruction counts differ a little because a different number of timer interrupts fell in the run.
 
-`Features` has the fields `pipeline`, `forwarding`, `prediction`, `icache`, `dcache` (all default true), `waitStates` (default 2), `fastAdder`, `largeCache` and `everyGate` (default false), `mathChip` (default true) and `guard`. `everyGate` builds the video controller and the memory chips of gates ([video.md](../hardware/video.md)); no program and no cycle count changes with it, and a saved moment keeps it. `mathChip` is the switch of [U25](../hardware/math-chip.md) on the board: false makes its socket empty, at once and while the machine runs. A saved moment keeps it, too. `guard` is the page guard of the processor (trit 5 of CFG). It is not a switch of the board: TernDOS turns it on when it starts. In a request, `guard` may be left out, and then it stays as it is; in the status the server reports what CFG says, so it follows the kernel.
+`Features` has the fields `pipeline`, `forwarding`, `prediction`, `icache`, `dcache` (all default true), `waitStates` (default 2), `largeCache` (default true since 2027-01-01), `fastAdder`, `largeGuard` and `everyGate` (default false), `mathChip` (default true) and `guard`. `largeGuard` is the [page guard with 81 entries](../hardware/processor.md#usual-and-large-page-guard). `everyGate` builds the video controller and the memory chips of gates ([video.md](../hardware/video.md)); no program and no cycle count changes with it, and a saved moment keeps it. `mathChip` is the switch of [U25](../hardware/math-chip.md) on the board: false makes its socket empty, at once and while the machine runs. A saved moment keeps it, too. `guard` is the page guard of the processor (trit 5 of CFG). It is not a switch of the board: TernDOS turns it on when it starts. In a request, `guard` may be left out, and then it stays as it is; in the status the server reports what CFG says, so it follows the kernel.
 
 ### Logic analyser: `POST /api/capture`
 
@@ -352,7 +352,7 @@ Each message is a JSON object with `t`. Fields that a message does not use are l
 | `power` | `on` | Switch the machine on or off |
 | `clock` | `hz` | Clock frequency; 0 means as fast as possible. Highest is 1e9. |
 | `engine` | `mode` | `auto`, `fast`, `gates` or `transistors` |
-| `features` | `features {pipeline, forwarding, prediction, icache, dcache, waitStates, fastAdder, largeCache, everyGate, mathChip, guard}` | The processor's options. Needs a different circuit for `fastAdder`, `largeCache` and `everyGate`, so that these three take effect a moment later. `guard` may be left out (it stays as it is). |
+| `features` | `features {pipeline, forwarding, prediction, icache, dcache, waitStates, fastAdder, largeCache, largeGuard, everyGate, mathChip, guard}` | The processor's options. Needs a different circuit for `fastAdder`, `largeCache`, `largeGuard` and `everyGate`, so that these four take effect a moment later. `guard` may be left out (it stays as it is). |
 | `clockSync` | `mode` | How often the clock chip U23 takes over the real time: `second`, `five` (minutes) or `never`. Stored under the key `clock`, with its battery. |
 | `syncNow` | | U23 takes over the real time once |
 | `key` | `code`, `char`, `down`, `shift`, `ctrl`, `alt` | A key press or release. `code` is the machine's key code (0 to 121). |
@@ -388,7 +388,7 @@ Each block has an **8-byte header**: byte 0 the type, byte 1 zero, bytes 2–3 a
 | 9 | stats | JSON: counters (total and recent) and the instruction mix | `stats` |
 | 10 | os | JSON: processes, locks, mutexes with a name, memory blocks and consoles of TernDOS, read straight from kernel memory | `os` |
 | 11 | trace | JSON: the last instructions and the heat map of addresses (turns on address counting in the engine) | `trace` |
-| 12 | cache | 3 × 243 × 2 trytes of one cache (id 0 or 1), 3 × 729 × 2 with the large caches | `caches` |
+| 12 | cache | 3 × 729 × 2 trytes of one cache (id 0 or 1), 3 × 243 × 2 with the small caches | `caches` |
 
 A real frame, decoded (from the test client; `status` is 824 bytes of JSON, `screen` 8,072 bytes = 36 + 2 × 2,000 int16 values, `cpu` 248 bytes, `memory` 16 bytes = 8 trytes):
 

@@ -248,6 +248,7 @@ public sealed partial class MachineHost
     /// <returns>Cycles that passed.</returns>
     private long RunSome(long cycles, double end, bool untilSleep = false)
     {
+        ChangeMathSocket();
         FeedInput();
         if (_onGates)
         {
@@ -263,8 +264,7 @@ public sealed partial class MachineHost
         if (reason == StopReason.Halted && ran < cycles && _cpu.I > 0 && !untilSleep)
         {
             // Nothing inside the machine will happen any more, only a key or the mouse can wake it. Time still passes.
-            _cpu.Cycles += cycles - ran;
-            _computer.Advance(cycles - ran);
+            _computer.SleepOn(cycles - ran);
             ran = cycles;
         }
         if (_cpu.Instructions - instructions > ran / 16 && !(untilSleep && reason == StopReason.Halted))
@@ -724,6 +724,10 @@ public sealed partial class MachineHost
         }
     }
 
+    /// <summary>So many portions of work, and until this time, the change of the math chip may wait, see <see cref="ChangeMathSocket"/>.</summary>
+    private int _socketWaits;
+    private double _socketUntil;
+
     private void StartPacers()
     {
         double now = Now;
@@ -755,17 +759,30 @@ public sealed partial class MachineHost
             _cpu.Cfg += Computer.GuardSwitch * ((wanted ? 1 : 0) - guard);
         }
         _computer.WaitStates = _features.WaitStates;
-        if (_computer.HasMathChip != _features.MathChip)
-        {
-            _computer.HasMathChip = _features.MathChip;
-        }
+        _socketWaits = _running ? 10 : 0;
+        _socketUntil = _running ? Now + 0.05 : 0;
+        ChangeMathSocket();
         ChangeProcessor(before);
         SyncPausedCircuit();
         StateChanged();
     }
 
     /// <summary>
-    /// Builds the processor that the settings ask for, if it is another one than before. The caches of the computer change together with the circuits
+    /// Takes the math chip out of its socket or puts it in. An order to it is two numbers, the order and the result, and between these steps the chip
+    /// must stay as it is, or a program would get a wrong number. Interrupts are off meanwhile, so the change waits until they are on. A program
+    /// without a system may have them off for ever: after ten portions of work and 50 ms the change is made in any case.
+    /// </summary>
+    private void ChangeMathSocket()
+    {
+        if (_computer.HasMathChip == _features.MathChip || (_cpu.I <= 0 && (_socketWaits-- > 0 || Now < _socketUntil)))
+        {
+            return;
+        }
+        _computer.HasMathChip = _features.MathChip;
+    }
+
+    /// <summary>
+    /// Builds the processor that the settings ask for, if it is another one than before. The caches and the page guard of the computer change together with the circuits
     /// in <see cref="ReplaceCircuits"/>, because until then the present circuit may still take over the machine.
     /// </summary>
     private void ChangeProcessor(CpuOptions before)
@@ -777,6 +794,7 @@ public sealed partial class MachineHost
         if (_parts.PrepareCircuits is null)
         {
             _computer.LargeCache = _features.LargeCache;
+            _computer.LargeGuard = _features.LargeGuard;
             return;
         }
         Rebuild();
@@ -816,6 +834,7 @@ public sealed partial class MachineHost
         if (circuits.Source is ICircuitEngine engine)
         {
             _computer.LargeCache = engine.Options.LargeCache;
+            _computer.LargeGuard = engine.Options.LargeGuard;
         }
         foreach (ClientSession client in _clients)
         {

@@ -28,6 +28,7 @@ public static class VideoBeam
 
     private const int Black = -T3.TryteMax;
     private const int UnderlineRow = 14;
+    private const int StrikeRow = 8;
     private const int CursorRow = 13;
 
     // A line lasts 83,349 / 525 = 3969 / 25 cycles, so in units of 1/3969 of a line every place is a whole number.
@@ -99,7 +100,7 @@ public static class VideoBeam
         int attribute = memory.ReadTryte(first + (2 * cell) + 1);
         int front = video.Palette[T3.ShiftCount(attribute) + 13];
         int back = video.Palette[T3.ShiftCount(T3.Shr(attribute, 3)) + 13];
-        bool isUnderlined = T3.GetTrit(attribute, 6) > 0;
+        int lineRow = T3.GetTrit(attribute, 6) switch { > 0 => UnderlineRow, < 0 => StrikeRow, _ => -1 };
         bool isHidden = !blinkOn && T3.GetTrit(attribute, 7) > 0;
         int weight = T3.GetTrit(attribute, 8);
         if (weight < 0)
@@ -112,11 +113,15 @@ public static class VideoBeam
             (front, back) = (back, front);
         }
         bool isCursorLine = hasCursor && video.Shape == 0 && (row == CursorRow || row == UnderlineRow);
-        if (isCursorLine || (isUnderlined && row == UnderlineRow))
+        if (isCursorLine || row == lineRow)
         {
             return front;
         }
         int glyph = CharacterRom.Row(isHidden ? ' ' : character, row);
+        if (T3.GetTrit(attribute, 7) < 0)
+        {
+            glyph = Lean(glyph, row);
+        }
         int level = T3.GetTrit(glyph, CharacterRom.Width - 1 - column);
         if (weight > 0 && column > 0)
         {
@@ -128,6 +133,19 @@ public static class VideoBeam
             < 0 => back,
             0 => Halfway(back, front),
             _ => front,
+        };
+    }
+
+    /// <summary>Italic: the upper rows of a letter one dot to the right, the lower ones one to the left. The leftmost dot is in the highest trit.</summary>
+    public static int Lean(int dots, int row)
+    {
+        int highest = T3.Pow3(CharacterRom.Width - 1);
+        return row switch
+        {
+            // What comes in at the edge is dark, and what goes out is lost.
+            < 6 => ((dots - T3.GetTrit(dots, 0)) / 3) - highest,
+            < 9 => dots,
+            _ => T3.Lo((3 * dots) - 1),
         };
     }
 

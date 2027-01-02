@@ -9,7 +9,6 @@ int tick_cycles;
 #define VECTOR_FORBIDDEN -3
 #define VECTOR_PAGE    -4       /* page_missing in trap.asm has already found out that the page is not its own */
 #define VECTOR_READONLY -5
-#define VECTOR_SYSCALL 33
 #define FIRST_LINE     -10      /* interrupt line n uses vector -10 - n */
 
 /* The timer counts processor cycles, so its period follows the clock that the user has chosen. */
@@ -85,7 +84,8 @@ int tick_left(void)
     return over && left > tick_cycles / 2 ? left - tick_cycles : left;
 }
 
-static void interrupt(int line, int from_user)
+/* epc is 0 when the system itself was interrupted. */
+static void interrupt(int line, int from_user, int epc)
 {
     switch (line) {
         case LINE_TIMER:
@@ -135,6 +135,14 @@ static void interrupt(int line, int from_user)
         case LINE_ALARM:
             alarm_interrupt();
             __out(PORT_PENDING2, BIT2_ALARM);   /* a level line, too */
+            break;
+        case LINE_BLOCKS:
+            __out(PORT_PENDING2, BIT2_BLOCKS);
+            block_interrupt();
+            break;
+        case LINE_WATCH:
+            watch_interrupt(epc);
+            __out(PORT_PENDING2, BIT2_WATCH);
             break;
     }
 }
@@ -209,6 +217,7 @@ static void fault(struct trapframe *f, int cause, int page, int from_user)
     else if (cause == VECTOR_READONLY) why = "store into memory of the system";
     else if (cause == VECTOR_PAGE) why = page ? "memory that is not its own" : "null pointer";
     if (cause == VECTOR_PAGE && current != this_program && page == PAGE_OF(current->stackfloor) - 1) why = "stack overflow";
+    if (cause == 16) why = "a call of the ROM (RESTART /M)";
     if (cause == VECTOR_ILLEGAL) why = "illegal instruction";
     else if (cause == VECTOR_DIVIDE) why = "division by zero";
     if (!from_user) panic(why, f->epc);
@@ -216,7 +225,7 @@ static void fault(struct trapframe *f, int cause, int page, int from_user)
 }
 
 /* The last thing before a program continues: does it still exist, and is it still its turn? */
-static void before_user(struct trapframe *f)
+void before_user(struct trapframe *f)
 {
     while (current->killed || need_resched) {
         if (current->killed) {
@@ -236,6 +245,7 @@ static void before_user(struct trapframe *f)
     }
 }
 
+/* Interrupts and everything that a program does wrong. Its system calls come here only when there is something to say about them, see trap_entry. */
 void trap(struct trapframe *f, int cause)
 {
     int from_user = __trit(f->efl, 3) >= 0;         /* the same rule as in trap_entry */
@@ -245,12 +255,7 @@ void trap(struct trapframe *f, int cause)
         end_program("stack overflow", f);
     }
     if (from_user && f->epc < 0) end_program("jump out of its memory", f);
-    if (cause == VECTOR_SYSCALL && from_user) {
-        irq_on();
-        f->a = syscall(f->a, f->b, f->c, f->d, f->e);
-        irq_off();
-    }
-    else if (cause <= FIRST_LINE) interrupt(FIRST_LINE - cause, from_user);
+    if (cause <= FIRST_LINE) interrupt(FIRST_LINE - cause, from_user, from_user ? f->epc : 0);
     else fault(f, cause, page, from_user);
 
     if (from_user) before_user(f);
@@ -262,5 +267,5 @@ void irq_init(void)
     set_timer();
     __out(PORT_PENDING, BIT_TIMER + BIT_KBD + BIT_DISK + BIT_MOUSE + BIT_NET + BIT_COUNTERS + BIT_PINS);
     __out(PORT_ENABLE, BIT_TIMER + BIT_KBD + BIT_DISK + BIT_MOUSE + BIT_NET + BIT_COUNTERS + BIT_PINS);
-    __out(PORT_ENABLE2, BIT2_ALARM);
+    __out(PORT_ENABLE2, BIT2_ALARM + BIT2_BLOCKS + BIT2_WATCH);
 }

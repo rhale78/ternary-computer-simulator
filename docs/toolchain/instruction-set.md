@@ -73,7 +73,7 @@ An address is a word. The address space has four regions (`docs/spec/02-machine.
 | Video memory | +1,594,323 | centre ± 88,573 | 177,147 trytes |
 | Upper RAM | +4,782,969 | 2,391,485 .. 7,174,453 | 4,782,969 trytes |
 
-Reads from unmapped addresses return 0; writes to unmapped addresses and to the ROM are ignored. By convention negative RAM belongs to the kernel and positive RAM to programs. The caches do not keep the upper RAM, so every access there takes a bus transaction. The loader never hands out address 0, so a null pointer stays invalid.
+Reads from unmapped addresses return 0; writes to unmapped addresses and to the ROM are ignored. By convention negative RAM belongs to the kernel and positive RAM to programs. The small caches do not keep the upper RAM, so with them every access there takes a bus transaction. The loader never hands out address 0, so a null pointer stays invalid.
 
 The addressing forms of the memory instructions (`LD`, `ST`, `LDT`, `STT`, and `IN`, `OUT` for ports):
 
@@ -181,6 +181,9 @@ Two things need care. `SHL`, `SHR` and `ROL` look only at the **low three trits 
 | 26 | MOD | R 1 I 2 L 3 | `MOD A, B`<br>`MOD A, 5`<br>`MOD A, B, 5` | Remainder, with the sign of the dividend. Division by zero traps to vector -2 | S, C=0 |
 | 27 | SET | R 1 | `SETLT A` and one per condition | `rd = 1` if the condition holds on the current flags, else 0 | none |
 | 28 | CNS | R 1 I 2 L 3 | `CNS A, B`<br>`CNS A, 5`<br>`CNS A, B, 5` | Tritwise consensus: the trit where both agree, else 0 | S, C=0 |
+| 31 | DOT | R 1 I 2 L 3 | `DOT A, B`<br>`DOT A, 5`<br>`DOT A, B, 5` | Sum of the 18 tritwise products, -18 to 18: a sum with weights of -1, 0 and +1 | none |
+| 33 | MULW | R 1 | `MULW A, B` | `rd * rs`, both words: the low one goes to rd, the high one to rs | S of the high word, C=0 |
+| 35 | DIVM | R 1 | `DIVM A, B` | `rs / rd`: the quotient goes to rd, the remainder to rs. Division by zero traps to vector -2 | S of the remainder, C=0 |
 | -5 | JMP | R 1 I 2 L 3 | `JMP label`<br>`JMP [B]` | If cc holds: `PC = register rd` (form R) or `next + imm` | none |
 | -6 | CALL | R 1 I 2 L 3 | `CALL label`<br>`CALL [B]` | If cc holds: pushes the next PC, then jumps like JMP | none |
 | -7 | RET | R 1 | `RET` | If cc holds: pops PC | none |
@@ -247,6 +250,9 @@ Each row is a short program, assembled and run from reset. The result column lis
 | MOD | `MOV A, -7; MOD A, 2` | A=-1 |
 | SET | `MOV A, 3; CMP A, 5; SETLT B; SETGT C` | B=1, C=0 |
 | CNS | `MOV A, 0t11T; CNS A, 0t1T1` | A=9 (0t100) |
+| DOT | `MOV A, 0t11T; DOT A, 0t1T1` | A=-1 (1 - 1 - 1) |
+| MULW | `MOV A, 100000; MOV B, 100000; MULW A, B` | A=-72932714, B=26 |
+| DIVM | `MOV A, 10; MOV B, 1234; DIVM A, B` | A=123, B=4 |
 | JMP | `MOV A, 1; JMP skip; MOV A, 2; skip: NOP` | A=1 |
 | CALL | `CALL f; JMP done; f: MOV A, 7; RET; done: NOP` | A=7, SP=60000 |
 | RET | `CALL f; JMP done; f: MOV A, 7; RET; done: NOP` | A=7 |
@@ -340,7 +346,7 @@ The mode `M` is the top trit of `FLAGS`.
 | 0 | trusted program | all | through the page guard |
 | +1 | ordinary program | not `HLT`, `RETI`, `EI`, `DI`, `MTS`, `IN`, `OUT`: these trap to vector -3 | through the page guard |
 
-A page is 729 trytes. Page p is the addresses 729p - 364 to 729p + 364, so its number is trits 6 to 17 of the address. The page guard holds 27 entries, nine sets of three. The low 2 trits of the page number choose the set, and the page may stand in any of its three entries. An entry holds the page number and a right: +1 for read and write, 0 for read only. `MTS CAUSE, r` with `r` = 729 * page + right writes an entry; with a right of -1 it empties all 27 entries. The processor chooses which of the three entries of the set is written: the three take turns.
+A page is 729 trytes. Page p is the addresses 729p - 364 to 729p + 364, so its number is trits 6 to 17 of the address. The page guard holds 27 entries, nine sets of three. The low 2 trits of the page number choose the set, and the page may stand in any of its three entries. An entry holds the page number and a right: +1 for read and write, 0 for read only. `MTS CAUSE, r` with `r` = 729 * page + right writes an entry; with a right of -1 it empties all entries. (The [large page guard](../hardware/processor.md#usual-and-large-page-guard) is an option with 81 entries: 27 sets, chosen by the low 3 trits.) The processor chooses which of the three entries of the set is written: the three take turns.
 
 With `M` not -1 and `GUARD` on, every load and store looks at the three entries of the set. A word belongs to the page of its first tryte. Instruction fetches are not checked. If none of them holds the page, the access traps to vector -4. A store to a page that is read only traps to vector -5. A refused access reaches no cache and no bus, changes no register (also not the pointer of `PUSH`, `POP` or a postincrement), and takes one cycle in the Memory stage. `CAUSE` then holds the vector number and the page of the access.
 

@@ -1,4 +1,4 @@
-# 13. Pin tables of the twenty-five chips
+# 13. Pin tables of the twenty-seven chips
 
 **Level:** College (reference).
 **You need:** chapters 10 to 12.
@@ -23,16 +23,21 @@ To regenerate: `tern export verilog TERN1 -o artifacts/book-schematics/verilog`,
 | READY | in | 1 | + in the last cycle of a bus transaction. The clock edge that ends this cycle takes the data. U3 drives it, after the wait states. (only - and +) |
 | IRQ | in | 1 | Interrupt request, from U9: + when an enabled line waits. The processor takes it between two instructions if its flag I is +. (only - and +) |
 | VEC | in | 4 | The vector number of the interrupt, from U9. It counts only while IRQ is +. |
-| HOLD | in | 1 | + asks the processor to stop between two instructions and to let go of the bus. It comes from J2, U12, U16 or U19. (only - and +) |
-| CFLUSH | in | 1 | + empties both caches at the next clock edge, because another chip has written into memory. U2 drives it. (only - and +) |
+| HOLD | in | 1 | + asks for the bus. It comes from U12, U16 or U19. The program goes on as long as its caches have what it needs. (only - and +) |
+| STOP | in | 1 | + asks the processor to stop between two instructions. It comes from the debug connector J2. (only - and +) |
+| CFLUSH | in | 1 | + empties both caches at the next clock edge, because the host bridge may have written anywhere. U2 drives it. (only - and +) |
+| CDROP | in | 1 | + while another chip writes over the bus. The caches drop what they have of the trytes at A. U2 drives it. (only - and +) |
 | CFG | in | 5 | Five switches of the board, copied into the register CFG during a reset: pipelining, forwarding, prediction, instruction cache, data cache. |
 | D | in/out | 27 | The data wires of the bus, three trytes. The processor drives them only while RW is -, and reads them otherwise. |
+| A | in/out | 18 | The address on the bus: a place in memory or the number of a port. The processor lets go of it while HLDA is +, and reads along what another chip writes. |
+| SIZE | in/out | 1 | How much moves at once: - one tryte, 0 a word, + three trytes. While another chip writes, it tells the bus listener how much to drop. |
 | RST | in | 1 | Reset, from U2. At + every register goes back to its first value with the next clock edge. - is normal work. (only - and +) |
-| A | out | 18 | The address on the bus: a place in memory or the number of a port. The processor lets go of it while HLDA is +. |
 | RW | out | 1 | The direction on the bus: + read, - write, 0 nothing is going on. The leader of the bus drives it, which is mostly the processor. |
-| SIZE | out | 1 | How much it moves: - one tryte, 0 a word. |
 | SPACE | out | 1 | What the address means: + a place in memory, - the number of a port. The processor drives it. (only - and +) |
-| HLDA | out | 1 | + when the pipeline is empty and the processor has let go of A, RW and SIZE. It answers HOLD. (only - and +) |
+| CODE | out | 1 | + while the processor reads an instruction. For a load or a store it is -. The Z80 had such a pin, too, and called it M1. (only - and +) |
+| HLDA | out | 1 | + when the processor has let go of A, RW and SIZE, so that another chip can drive them. It answers HOLD, as soon as no transaction is under way. (only - and +) |
+| STOPPED | out | 1 | + when the pipeline is empty and nothing moves on the bus. It answers STOP. (only - and +) |
+| LENT | out | 1 | + while the processor does not use the bus itself: another chip has it, or the debug connector has stopped everything. (only - and +) |
 | HALTED | out | 1 | + while the processor sleeps after HLT. It lights the lamp D3. An interrupt wakes it. (only - and +) |
 | RETIRE | out | 1 | + in every cycle in which an instruction finishes. Counting them gives the number of instructions done. (only - and +) |
 | CLK | in | 1 | The clock, 5 million cycles a second, made by U2. It steps through -, 0, +, 0. Every flip-flop takes its new value on the way to +. |
@@ -46,10 +51,10 @@ To regenerate: `tern export verilog TERN1 -o artifacts/book-schematics/verilog`,
 | A | in | 18 | The address on the bus: which place in memory, or which port. The processor drives it, or the chip that has borrowed the bus (U12, U16 or U19). |
 | SPACE | in | 1 | What the address means: + a place in memory, - the number of a port. The processor drives it. (only - and +) |
 | RW | in | 1 | The direction on the bus: + read, - write, 0 nothing is going on. The leader of the bus drives it, which is mostly the processor. |
-| FLUSH_DISK | in | 1 | + while the disk controller U12 writes into memory. (only - and +) |
+| DROP_DISK | in | 1 | + while the disk controller U12 writes into memory. (only - and +) |
 | FLUSH_HOST | in | 1 | + when the host bridge U13 may have written into memory. (only - and +) |
-| FLUSH_NETWORK | in | 1 | + while the network controller U16 writes into memory. (only - and +) |
-| FLUSH_BLOCKS | in | 1 | + while the block mover U19 writes into memory. (only - and +) |
+| DROP_NETWORK | in | 1 | + while the network controller U16 writes into memory. (only - and +) |
+| DROP_BLOCKS | in | 1 | + while the block mover U19 writes into memory. (only - and +) |
 | XO | out | 1 | The inverted wave, back to the other end of the crystal. This push keeps it swinging. |
 | CLK | out | 1 | The clock for all chips of the board: -, 0, +, 0, five million times a second. Every flip-flop takes its new value on the way to +. |
 | RESET | out | 1 | Reset for all chips: + while the button is pressed and for two more cycles. (only - and +) |
@@ -70,9 +75,12 @@ To regenerate: `tern export verilog TERN1 -o artifacts/book-schematics/verilog`,
 | SEL_BLOCKS | out | 1 | + while the processor uses a port of the block mover U19, -13 to -5. - lets the chip sleep. (only - and +) |
 | SEL_INTERRUPTS2 | out | 1 | + while the processor uses a port of the second interrupt controller U24, 122 to 130. - lets the chip sleep. (only - and +) |
 | SEL_MATH | out | 1 | + while the processor uses a port of the math chip U25, 140 to 148. - lets the chip sleep. (only - and +) |
+| SEL_WATCH | out | 1 | + while the processor uses a port of the bus watcher U26, 149 to 157. - lets the chip sleep. (only - and +) |
+| SEL_BINARY | out | 1 | + while the processor uses a port of the binary coprocessor U27, 131 to 139. - lets the chip sleep. (only - and +) |
 | REG | out | 2 | A strong copy of the two lowest address trits for all chips with ports. It says which of its nine ports is meant. |
 | PORT_RW | out | 1 | A strong copy of RW for all chips with ports. Without it every one of them would load the wire RW, and the memory would have to wait for that. |
-| CFLUSH | out | 1 | + empties both caches of the processor: when one of the four FLUSH pins is +, or during a reset. (only - and +) |
+| CFLUSH | out | 1 | + empties both caches of the processor: when FLUSH_HOST is +, or during a reset. (only - and +) |
+| CDROP | out | 1 | + while U12, U16 or U19 writes: the caches of the processor drop the trytes at the address on the bus. (only - and +) |
 
 ### U3: module `MemoryController`
 
@@ -214,17 +222,18 @@ To regenerate: `tern export verilog TERN1 -o artifacts/book-schematics/verilog`,
 | REG | in | 2 | Which of the nine ports of this chip is meant, from -4 to 4: a copy of the two lowest address trits, made by U2. |
 | SELECT | in | 1 | + while the processor uses a port of this chip. U2 finds that out from the address. At - the chip takes no notice of the bus. (only - and +) |
 | READY | in | 1 | + in the last cycle of a bus transaction. The clock edge that ends this cycle takes the data. U3 drives it, after the wait states. (only - and +) |
-| HOLD_IN | in | 1 | + when somebody nearer to the connector J2 asks for the bus. The chip passes the wish on through HOLD_OUT. (only - and +) |
+| HOLD_IN | in | 1 | + when a chip farther from the processor asks for the bus. This one passes the wish on through HOLD_OUT. At U12 nobody is farther away, and the pin is tied to -. (only - and +) |
 | HLDA_IN | in | 1 | The answer to HOLD_OUT: + when the processor has let go of the bus and no chip between here and the processor is using it. (only - and +) |
 | LENT | in | 1 | + while the processor has let go of the bus, no matter for whom. The chip counts its pauses only while this is -. (only - and +) |
 | RW | in/out | 1 | The direction on the bus: + read, - write, 0 nothing is going on. The leader of the bus drives it, which is mostly the processor. |
 | D | in/out | 27 | Data wires of the bus, lowest trit first. On a write the chip listens. On a read of its ports it drives them, and otherwise it lets go, and resistors pull them to 0. |
+| HALTED | in | 1 | From the processor: + while it sleeps after HLT. Then nobody needs the bus, and the disk keeps it until the sector is over. (only - and +) |
 | A | out | 18 | The address on the bus: which place in memory, or which port. The processor drives it, or the chip that has borrowed the bus (U12, U16 or U19). |
 | SIZE | out | 1 | How much moves at once: - one tryte, 0 a word (two trytes), + three trytes. The leader of the bus drives it. |
 | HOLD_OUT | out | 1 | + asks for the bus: for this chip itself, or because HOLD_IN is +. It leads towards the processor. (only - and +) |
-| HLDA_OUT | out | 1 | The answer passed on towards J2: + when the bus is free and this chip does not use it either. (only - and +) |
+| HLDA_OUT | out | 1 | The answer passed on, away from the processor: + when the bus is free and this chip does not use it either. (only - and +) |
 | IRQ | out | 1 | + for one cycle when a transfer has ended, also when an order was refused. This is interrupt line 2. (only - and +) |
-| FLUSH | out | 1 | + while this chip writes into memory. The caches of the processor must then forget their copies. It goes to U2. (only - and +) |
+| DROP | out | 1 | + while this chip writes into memory. The processor then reads the address along, and its caches drop these trytes. It goes to U2. (only - and +) |
 | ACTIVE | out | 1 | + while a transfer runs. It lights the lamp D2 and the lamp of the drive. (only - and +) |
 | CLK | in | 1 | The clock, 5 million cycles a second, made by U2. It steps through -, 0, +, 0. Every flip-flop takes its new value on the way to +. |
 
@@ -253,7 +262,8 @@ To regenerate: `tern export verilog TERN1 -o artifacts/book-schematics/verilog`,
 | RW | in | 1 | The direction on the bus: + read, - write, 0 nothing is going on. The leader of the bus drives it, which is mostly the processor. |
 | READY | in | 1 | + in the last cycle of a bus transaction. The clock edge that ends this cycle takes the data. U3 drives it, after the wait states. (only - and +) |
 | D | in/out | 18 | Data wires of the bus, lowest trit first. On a write the chip listens. On a read of its ports it drives them, and otherwise it lets go, and resistors pull them to 0. |
-| SPEAKER | out | 1 | The sound, as quick steps of +, 0 and -. The loudspeaker is slow and hears only their average. |
+| LEFT | out | 1 | The sound for the left loudspeaker, as quick steps of +, 0 and -. The loudspeaker is slow and hears only their average. |
+| RIGHT | out | 1 | The same for the right loudspeaker. |
 | CLK | in | 1 | The clock, 5 million cycles a second, made by U2. It steps through -, 0, +, 0. Every flip-flop takes its new value on the way to +. |
 
 ### U15: module `SerialPort`
@@ -280,7 +290,7 @@ To regenerate: `tern export verilog TERN1 -o artifacts/book-schematics/verilog`,
 | REG | in | 2 | Which of the nine ports of this chip is meant, from -4 to 4: a copy of the two lowest address trits, made by U2. |
 | SELECT | in | 1 | + while the processor uses a port of this chip. U2 finds that out from the address. At - the chip takes no notice of the bus. (only - and +) |
 | READY | in | 1 | + in the last cycle of a bus transaction. The clock edge that ends this cycle takes the data. U3 drives it, after the wait states. (only - and +) |
-| HOLD_IN | in | 1 | + when somebody nearer to the connector J2 asks for the bus. The chip passes the wish on through HOLD_OUT. (only - and +) |
+| HOLD_IN | in | 1 | + when a chip farther from the processor asks for the bus. This one passes the wish on through HOLD_OUT. At U12 nobody is farther away, and the pin is tied to -. (only - and +) |
 | HLDA_IN | in | 1 | The answer to HOLD_OUT: + when the processor has let go of the bus and no chip between here and the processor is using it. (only - and +) |
 | LENT | in | 1 | + while the processor has let go of the bus, no matter for whom. The chip counts its pauses only while this is -. (only - and +) |
 | RW | in/out | 1 | The direction on the bus: + read, - write, 0 nothing is going on. The leader of the bus drives it, which is mostly the processor. |
@@ -294,9 +304,9 @@ To regenerate: `tern export verilog TERN1 -o artifacts/book-schematics/verilog`,
 | A | out | 18 | The address on the bus: which place in memory, or which port. The processor drives it, or the chip that has borrowed the bus (U12, U16 or U19). |
 | SIZE | out | 1 | How much moves at once: - one tryte, 0 a word (two trytes), + three trytes. The leader of the bus drives it. |
 | HOLD_OUT | out | 1 | + asks for the bus: for this chip itself, or because HOLD_IN is +. It leads towards the processor. (only - and +) |
-| HLDA_OUT | out | 1 | The answer passed on towards J2: + when the bus is free and this chip does not use it either. (only - and +) |
+| HLDA_OUT | out | 1 | The answer passed on, away from the processor: + when the bus is free and this chip does not use it either. (only - and +) |
 | IRQ | out | 1 | + while a frame waits or the sender is at rest, as the program has asked for it. This is interrupt line 6. (only - and +) |
-| FLUSH | out | 1 | + while this chip writes into memory. The caches of the processor must then forget their copies. It goes to U2. (only - and +) |
+| DROP | out | 1 | + while this chip writes into memory. The processor then reads the address along, and its caches drop these trytes. It goes to U2. (only - and +) |
 | CLK | in | 1 | The clock, 5 million cycles a second, made by U2. It steps through -, 0, +, 0. Every flip-flop takes its new value on the way to +. |
 
 ### U17: module `Counters`
@@ -339,15 +349,16 @@ To regenerate: `tern export verilog TERN1 -o artifacts/book-schematics/verilog`,
 | REG | in | 2 | Which of the nine ports of this chip is meant, from -4 to 4: a copy of the two lowest address trits, made by U2. |
 | SELECT | in | 1 | + while the processor uses a port of this chip. U2 finds that out from the address. At - the chip takes no notice of the bus. (only - and +) |
 | READY | in | 1 | + in the last cycle of a bus transaction. The clock edge that ends this cycle takes the data. U3 drives it, after the wait states. (only - and +) |
-| HOLD_IN | in | 1 | + when somebody nearer to the connector J2 asks for the bus. The chip passes the wish on through HOLD_OUT. (only - and +) |
+| HOLD_IN | in | 1 | + when a chip farther from the processor asks for the bus. This one passes the wish on through HOLD_OUT. At U12 nobody is farther away, and the pin is tied to -. (only - and +) |
 | HLDA_IN | in | 1 | The answer to HOLD_OUT: + when the processor has let go of the bus and no chip between here and the processor is using it. (only - and +) |
 | RW | in/out | 1 | The direction on the bus: + read, - write, 0 nothing is going on. The leader of the bus drives it, which is mostly the processor. |
 | D | in/out | 27 | Data wires of the bus, lowest trit first. On a write the chip listens. On a read of its ports it drives them, and otherwise it lets go, and resistors pull them to 0. |
+| LENT | in | 1 | + while the processor has let go of the bus, no matter for whom. The chip counts its pauses only while this is -. (only - and +) |
 | A | out | 18 | The address on the bus: which place in memory, or which port. The processor drives it, or the chip that has borrowed the bus (U12, U16 or U19). |
 | SIZE | out | 1 | How much moves at once: - one tryte, 0 a word (two trytes), + three trytes. The leader of the bus drives it. |
 | HOLD_OUT | out | 1 | + asks for the bus: for this chip itself, or because HOLD_IN is +. It leads towards the processor. (only - and +) |
-| HLDA_OUT | out | 1 | The answer passed on towards J2: + when the bus is free and this chip does not use it either. (only - and +) |
-| FLUSH | out | 1 | + while this chip writes into memory. The caches of the processor must then forget their copies. It goes to U2. (only - and +) |
+| HLDA_OUT | out | 1 | The answer passed on, away from the processor: + when the bus is free and this chip does not use it either. (only - and +) |
+| DROP | out | 1 | + while this chip writes into memory. The processor then reads the address along, and its caches drop these trytes. It goes to U2. (only - and +) |
 | DONE | out | 1 | + for one cycle when a transfer is finished and the order asked for an interrupt. This is interrupt line 10. (only - and +) |
 | CLK | in | 1 | The clock, 5 million cycles a second, made by U2. It steps through -, 0, +, 0. Every flip-flop takes its new value on the way to +. |
 
@@ -378,16 +389,48 @@ To regenerate: `tern export verilog TERN1 -o artifacts/book-schematics/verilog`,
 | DONE | out | 1 | + for one cycle when a result is there and the order asked for an interrupt. This is interrupt line 11. (only - and +) |
 | CLK | in | 1 | The clock, 5 million cycles a second, made by U2. It steps through -, 0, +, 0. Every flip-flop takes its new value on the way to +. |
 
+### U26: module `BusWatcher`
+
+| Pin | Direction | Trits | What it does |
+|---|---|---|---|
+| RST | in | 1 | Reset, from U2. At + every register goes back to its first value with the next clock edge. - is normal work. (only - and +) |
+| REG | in | 2 | Which of the nine ports of this chip is meant, from -4 to 4: a copy of the two lowest address trits, made by U2. |
+| SELECT | in | 1 | + when a program uses one of the ports 149 to 157. (only - and +) |
+| RW | in | 1 | The direction on the bus: + read, - write, 0 nothing is going on. The leader of the bus drives it, which is mostly the processor. |
+| READY | in | 1 | + in the last cycle of a bus transaction. The clock edge that ends this cycle takes the data. U3 drives it, after the wait states. (only - and +) |
+| D | in/out | 18 | Data wires of the bus, lowest trit first. On a write the chip listens. On a read of its ports it drives them, and otherwise it lets go, and resistors pull them to 0. |
+| A | in | 18 | The address on the bus. All other chips on it want to know whether they are meant; this one only reads along. |
+| SIZE | in | 1 | How much moves at once: - one tryte, 0 a word (two trytes), + three trytes. The leader of the bus drives it. |
+| SPACE | in | 1 | What the address means: + a place in memory, - the number of a port. The processor drives it. (only - and +) |
+| CODE | in | 1 | From the processor: + while it reads an instruction. (only - and +) |
+| LENT | in | 1 | + while another chip than the processor has the bus. A transfer then does not count for the processor, but a watched place notices it. (only - and +) |
+| RETIRE | in | 1 | From the processor: + in every cycle in which an instruction finishes. (only - and +) |
+| HALTED | in | 1 | From the processor: + while it sleeps after HLT. (only - and +) |
+| IRQ | out | 1 | + while a watched place was touched, the program wants an interrupt for that, and nobody has acknowledged it. This is interrupt line 12. (only - and +) |
+| CLK | in | 1 | The clock, 5 million cycles a second, made by U2. It steps through -, 0, +, 0. Every flip-flop takes its new value on the way to +. |
+
+### U27: module `BinaryChip`
+
+| Pin | Direction | Trits | What it does |
+|---|---|---|---|
+| RST | in | 1 | Reset, from U2. At + every register goes back to its first value with the next clock edge. - is normal work. (only - and +) |
+| REG | in | 2 | Which of the nine ports of this chip is meant, from -4 to 4: a copy of the two lowest address trits, made by U2. |
+| SELECT | in | 1 | + when a program uses one of the ports 131 to 139. (only - and +) |
+| READY | in | 1 | + in the last cycle of a bus transaction. The clock edge that ends this cycle takes the data. U3 drives it, after the wait states. (only - and +) |
+| RW | in | 1 | The direction on the bus: + read, - write, 0 nothing is going on. The leader of the bus drives it, which is mostly the processor. |
+| D | in/out | 18 | Data wires of the bus, lowest trit first. On a write the chip listens. On a read of its ports it drives them, and otherwise it lets go, and resistors pull them to 0. |
+| CLK | in | 1 | The clock, 5 million cycles a second, made by U2. It steps through -, 0, +, 0. Every flip-flop takes its new value on the way to +. |
+
 ## Exercises
 
 1. How many trits wide is the address bus A on U1? How many wires is that in the Verilog netlist (two per trit)?
 2. U3 has three row outputs ROW0, ROW1, ROW2 of 12 trits and one 27-trit data pair FROM_BANKS and TO_BANKS. Why is the data 27 trits wide and not 9 (one tryte)?
 3. Which chips have an input named `REG`, and what do the two trits of it say? (Chapter 11.)
-4. (College) Count the `SEL_*` outputs of U2. Which k of the port table has no `SEL_*` line of its own, and why?
+4. (College) Count the `SEL_*` outputs of U2. Does every k of the port table have one, and do two of them ever wake the same chip?
 
 ## Answers
 
 1. 18 trits, 36 wires (`[35:0]`).
 2. Three trytes move in one transaction, one in each bank, so the data is 3 × 9 = 27 trits.
-3. The port chips (U8 to U19, U23, U24 and U25; U9 and U24 are the same design): REG is a copy of the two low address trits (r from −4 to +4), which pick one of the nine ports of the device.
-4. U2 has 17 `SEL_*` outputs (PINS, INTERRUPTS, TIMER, KEYBOARD, MOUSE, VIDEO, DISK, HOST, CLOCK, SOUND, SERIAL, SYSTEM, NETWORK, COUNTERS, BLOCKS, INTERRUPTS2, MATH). The ports come in groups of nine, k from −1 to 16, so there are 18 groups. Group k = 15 has no select line, because no chip is plugged in there. The keyboard and the mouse (k = 3 and 4) share the chip U11, and sound and system (k = 9 and 11) share U14, but each still has its own select.
+3. The port chips (U8 to U19, U23 to U27; U9 and U24 are the same design): REG is a copy of the two low address trits (r from −4 to +4), which pick one of the nine ports of the device.
+4. U2 has 19 `SEL_*` outputs (PINS, INTERRUPTS, TIMER, KEYBOARD, MOUSE, VIDEO, DISK, HOST, CLOCK, SOUND, SERIAL, SYSTEM, NETWORK, COUNTERS, BLOCKS, INTERRUPTS2, BINARY, MATH, WATCH). The ports come in groups of nine, k from −1 to 17, so there are 19 groups, and each has one. Two chips have two: the keyboard and the mouse (k = 3 and 4) share the chip U11, and sound and system (k = 9 and 11) share U14, but each still has its own select.

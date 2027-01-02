@@ -24,15 +24,23 @@ static int digits_of(int size, char *digits, int places, int counted, int *point
     int wanted;
     int up;
     int next;
+    int high = PIECES - 1;             /* the highest piece that is not 0 */
     memset(n, 0, sizeof(n));
     n[shift / 8] = mantissa;
-    __grow(n, PIECES, 1, 0);
-    __grow(n, PIECES, 1 << shift % 8, 0);
+    next = PIECES - shift / 8;         /* 14 trits, moved by 7 at most: three pieces */
+    if (next > 3) {
+        next = 3;
+    }
+    __grow(n + shift / 8, next, 1, 0);
+    __grow(n + shift / 8, next, 1 << shift % 8, 0);
+    while (high >= FRACTION && n[high] == 0) {
+        high--;
+    }
     /* Before the point: the digits come out backwards. */
     for (;;) {
         int rest = 0;
         int any = 0;
-        for (int i = PIECES - 1; i >= FRACTION; i--) {
+        for (int i = high; i >= FRACTION; i--) {
             int part = rest * BASE + n[i];
             n[i] = part / 10;
             rest = part - n[i] * 10;

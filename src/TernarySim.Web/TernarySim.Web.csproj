@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <!-- The whole simulator inside a web page, without a server. It has the same machine host, debugger and circuits as TernarySim.Server; only what
+       talks to the network, to other programs and to a database stays out. See docs/simulator/in-the-browser.md. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>TernarySim.Web</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- The host has a thread and a way to pack snapshots that a page never uses. PageHost calls neither. -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <RunAOTCompilation Condition="'$(Configuration)' == 'Release' and '$(Aot)' != 'false'">true</RunAOTCompilation>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <ProjectReference Include="..\TernarySim.Core\TernarySim.Core.csproj" />
+    <ProjectReference Include="..\TernarySim.Isa\TernarySim.Isa.csproj" />
+    <ProjectReference Include="..\TernarySim.Circuits\TernarySim.Circuits.csproj" />
+    <ProjectReference Include="..\TernarySim.Hardware\TernarySim.Hardware.csproj" />
+    <ProjectReference Include="..\TernarySim.Machine\TernarySim.Machine.csproj" />
+    <ProjectReference Include="..\TernarySim.Toolchain\TernarySim.Toolchain.csproj" />
+    <ProjectReference Include="..\TernarySim.Storage\TernarySim.Storage.csproj" />
+    <ProjectReference Include="..\TernarySim.SystemImage\TernarySim.SystemImage.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\TernarySim.Server\Circuits\*.cs;..\TernarySim.Server\Debug\*.cs;..\TernarySim.Server\Machine\*.cs;..\TernarySim.Server\Protocol\*.cs"
+             Exclude="..\TernarySim.Server\Machine\ShareWatcher.cs;..\TernarySim.Server\Machine\SystemSetup.cs;..\TernarySim.Server\Machine\Bench.cs" LinkBase="Host" />
+    <Compile Include="..\TernarySim.Server\Web\ApiException.cs;..\TernarySim.Server\Web\FileStore.cs;..\TernarySim.Server\Web\FileForms.cs;..\TernarySim.Server\Web\BareWork.cs" LinkBase="Host" />
+    <Using Include="Microsoft.Extensions.Logging" />
+  </ItemGroup>
+
+</Project>

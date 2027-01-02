@@ -75,6 +75,13 @@ public sealed class ProgramBuilderTests : IDisposable
         Assert.Equal("*=0", Run(Build(("main.c", "#include <out.h>\nvoid puts(char *s) { putc('*'); }\nint main() { puts(\"hello\"); return 0; }"))));
     }
 
+    /// <summary>The library is made with -O2. If putc were written inside puts there, this program would not get what it asks for.</summary>
+    [Fact]
+    public void The_library_uses_the_replacement_too()
+    {
+        Assert.Equal("bc=0", Run(Build(("main.c", "#include <out.h>\nvoid putc(int c) { __out(99, c + 1); }\nint main() { puts(\"ab\"); return 0; }"))));
+    }
+
     [Fact]
     public void Assembly_sources_are_passed_through()
     {

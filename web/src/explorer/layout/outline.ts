@@ -16,21 +16,23 @@ const pin = (port: PortDto, side: Side, x: number, y: number): Pin => ({ port: p
  * package, so that the bond wires do not cross.
  */
 const PADS: Record<string, Partial<Record<Side, string>>> = {
-  T18: { N: 'CFG', E: 'HLDA HALTED RETIRE SPACE SIZE RW A D READY', S: 'CLK RST', W: 'HOLD CFLUSH IRQ VEC' },
+  T18: { W: 'CFLUSH HOLD IRQ CDROP VEC', N: 'CFG STOP STOPPED', E: 'SPACE CODE RETIRE SIZE HALTED HLDA LENT A D READY RW', S: 'CLK RST' },
   MemoryController: { N: 'WAITS', E: 'ROW0 ROW1 ROW2 TO_BANKS FROM_BANKS RAM ROM VIDEO UPPER READ WRITE', S: 'CLK RST', W: 'SPACE SIZE RW A D READY' },
-  SystemController: { W: 'XI XO BUTTON', N: 'FLUSH_DISK FLUSH_NETWORK SEL_NETWORK SEL_COUNTERS FLUSH_HOST FLUSH_BLOCKS SEL_PINS', E: 'SPACE RESET CLK A REG RW CFLUSH SEL_BLOCKS', S: 'SEL_TIMER SEL_HOST SEL_INTERRUPTS SEL_DISK PORT_RW SEL_INTERRUPTS2 SEL_SOUND SEL_MATH SEL_SYSTEM SEL_KEYBOARD SEL_CLOCK SEL_VIDEO SEL_SERIAL SEL_MOUSE' },
+  SystemController: { W: 'XI BUTTON XO', N: 'DROP_DISK DROP_NETWORK SEL_NETWORK SEL_COUNTERS FLUSH_HOST DROP_BLOCKS SEL_PINS', E: 'SPACE RESET CDROP CLK A REG RW CFLUSH SEL_BLOCKS', S: 'SEL_HOST SEL_TIMER SEL_INTERRUPTS SEL_DISK PORT_RW SEL_INTERRUPTS2 SEL_SOUND SEL_MATH SEL_SYSTEM SEL_KEYBOARD SEL_CLOCK SEL_VIDEO SEL_WATCH SEL_BINARY SEL_SERIAL SEL_MOUSE' },
   InterruptController: { N: 'IRQ VEC D REG RW READY SELECT CLK RST', S: 'IRQ_IN VEC_IN LINE SECOND' },
   Timer: { N: 'D REG RW READY SELECT CLK RST', S: 'TICK' },
-  RealTimeClock: { N: 'D REG RW READY SELECT CLK RST', S: 'RANG' },
-  MathChip: { N: 'POWER RST CLK SELECT READY RW', W: 'DONE', S: 'D REG' },
-  HostBridge: { N: 'READY D FLUSH REG RW CLK SELECT RST', W: 'IRQ' },
-  SerialPort: { N: 'D REG RW READY SELECT CLK RST', S: 'RX SENSE TX RATE IRQ' },
-  DiskController: { N: 'SELECT D A HLDA_IN SIZE ACTIVE FLUSH REG RW CLK RST READY', W: 'HLDA_OUT LENT HOLD_OUT IRQ HOLD_IN' },
-  InputController: { N: 'CLK D SEL_MOUSE REG SEL_KEYBOARD READY RST', W: 'RW IRQ_MOUSE', S: 'IRQ_KEYBOARD' },
-  SystemPort: { N: 'SEL_SOUND READY SEL_SYSTEM RST REG RW CLK SPEAKER', S: 'D' },
-  NetworkPort: { N: 'RW READY HLDA_IN CLK', W: 'TX A HLDA_OUT LENT TX_ON HOLD_OUT HOLD_IN SIZE', S: 'RX_ON RX RST STATION D FLUSH IRQ', E: 'REG SELECT' },
+  RealTimeClock: { N: 'D REG RST RW READY SELECT CLK', S: 'RANG' },
+  MathChip: { N: 'RST CLK SELECT READY RW POWER', W: 'DONE', S: 'REG D' },
+  BusWatcher: { N: 'D REG CLK SPACE SELECT', W: 'RST READY LENT CODE IRQ SIZE', S: 'A RETIRE HALTED', E: 'RW' },
+  BinaryChip: { N: 'D REG RW SELECT READY CLK RST' },
+  HostBridge: { N: 'CLK D FLUSH REG RW SELECT READY RST', W: 'IRQ' },
+  SerialPort: { N: 'REG READY RW SELECT CLK RST D', S: 'RX SENSE TX RATE IRQ' },
+  DiskController: { N: 'SELECT REG A HLDA_IN SIZE ACTIVE DROP CLK D RW RST READY', W: 'HALTED IRQ HOLD_OUT HOLD_IN HLDA_OUT LENT' },
+  InputController: { N: 'RST CLK D SEL_MOUSE REG SEL_KEYBOARD READY', W: 'RW IRQ_MOUSE', S: 'IRQ_KEYBOARD' },
+  SystemPort: { N: 'SEL_SOUND SEL_SYSTEM CLK REG READY LEFT RST RW', S: 'D RIGHT' },
+  NetworkPort: { N: 'READY RW CLK HLDA_IN', W: 'TX SIZE A HLDA_OUT LENT TX_ON HOLD_OUT HOLD_IN', S: 'RX_ON RST STATION D IRQ RX DROP', E: 'REG SELECT' },
   Counters: { W: 'RST D REG RW READY SELECT CLK', E: 'OUT IN', S: 'IRQ' },
-  BlockMover: { W: 'SELECT REG SIZE HOLD_IN HLDA_IN RW A', N: 'READY', E: 'HLDA_OUT CLK RST HOLD_OUT FLUSH', S: 'D DONE' },
+  BlockMover: { W: 'SELECT LENT HOLD_IN HLDA_IN REG SIZE RW A', N: 'READY', E: 'RST DROP HLDA_OUT HOLD_OUT CLK', S: 'D DONE' },
   GeneralPins: { W: 'D SELECT RW REG READY CLK RST', E: 'A DRIVES_A DRIVES_B B', S: 'IRQ' },
   RamChip: { W: 'ROW D Q SELECT READ WRITE' },
   UpperRamChip: { E: 'ROW D Q SELECT READ WRITE' },
@@ -51,7 +53,7 @@ export function padOf(port: string, cell: CellDto): { side: Side; at: number } |
 }
 
 /** Cells that are built in several ways, for example with other adders, are drawn the same way. */
-export const familyOf = (name: string): string => name.replace(/(Fast)?(Large)?(EveryGate)?$/, '');
+export const familyOf = (name: string): string => name.replace(/^((?:TERN1|T18|Core)(?:Fast)?(?:Small)?)Guard/, '$1').replace(/(Fast)?(Small)?(EveryGate)?$/, '');
 
 /** Inputs west, outputs east, control north, clock and reset south. */
 export function sideOf(port: PortDto, cell: CellDto): Side {

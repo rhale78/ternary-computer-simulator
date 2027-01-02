@@ -111,7 +111,7 @@ public sealed partial class MachineHost
             }
         }
         CpuOptions before = _features.ToCpu();
-        _features = Protocol.Features.FromCfg(_computer.Switches) with { WaitStates = _computer.WaitStates, FastAdder = kept.Processor.FastAdder, LargeCache = kept.Processor.LargeCache, EveryGate = kept.Processor.EveryGate, MathChip = _computer.HasMathChip };
+        _features = Protocol.Features.FromCfg(_computer.Switches) with { WaitStates = _computer.WaitStates, FastAdder = kept.Processor.FastAdder, LargeCache = kept.Processor.LargeCache, LargeGuard = kept.Processor.LargeGuard, EveryGate = kept.Processor.EveryGate, MathChip = _computer.HasMathChip };
         ChangeProcessor(before);
         SendAll(new BreakpointsEvent("breakpoints", DescribeBreakpoints()), WireJson.Default.BreakpointsEvent, toViewers: true);
         StartPacers();

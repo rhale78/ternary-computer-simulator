@@ -198,7 +198,7 @@ void debug_class(struct class *c)
 /* Behind everything else. */
 void debug_tables(void)
 {
-    static const char *const shows[] = { "t_show_list", "t_show_map", "t_show_object", "t_show_maybe", "t_show_maybe_box" };
+    static const char *const shows[] = { "t_show_list", "t_show_map", "t_show_object", "t_show_maybe", "t_show_maybe_box", "t_show_pointer" };
     struct buffer row = { NULL, 0, 0 };
     struct buffer *kept = to;
     if (!debugging) {
@@ -222,7 +222,7 @@ void debug_tables(void)
     put_buffer(&reactions);
     out("0 };\nstatic int t_table[] = { (int)t_lines, %d, (int)t_globals, (int)t_classes, (int)t_reactions, %s", last_line,
         all_sites ? "(int)x0" : "0");
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 6; i++) {
         out(name_of(shows[i])->declared ? ", (int)%s" : ", 0", shows[i]);
     }
     out(" };\n");

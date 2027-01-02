@@ -13,7 +13,7 @@ public sealed class SystemChipTests
     [Fact]
     public void Chip_and_devices_agree_in_every_cycle()
     {
-        Parallel.For(0, 12, new ParallelOptions { MaxDegreeOfParallelism = 4 }, (int seed) => new Bench(seed).Run(3000));
+        Parallel.For(0, 12, new ParallelOptions { MaxDegreeOfParallelism = 4 }, (int seed) => new Bench(seed).Run(seed < 6 ? 3000 : 15_000));
     }
 
     [Fact]
@@ -91,12 +91,53 @@ public sealed class SystemChipTests
         List<int> heard = [];
         for (int cycle = 0; cycle < 4000; cycle++)
         {
-            Assert.True(speaker == bench.Speaker, $"cycle {cycle}: {speaker}, on gates {bench.Speaker}");
+            Assert.True(speaker == bench.Left, $"cycle {cycle}: {speaker}, on gates {bench.Left}");
             heard.Add(speaker);
             bench.Cycle();
             Follow();
         }
         Assert.Equal(3, heard.Distinct().Count());
+    }
+
+    /// <summary>Phase after phase the same sound on both wires, on one, or on the other.</summary>
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void A_voice_goes_left_right_or_both_ways(int side)
+    {
+        Bench bench = new Bench(1);
+        bench.Write(85, side);
+        bench.Write(84, -1);
+        bench.Write(82, 4000);
+        (int left, int right) = (0, 0);
+        for (int cycle = 0; cycle < 2000; cycle++)
+        {
+            bench.Cycle();
+            left += Math.Abs(bench.Left);
+            right += Math.Abs(bench.Right);
+        }
+        Assert.Equal((side < 1, side > -1), (left > 100, right > 100));
+        Assert.True(side != 0 || left == right);
+    }
+
+    /// <summary>The volume that the gates have after each beat of the quickest envelope.</summary>
+    [Fact]
+    public void An_envelope_swells_and_fades()
+    {
+        Bench bench = new Bench(1);
+        bench.Write(83, 11);
+        bench.Write(80, 1 + 3 + 9 - 81 - 243 - (4 * T3.Pow3(16)));
+        List<int> volumes = [];
+        for (int beat = 0; beat < 7; beat++)
+        {
+            for (int cycle = 0; cycle < 2187; cycle++)
+            {
+                bench.Cycle();
+            }
+            volumes.Add(bench.Volume);
+        }
+        Assert.Equal([12, 13, 13, 13, 12, 11, 11], volumes);
     }
 
     /// <summary>A tone of 4,000 Hz goes round 40 times in 50,000 cycles of a 5 MHz clock.</summary>
@@ -115,7 +156,7 @@ public sealed class SystemChipTests
             int phase = bench.Phase;
             rounds += phase < before ? 1 : 0;
             before = phase;
-            sum += bench.Speaker;
+            sum += bench.Left;
         }
         Assert.InRange(rounds, 39, 40);
         Assert.InRange(sum, -200, 200);
@@ -137,7 +178,7 @@ public sealed class SystemChipTests
         int phase = bench.Phase;
         for (int i = 0; i < 100; i++)
         {
-            Assert.Equal(0, bench.Speaker);
+            Assert.Equal(0, bench.Left);
             bench.Cycle();
         }
         Assert.Equal(phase, bench.Phase);
@@ -175,13 +216,17 @@ public sealed class SystemChipTests
             _chip.Settle();
         }
 
-        public int Speaker => _chip.Get("SPEAKER");
+        public int Left => _chip.Get("LEFT");
+
+        public int Right => _chip.Get("RIGHT");
 
         public int Phase => _chip.Read(_phase);
 
+        public int Volume => _transfer.Read().Zero.Volume;
+
         public void Run(int cycles)
         {
-            int[] words = [0, 1, 2, -1, 3, 12, 13, 14, 27, -14, 65, 440, 5000, 3 + 6561, T3.WordMax, -T3.WordMax, 19_683 + 2];
+            int[] words = [0, 1, 2, -1, 3, 12, 13, 14, 27, -14, 65, 440, 5000, 3 + 6561, -4 * T3.Pow3(16) - 1 - 3 + 9 + 81, -3 * T3.Pow3(16) + 1 - 9, T3.WordMax, -T3.WordMax, 19_683 + 2];
             for (int cycle = 0; cycle < cycles; cycle++)
             {
                 int port = _random.Next(3) == 0 ? 0 : _random.Next(2) == 0 ? _random.Next(77, 86) : _random.Next(95, 104);
@@ -234,6 +279,9 @@ public sealed class SystemChipTests
                 }
             }
             Assert.False(_chip.HasConflict);
+            // The registers change with the clock edge, and so does what a program writes. The envelopes go first.
+            _model.Sound.Advance(1);
+            _computer.Sound.Advance(1);
             _chip.Step();
             if (direction < 0 && ready && (sound || system))
             {
@@ -254,7 +302,8 @@ public sealed class SystemChipTests
                 ("SEL_SYSTEM", b.And("select_system", b.Input("SEL_SYSTEM", 1, NetRole.Control, true), b.Gate(Gates.Xor2, "is_new", turn, b.Reg("turn_before", turn)))), ("D", bus));
             b.DriveBus("driver", bus, b.Input("DRIVE", 1, NetRole.Control, true), b.Input("VALUE", 18));
             b.Output("BUS", bus);
-            b.Output("SPEAKER", chip["SPEAKER"]);
+            b.Output("LEFT", chip["LEFT"]);
+            b.Output("RIGHT", chip["RIGHT"]);
             return Design.Elaborate(b.Build());
         }
 

@@ -104,15 +104,25 @@ __gr_copy0:
 .one:   LD    A, [B]+
         ST    [D]+, A
         DJNZ  E, .one
-.last:  LD    A, [B]
-        LD    C, [X+18]
+.last:  LD    C, [X+18]
+        CMP   C, 9841                 ; only pixels of the low tryte: the one behind it may belong to somebody else
+        JGT   .whole
+        LDT   A, [B]
+        MSK   A, C
+        LD    C, [X+20]
+        LDT   FP, [D]
+        MSK   C, FP
+        ADD   A, C
+        STT   [D], A
+        JMP   .next
+.whole: LD    A, [B]
         MSK   A, C
         LD    C, [X+20]
         LD    FP, [D]
         MSK   C, FP
         ADD   A, C
         ST    [D], A
-        LD    E, [X+8]
+.next:  LD    E, [X+8]
         SUB   E, E, 1
         ST    [X+8], E
         JNE   .row
@@ -199,18 +209,26 @@ __gr_copy1:
 .last:  LD    A, [X+22]
         TST   A
         JEQ   .end                    ; the row of the source is used up
-        LD    A, [B]
+        LDT   A, [B]                  ; its next one or two pixels are in the low tryte
         ROL   C, A, -3                ; the first pixel of the next word goes to the last place
         MSK   C, C, 186535791
         ADD   Y, C
 .end:   LD    C, [X+18]
         MSK   Y, C
+        CMP   C, 9841                 ; as in __gr_copy0
+        JGT   .whole
         LD    C, [X+20]
+        LDT   FP, [D]
+        MSK   C, FP
+        ADD   Y, C
+        STT   [D], Y
+        JMP   .next
+.whole: LD    C, [X+20]
         LD    FP, [D]
         MSK   C, FP
         ADD   Y, C
         ST    [D], Y
-        LD    E, [X+8]
+.next:  LD    E, [X+8]
         SUB   E, E, 1
         ST    [X+8], E
         JNE   .row
@@ -291,17 +309,25 @@ __gr_copy2:
 .last:  LD    A, [X+22]
         TST   A
         JEQ   .end                    ; the row of the source is used up
-        LD    A, [B]
+        LDT   A, [B]                  ; its next one or two pixels are in the low tryte
         SHL   C, A, 12                ; the first two pixels of the next word go to the last places
         ADD   Y, C
 .end:   LD    C, [X+18]
         MSK   Y, C
+        CMP   C, 9841                 ; as in __gr_copy0
+        JGT   .whole
         LD    C, [X+20]
+        LDT   FP, [D]
+        MSK   C, FP
+        ADD   Y, C
+        STT   [D], Y
+        JMP   .next
+.whole: LD    C, [X+20]
         LD    FP, [D]
         MSK   C, FP
         ADD   Y, C
         ST    [D], Y
-        LD    E, [X+8]
+.next:  LD    E, [X+8]
         SUB   E, E, 1
         ST    [X+8], E
         JNE   .row
@@ -426,7 +452,7 @@ __gr_strip:
 
 ; Letters of one strip, all rows of which are on the screen. In __gr_run, in words: 0 x, 2 address of the row, 4 text,
 ; 6 first and 8 number of characters of the font, 10 widths or 0, 12 width, 14 masks, 16 trytes per letter, 18 rows,
-; 20 colour, 22 room up to the right edge, 24 what stands for characters the font does not have. Stops at the end of the
+; 20 colour, 22 room up to the right edge, 24 what stands for characters the font does not have, 26 normal graphics. Stops at the end of the
 ; text or at a letter that does not fit, with x and text there.
         .func __gr_letters              ; void __gr_letters(void)
 __gr_letters:
@@ -467,9 +493,12 @@ __gr_letters:
         MOV   E, C
         ADD   E, C
         LD    Y, [E+__gr_pixels]        ; as many pixels as it is wide
-        SUB   D, A, 1
         ADD   C, A
         ST    [X], C
+        LD    D, [X+26]
+        TST   D
+        JNE   .plain
+        SUB   D, A, 1
         SHR   D, D, 1                   ; a third of x, rounded down
         SUB   A, D
         SUB   A, D
@@ -479,6 +508,12 @@ __gr_letters:
         ADD   D, E
         LD    X, [X+20]
         CALL  __gr_place
+        JMP   .letter
+.plain: LD    D, [X+2]
+        ADD   D, A
+        LD    FP, [X+18]
+        LD    X, [X+20]
+        CALL  __gr_cells                ; draw.asm
         JMP   .letter
 .done:  POP   FP
         POP   Y

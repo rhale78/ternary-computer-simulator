@@ -43,7 +43,7 @@ public static class VerilogBench
         Sig ready = b.Wire("ready", 1, NetRole.Control, true);
         Sig never = b.Const(-1, 1);
         ModuleInstance u1 = b.Add(T18.Build(options), "u1",
-            ("READY", ready), ("IRQ", never), ("VEC", b.Const(0, 4)), ("HOLD", never), ("CFLUSH", never), ("CFG", features), ("D", data));
+            ("READY", ready), ("IRQ", never), ("VEC", b.Const(0, 4)), ("HOLD", never), ("STOP", never), ("CFLUSH", never), ("CDROP", never), ("CFG", features), ("D", data));
         Sig fromBanks = b.Wire("from_banks", 27);
         ModuleInstance u3 = b.Add(MemoryController.Module.Value, "u3",
             ("A", u1["A"]), ("RW", u1["RW"]), ("SIZE", u1["SIZE"]), ("SPACE", u1["SPACE"]), ("WAITS", waits), ("FROM_BANKS", fromBanks), ("D", data));
@@ -86,8 +86,13 @@ public static class VerilogBench
     {
         Design board = Board.Elaborate(options);
         InstanceNode? found = board.TryFind(cell);
-        // With fast adders every module that contains one is called AluFast instead of Alu. The processor can be T18FastLarge.
-        string[] names = [cell, .. new[] { "Fast", "Large", "FastLarge", "EveryGate", "FastEveryGate", "LargeEveryGate", "FastLargeEveryGate" }.Select((string suffix) => cell + suffix)];
+        // With fast adders every module that contains one is called AluFast instead of Alu. The processor can be T18FastSmallGuard.
+        string[] names =
+        [
+            cell, cell + "Large",
+            .. from fast in new[] { "", "Fast" } from small in new[] { "", "Small" } from guard in new[] { "", "Guard" } from every in new[] { "", "EveryGate" }
+               select cell + fast + small + guard + every,
+        ];
         Queue<InstanceNode> pending = new Queue<InstanceNode>([board.Root]);
         while (found is null && pending.TryDequeue(out InstanceNode? node))
         {
@@ -145,7 +150,7 @@ public static class VerilogBench
     /// </summary>
     public static string Reference(short[] rom, int waits, int switches, CpuOptions options)
     {
-        Computer computer = new Computer(new ComputerOptions { Rom = rom, WaitStates = waits, Switches = switches, LargeCache = options.LargeCache });
+        Computer computer = new Computer(new ComputerOptions { Rom = rom, WaitStates = waits, Switches = switches, LargeCache = options.LargeCache, LargeGuard = options.LargeGuard });
         GateEngine engine = new GateEngine(computer, options);
         engine.Reset();
         int cycles = 0;

@@ -19,6 +19,7 @@ internal sealed class DiskTransfer : IDeviceTransfer
     private readonly int[] _verdict;
     private readonly int[] _wants;
     private readonly int[] _owns;
+    private readonly int[] _stays;
     private readonly int[] _beat;
     private readonly int[] _burst;
     private readonly int[] _round;
@@ -43,6 +44,7 @@ internal sealed class DiskTransfer : IDeviceTransfer
         _verdict = Register("progress/verdict");
         _wants = Register("master/wants");
         _owns = Register("master/owns");
+        _stays = Register("master/stays");
         _beat = Register("master/beat");
         _burst = Register("round/burst");
         _round = Register("round/round");
@@ -74,6 +76,7 @@ internal sealed class DiskTransfer : IDeviceTransfer
         _simulator.Write(_verdict, (int)state.Verdict);
         _simulator.Write(_wants, state.Wants ? 1 : -1);
         _simulator.Write(_owns, state.Owns ? 1 : -1);
+        _simulator.Write(_stays, state.Stays ? 1 : -1);
         _simulator.Write(_beat, state.Beat);
         _simulator.Write(_burst, state.Burst);
         _simulator.Write(_round, state.Round);
@@ -92,6 +95,7 @@ internal sealed class DiskTransfer : IDeviceTransfer
             Verdict = (DiskVerdict)_simulator.Read(_verdict),
             Wants = _simulator.Read(_wants) > 0,
             Owns = _simulator.Read(_owns) > 0,
+            Stays = _simulator.Read(_stays) > 0,
             Beat = _simulator.Read(_beat),
             Burst = _simulator.Read(_burst),
             Round = _simulator.Read(_round),

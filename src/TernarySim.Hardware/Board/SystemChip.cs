@@ -47,7 +47,7 @@ internal static class SystemChip
             Title = "Sound and system port",
             Summary = "Three voices, the power switch and the debug channel.",
             Doc = "Small devices that share a chip.\n\n"
-                + "**Sound.** Each of the three voices is a real oscillator of gates. The register VOICE chooses the one that a program talks to; the others go on meanwhile. The mixer adds them up and sends the sum over a single wire to the loudspeaker. "
+                + "**Sound.** Each of the three voices is a real oscillator of gates. The register VOICE chooses the one that a program talks to; the others go on meanwhile. Two mixers add them up, one for each side, and send the sums over one wire each to the loudspeakers. "
                 + "What you hear comes from the browser, which makes the same tones from the same registers.\n\n"
                 + "**System.** POST keeps the progress code of the start, so that somebody can see where it stopped. POWER is the switch: 1 means off, 2 a new start. "
                 + "The block called outside is no circuit: random numbers and the text for the log come from the real computer or go there.\n\n"
@@ -84,7 +84,8 @@ internal static class SystemChip
         ]);
         // One driver for both halves: every driver more makes the data wires slower for the whole board. A selector has no strength of its own, so an amplifier follows.
         b.DriveBus("drive_data", bus, b.Or("reads", access["READS_SOUND"], access["READS_SYSTEM"]), b.Gate(Gates.Buf, "amplifier", b.Pick("chosen_half", access["READS_SYSTEM"], sound["Q"], ofSystem["Q"])));
-        b.Output("SPEAKER", sound["SPEAKER"]);
+        b.Output("LEFT", sound["LEFT"]);
+        b.Output("RIGHT", sound["RIGHT"]);
         return b.Build();
     }
 
@@ -196,12 +197,16 @@ internal sealed class SystemOutsideBehavior : IMacroBehavior
         _speed.Drive(_computer.System.ClockKilohertz);
     }
 
+    /// <summary>An envelope goes on in the gates alone. Before a program changes a voice, somebody brings the computer object up to date here.</summary>
+    internal Action? BeforeSound { get; set; }
+
     public void ClockEdge()
     {
         // The wait-state switches can be moved in the very cycle that was going to be the last. The answer is then kept for the real last one.
         HasAnswered = HasAnswered && _ready.Read() <= 0 && IsAsked;
         if (_writesSound.Read() > 0)
         {
+            BeforeSound?.Invoke();
             _computer.Sound.Write(_register.Read(), _data.Read());
         }
         else if (_writesSystem.Read() > 0)

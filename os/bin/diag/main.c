@@ -20,8 +20,8 @@ struct test { char group; char how; const char *name; const char *does; void (*r
 /* A new chip needs a line here; diag.h says what else. No name is longer than 26 characters, and `does` not than 48. */
 static const struct test tests[] = {
     { 'P', QUICK, "Arithmetic", "MOV to SGN with every pair of registers", test_arithmetic },
-    { 'P', QUICK, "Logic and shifts", "AND to PTI and CNS, all forms", test_logic },
-    { 'P', QUICK, "Multiply, divide, decimal", "MUL to MOD, DAA and DAS", test_products },
+    { 'P', QUICK, "Logic and shifts", "AND to PTI, CNS and DOT, all forms", test_logic },
+    { 'P', QUICK, "Multiply, divide, decimal", "MUL to MOD, MULW, DIVM, DAA and DAS", test_products },
     { 'P', QUICK, "Jumps and conditions", "JMP to DJNZ, SET, each condition and flag", test_jumps },
     { 'P', QUICK, "Loads and stores", "LD to STTM and SWP over the three banks", test_loads },
     { 'P', QUICK, "Special registers", "writes and reads all nine, ports, EI, DI", test_special },
@@ -59,6 +59,7 @@ static const struct test tests[] = {
     { 'B', QUICK, "Serial port", "nine trytes through its loopback", test_serial },
     { 'B', QUICK, "Network", "the sender takes its time; no cable needed", test_network },
     { 'B', QUICK, "Math chip", "U25: 8 orders against the library, line 11", test_math },
+    { 'B', QUICK, "Binary coprocessor", "U27: orders against the library, CRC-32", test_binary },
 };
 #define TESTS (sizeof(tests) / sizeof(struct test))
 

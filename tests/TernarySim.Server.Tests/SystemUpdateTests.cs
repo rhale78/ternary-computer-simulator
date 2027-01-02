@@ -65,6 +65,30 @@ public sealed class SystemUpdateTests : IDisposable
         File.Delete(Path.Combine(Data, "system", "files.txt"));
     }
 
+    /// <summary>What was chosen on the page of settings in the ROM stands in sector 0, behind the boot code.</summary>
+    [Fact]
+    public void TheSettingsOfTheRomStay()
+    {
+        Install(Build(1, (@"C:\BOOT\CLOCK.EXE", "clock 1")));
+        using (DiskFile file = new DiskFile(DiskPath))
+        {
+            short[] sector = new short[729];
+            file.ReadSector(0, sector);
+            sector[700] = (short)'S';
+            sector[701] = (short)'E';
+            sector[702] = 2;
+            file.WriteSector(0, sector);
+        }
+        Change((TfsVolume v) => v.WriteText(@"C:\BOOT\MINE.EXE", "mine"));
+        InstalledSystem second = Install(Build(2, (@"C:\BOOT\CLOCK.EXE", "clock 2")));
+        Assert.Null(second.Problem);
+        short[] after = new short[729];
+        MemoryDisk.Load(DiskPath).ReadSector(0, after);
+        Assert.Equal(new short[] { (short)'S', (short)'E', 2 }, after[700..703]);
+        Assert.Equal("clock 2", Volume().ReadText(@"C:\BOOT\CLOCK.EXE"));
+        Assert.Equal("mine", Volume().ReadText(@"C:\BOOT\MINE.EXE"));
+    }
+
     [Fact]
     public void AFileThatIsNoLongerPartOfTheSystemGoes()
     {
@@ -78,6 +102,35 @@ public sealed class SystemUpdateTests : IDisposable
         Assert.Equal("command 2", after.ReadText(@"C:\COMMAND.EXE"));
         Assert.Equal("mine", after.ReadText(@"C:\BIN\MINE.EXE"));
         Assert.Equal("auto 1", after.ReadText(@"C:\AUTOEXEC.BAT"));
+    }
+
+    /// <summary>A program that the user has built asks for exactly the version it was built with. So a new one comes beside it.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AnOldVersionOfASharedLibraryStays(bool hasRecord)
+    {
+        Install(Build(1, (@"C:\STORE\STDC\1.0.0.LIB", "old"), (@"C:\BIN\A.EXE", "one")));
+        if (!hasRecord)
+        {
+            ForgetRecord();
+        }
+        Install(Build(2, (@"C:\STORE\STDC\1.1.0.LIB", "new"), (@"C:\BIN\A.EXE", "two")));
+        TfsVolume volume = Volume();
+        Assert.Equal("old", volume.ReadText(@"C:\STORE\STDC\1.0.0.LIB"));
+        Assert.Equal("new", volume.ReadText(@"C:\STORE\STDC\1.1.0.LIB"));
+        Assert.Equal("two", volume.ReadText(@"C:\BIN\A.EXE"));
+    }
+
+    /// <summary>The name of the file is its checksum, so another content is damage and not the work of the user.</summary>
+    [Fact]
+    public void ADamagedSharedLibraryIsReplaced()
+    {
+        (string, string) library = (@"C:\STORE\STDC\1.0.0\5.LIB", "good");
+        Install(Build(1, library));
+        Change(volume => volume.WriteText(@"C:\STORE\STDC\1.0.0\5.LIB", "bad"));
+        Install(Build(2, library));
+        Assert.Equal("good", Volume().ReadText(@"C:\STORE\STDC\1.0.0\5.LIB"));
     }
 
     [Fact]

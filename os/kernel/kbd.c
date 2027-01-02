@@ -6,6 +6,7 @@
 
 static int stalled;     /* the queue was full, so the keyboard interrupt is switched off */
 static int stalled_at;  /* since this tick */
+static char down[243];  /* 1 for each key that is pressed now, by its code */
 
 static void enable_line(int bit, int on)
 {
@@ -70,21 +71,43 @@ static int hot_key(int event)
     return 0;
 }
 
+/* What somebody typed while the ROM was starting the machine. It has looked at these keys, because Esc and F2 mean something
+   there, and has left them for us: TYPED in os/bios/rom.h. Once: the next start writes its own. */
+#define TYPED    ((int *)-797160)
+#define TYPED_IS 118098000
+
+void kbd_init(void)
+{
+    int count = TYPED[0] - TYPED_IS;
+    TYPED[0] = 0;
+    for (int i = 0; i < count && count <= 27; i++) put_key(active, TYPED[1 + i]);
+}
+
 static int is_plain_modifier(int code)
 {
     return code == 16 || code == 17 || code == 18 || code == 20;
 }
 
 /* A key can go to the visible screen or to the window that has the focus there. */
+/* 2026-12-31: a program that asks which keys are down may never read the queue. For it the queue is never full; what finds no
+   room is lost, but no release is. */
+static int is_full(struct console *c)
+{
+    return c->key_count == KEYQ && !c->polls;
+}
+
 static int queue_full(void)
 {
-    return active->key_count == KEYQ || win_for_key(active, 0)->key_count == KEYQ;
+    return is_full(active) || is_full(win_for_key(active, 0));
 }
 
 static void take_key(void)
 {
     int event = __in(PORT_KEYDATA);
-    if (KEY_HIGH(event) > 6561 / 2) return;                     /* a release */
+    int code = KEY_CODE(event);
+    int released = KEY_HIGH(event) > 6561 / 2;
+    if (code >= 0) down[code] = !released;
+    if (released) return;
     if (is_plain_modifier(KEY_CODE(event)) || hot_key(event)) return;
     struct console *c = win_for_key(active, event);
     if (c->key_count < KEYQ) put_key(c, event);
@@ -153,6 +176,10 @@ int kbd_read(struct console *c, int wait)
     if (current->background && wait != KEY_NOWAIT && wait != KEY_OR_MOUSE) return kbd_wait_in_vain();
     int f = irq_off();
     int result = 0;
+    if (wait == KEY_WAIT && c->polls) {                     /* somebody reads again, so every key counts */
+        if (c->polls != this_program->pid) c->key_count = 0;        /* these were meant for the game that has ended */
+        c->polls = 0;
+    }
     while (c->key_count == 0 || current->background) {
         if (wait == KEY_NOWAIT || wait == KEY_OR_MOUSE && c->stirred || result < 0) {
             if (wait == KEY_OR_MOUSE) c->stirred = 0;       /* who only looks for a key has not been told about the mouse */
@@ -169,6 +196,16 @@ int kbd_read(struct console *c, int wait)
     unstall();
     irq_restore(f);
     return event;
+}
+
+/* SYS_HELD: 1 when the key is down and what is typed goes to this program, otherwise 0. */
+int kbd_held(struct console *c, int code)
+{
+    if (code < 0 || code >= sizeof(down)) return E_INVALID;
+    if (current->background) return 0;      /* the keys are not its own, and it must not change what happens to them */
+    c->polls = this_program->pid;
+    unstall();
+    return win_for_key(active, 0) == c && down[code];
 }
 
 /* The mouse belongs to the visible console as well, or to a window on it. */

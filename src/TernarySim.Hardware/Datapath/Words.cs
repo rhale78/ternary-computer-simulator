@@ -9,6 +9,10 @@ public static class Words
     private static readonly ConcurrentDictionary<int, ModuleDef> SignCache = new();
     private static readonly ConcurrentDictionary<int, ModuleDef> ZeroCache = new();
     private static readonly ConcurrentDictionary<int, ModuleDef> SumSignCache = new();
+    private static readonly Lazy<ModuleDef> SumOfTritsModule = new(CreateSumOfTrits);
+
+    /// <summary>A(18) -> S(4), the sum of all its trits, -18 to 18.</summary>
+    public static ModuleDef SumOfTrits => SumOfTritsModule.Value;
 
     /// <summary>A -> S(1), the sign of A.</summary>
     public static ModuleDef Sign(int width = 18)
@@ -84,6 +88,65 @@ public static class Words
         Sig other = b.Input("B", width);
         Sig pairs = b.Gate(Gates.Any, "pairs", a, other);
         b.Output("S", b.Add(Sign(width), "sign", ("A", pairs))["S"], NetRole.Flag);
+        return b.Build();
+    }
+
+    private static ModuleDef CreateSumOfTrits()
+    {
+        ModuleBuilder b = new ModuleBuilder("SumOfTrits")
+        {
+            Title = "Sum of the trits",
+            Summary = "Adds up 18 single trits.",
+            Doc = "The word is not a number here but 18 small ones, each -1, 0 or 1. A full adder takes three trits of the same place and gives a sum of this place and a carry of the next one, "
+                + "so six of them make 12 trits out of 18 in one go, and a few more rounds leave one trit for each place. Such a tree needs no carry that walks from end to end.\n\n"
+                + "Behind the trit product this gives a weighted sum: every value is added, left out or subtracted, as its weight says. "
+                + "A binary processor needs two steps for that, equal bits and then their number, and has no weight for leaving something out.",
+        };
+        Sig word = b.Input("A", 18);
+        List<Sig>[] places = [Enumerable.Range(0, 18).Select((int i) => word[i]).ToList(), [], [], []];
+        for (int round = 1; places.Any((List<Sig> p) => p.Count > 1); round++)
+        {
+            List<Sig>[] next = [[], [], [], []];
+            for (int place = 0; place < places.Length; place++)
+            {
+                List<Sig> trits = places[place];
+                int taken = 0;
+                for (int number = 1; trits.Count - taken > 1; number++)
+                {
+                    // Two that are left over wait for a third one, except when nothing else is coming.
+                    bool isLast = places[..place].All((List<Sig> p) => p.Count <= 1);
+                    if (trits.Count - taken == 2 && !isLast)
+                    {
+                        break;
+                    }
+                    string name = $"round{round}_place{place}_{number}";
+                    bool isFull = trits.Count - taken > 2;
+                    Sig sum;
+                    Sig? carry = null;
+                    if (isFull)
+                    {
+                        ModuleInstance adder = b.Add(Adders.FullAdder, name, ("A", trits[taken]), ("B", trits[taken + 1]), ("CIN", trits[taken + 2]));
+                        sum = adder["S"];
+                        carry = adder["COUT"];
+                    }
+                    else
+                    {
+                        sum = b.Gate(Gates.Sum, name + "_sum", trits[taken], trits[taken + 1]);
+                        carry = b.Gate(Gates.Cons, name + "_carry", trits[taken], trits[taken + 1]);
+                    }
+                    taken += isFull ? 3 : 2;
+                    next[place].Add(sum);
+                    // 18 fits into four places, so the last one never carries.
+                    if (place + 1 < places.Length)
+                    {
+                        next[place + 1].Add(carry);
+                    }
+                }
+                next[place].AddRange(trits.Skip(taken));
+            }
+            places = next;
+        }
+        b.Output("S", Sig.Concat(places.Select((List<Sig> p) => p[0])));
         return b.Build();
     }
 }

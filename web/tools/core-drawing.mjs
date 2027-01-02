@@ -42,12 +42,14 @@ try {
   const boxes = new Map(Object.entries(outlines));
   const { arrangeCore } = await vite.ssrLoadModule('/src/explorer/layout/core.ts');
   const { keyOf } = await vite.ssrLoadModule('/src/explorer/layout/drawn.ts');
-  const { crossings } = await vite.ssrLoadModule('/src/explorer/layout/check.ts');
+  const { crossings, looksJoined, runsTogether } = await vite.ssrLoadModule('/src/explorer/layout/check.ts');
+  const { frame } = await vite.ssrLoadModule('/src/explorer/layout/frame.ts');
   const start = performance.now();
-  const drawing = arrangeCore(core, boxes, { crossing: Number(process.env.CROSSING ?? 80), passes: Number(process.env.PASSES ?? 10) });
+  const drawing = arrangeCore(core, boxes, { crossing: Number(process.env.CROSSING ?? 200), passes: Number(process.env.PASSES ?? 14) });
   const round = (_, value) => (typeof value === 'number' ? Math.round(value * 1000) / 1000 : value);
-  writeFileSync(here('core.drawing.json'), JSON.stringify({ key: keyOf(core, boxes), core: drawing }, round) + '\n');
-  console.log(`${drawing.wires.length} wires, ${crossings(drawing)} crossings, ${((performance.now() - start) / 1000).toFixed(1)} s`);
+  // CROSSING, PASSES and OUT: to try several ways at the same time. Now and then wires lie on each other in one of them and not in the next.
+  writeFileSync(process.env.OUT ?? here('core.drawing.json'), JSON.stringify({ key: keyOf(core, boxes), core: drawing }, round) + '\n');
+  console.log(`${drawing.wires.length} wires, ${crossings(drawing)} crossings, ${runsTogether(core, frame(core, drawing).inside).length + looksJoined(core, frame(core, drawing).inside).length} faults, ${((performance.now() - start) / 1000).toFixed(1)} s`);
 } finally {
   await vite.close();
 }

@@ -27,6 +27,32 @@
   line-height: 1.3;
 }
 
+.pins-pad {
+  grid-column: 1 / -1;
+  color: var(--text-dim);
+  font-size: var(--text-xs);
+}
+.pins-pad p {
+  margin: 0 0 6px;
+}
+.pins-pad dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 2px 18px;
+  margin: 0;
+}
+.pins-pad dl > div {
+  display: flex;
+  gap: 8px;
+}
+.pins-pad dt {
+  color: var(--text);
+  font-weight: 600;
+}
+.pins-pad dd {
+  margin: 0;
+}
+
 .pins-bench {
   display: grid;
   gap: 14px 32px;

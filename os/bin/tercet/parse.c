@@ -1607,6 +1607,8 @@ struct node *statement(void)
             }
         }
         fail("a statement cannot begin with %s", found());
+    case K_MASK:
+        fail("a statement does not begin with '@'; what a pointer shows to is set with p.value = 5");
     }
     return assignment_or_call();
 }
@@ -2350,6 +2352,16 @@ static struct node *use_statement(void)
 {
     struct wanted *w;
     next();
+    if (tk.kind == K_TEXT) {
+        int at = tk.at;
+        struct node *name = operand();
+        if (name->kind != N_STRING) {
+            fail("the name of a file is a text without braces");
+        }
+        end_of_line();
+        use_foreign(name->text, at);
+        return NULL;
+    }
     if (tk.kind != K_NAME) {
         fail("the name of a module is needed behind 'use', found %s", found());
     }

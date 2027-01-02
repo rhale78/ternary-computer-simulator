@@ -1,0 +1,53 @@
+trusted                                 # cycles() reads the clock counter of the processor
+# RELAY.TCT - one job, four runners: 500 numbers are added up. Tercet does it with places in a list and with a pointer, then
+# a function in C (RELAY.C) and one in assembly (RELAY.ASM) take over. The table shows how long each of them needs.
+use "RELAY.C"
+use "RELAY.ASM"
+
+fun by_place(numbers: list of int) -> int
+    var total = 0
+    for i in 0..numbers.length - 1
+        total += numbers[i]
+    end for
+    return total
+end fun
+
+fun by_pointer(from: pointer to int, count: int) -> int
+    var total = 0
+    for i in 0..count - 1
+        total += from[i]                # from + i would make a new pointer in each round
+    end for
+    return total
+end fun
+
+let numbers = [i * 7 % 100 for i in 1..500]
+let first = @numbers[0]
+var slowest = 0
+
+fun report(name: text, total: int, time: int)
+    if slowest = 0 then slowest = time
+    say name.pad(24), "{total:6}", "{time // 500:8}", "{real(slowest) / time:10.1}"
+end fun
+
+say "who".pad(24), "   sum", "cycles for one", "times as fast"
+var start = cycles()
+var total = by_pointer(first, numbers.length)
+report("Tercet with a pointer", total, cycles() - start)
+start = cycles()
+total = by_place(numbers)
+report("Tercet with places", total, cycles() - start)
+start = cycles()
+total = sum_in_c(first, numbers.length)
+report("C", total, cycles() - start)
+start = cycles()
+total = sum_in_asm(first, numbers.length)
+report("assembly", total, cycles() - start)
+
+say
+double_all(first, 3)                    # C writes through the pointer, straight into the list
+say "The first three, doubled by C:", numbers[0..2]
+try
+    say first[500]
+catch e
+    say "One too far, in Tercet:", e
+end try

@@ -81,18 +81,18 @@ Read it column by column: A, B and C find empty frames, D takes the place of A, 
 | pages brought in | 16 |
 | pages written back | 8: only the first round changed them |
 | traps | 41: 16 for data, 17 for code, 8 for the first store to a page |
-| instructions of the program itself | 678, in 4,581 cycles |
-| all instructions | 55,461, in 141,453 cycles |
+| instructions of the program itself | 678, in 4,635 cycles |
+| all instructions | 55,461, in 125,447 cycles |
 
 Change `.equ FRAMES, 3` and run it again. One would expect that every new frame helps:
 
 | Frames | Pages brought in | All cycles |
 |---|---|---|
-| 1 | 16 | 137,687 |
-| 3 | 16 | 141,453 |
-| 5 | 16 | 141,751 |
-| 7 | 16 | 142,067 |
-| 8 | 8 | 54,849 |
+| 1 | 16 | 123,465 |
+| 3 | 16 | 125,447 |
+| 5 | 16 | 126,189 |
+| 7 | 16 | 126,501 |
+| 8 | 8 | 47,175 |
 
 Up to seven frames nothing is won, and searching the longer table even costs a little. With eight every page stays where it is, and the program needs less than half the time.
 
@@ -149,7 +149,7 @@ So a mapped program is nearly four times as slow here. **This is the place where
 |---|---|---|---|
 | Page | 729 trytes | 4,096 bytes | 4,096 bytes |
 | Page number | 12 trits: 531,441 pages | 36 bits | 27 bits |
-| Table of the hardware (TLB) | 27 entries, 3 ways | some 10 to 100 at the first level, thousands at the second | up to the maker |
+| Table of the hardware (TLB) | 27 entries, 3 ways (81 with the [large page guard](processor.md#usual-and-large-page-guard)) | some 10 to 100 at the first level, thousands at the second | up to the maker |
 | Who fills it | the kernel, after a trap | the hardware, from tables in memory with 4 (or 5) levels | mostly the hardware, from 3 levels |
 | Form of the big table | whatever the kernel likes | given | given |
 | Rights | one trit: no entry, read, read and write | several bits, among them "do not run this" | R, W, X and U |

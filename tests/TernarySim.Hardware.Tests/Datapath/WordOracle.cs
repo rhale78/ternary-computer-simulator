@@ -42,6 +42,8 @@ internal static class WordOracle
                 return PerTrit(a, src, (int x, int y) => x * y);
             case Op.Cns:
                 return PerTrit(a, src, (int x, int y) => x == y ? x : 0);
+            case Op.Dot:
+                return Plain(SumOfProducts(a, src));
             case Op.Nti:
                 return PerTrit(a, src, (int _, int y) => y == -1 ? 1 : -1);
             case Op.Pti:
@@ -164,5 +166,20 @@ internal static class WordOracle
             value = (value * 3) + trits[i];
         }
         return value;
+    }
+
+    private static long SumOfProducts(long a, long b)
+    {
+        long sum = 0;
+        for (int i = 0; i < Width; i++)
+        {
+            // The lowest trit is the remainder that is nearest to 0.
+            long x = ((a % 3) + 4) % 3 - 1;
+            long y = ((b % 3) + 4) % 3 - 1;
+            sum += x * y;
+            a = (a - x) / 3;
+            b = (b - y) / 3;
+        }
+        return sum;
     }
 }

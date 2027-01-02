@@ -152,6 +152,17 @@ public sealed class BrowseScreenTests(ITestOutputHelper output)
         Assert.StartsWith("<title>A page", disk.ReadText(@"C:\T\A.HTM"));
     }
 
+    /// <summary>The trit that makes a character blink on one side makes it lean on the other.</summary>
+    [Fact]
+    public void Emphasis_leans()
+    {
+        EditSystem browse = BrowseSystem.Start(@"C:\T\A.HTM", (@"C:\T\A.HTM", "<title>x</title>so <em>very</em> flat"));
+        Assert.StartsWith(" so very flat", browse.Rows[3]);
+        int[] leans = Enumerable.Range(1, 12).Select(col => TernarySim.Core.T3.GetTrit(browse.Session.Computer.Memory.ReadTryte(TernarySim.Machine.MemorySystem.VramCentre + HeadlessSession.TextPages + (2 * ((3 * 80) + col)) + 1), 7)).ToArray();
+        // The blank behind the word still belongs to it.
+        Assert.Equal([0, 0, 0, -1, -1, -1, -1, -1, 0, 0, 0, 0], leans);
+    }
+
     [Fact]
     public void The_menu_and_the_HTML()
     {

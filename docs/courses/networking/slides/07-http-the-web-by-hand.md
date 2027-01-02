@@ -70,7 +70,7 @@ Content-Length: 14
 
 `Content-Length` says how many bytes the body has, so the receiver knows where it ends. `Connection: close` says the call ends after this answer.
 
-> **Notes.** `HTTPD` knows only GET and HEAD ([13-internet.md](../../../spec/13-internet.md#part-a-the-machine)). Other status numbers exist (301 moved, 500 server error) and `BROWSE` follows up to 9 redirects; this server does not send any. Do not list all status codes: ask the students to find the three that this server uses (200, 404, and 405 for any method other than GET and HEAD, found in lab 7).
+> **Notes.** `HTTPD` without `/P` knows only GET and HEAD ([13-internet.md](../../../spec/13-internet.md#part-a-the-machine)). Other status numbers exist (301 moved, 500 server error) and `BROWSE` follows up to 9 redirects; this server does not send any. Do not list all status codes: ask the students to find the three that this server uses (200, 404, and 405 for any method other than GET and HEAD, found in lab 7).
 
 ## HEAD
 

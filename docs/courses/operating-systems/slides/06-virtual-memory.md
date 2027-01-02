@@ -62,9 +62,9 @@ The program works on `PAGES` pages. The same code, three frames, different numbe
 
 ```text
 $ tern run --bare pages.asm     (with .equ PAGES changed to 3, 4 and 8)
-PAGES 3: The program has ended after 7,371 instructions and 20,501 cycles.
-PAGES 4: The program has ended after 27,746 instructions and 70,875 cycles.
-PAGES 8: The program has ended after 55,461 instructions and 141,453 cycles.
+PAGES 3: The program has ended after 7,371 instructions and 17,609 cycles.
+PAGES 4: The program has ended after 27,746 instructions and 63,105 cycles.
+PAGES 8: The program has ended after 55,461 instructions and 125,447 cycles.
 ```
 
 | Pages | Instructions | Page-ins |
@@ -81,8 +81,8 @@ Three pages fit the three frames. **Four pages cost nearly four times as much**,
 
 | Gave | Cost |
 |---|---|
-| more address space than memory | a trap for each miss. In the sample, 678 instructions of the program need 4,581 cycles; all of it, with the kernel's work, needs 141,453 cycles |
-| every program may use the same addresses | the guard must be emptied at every switch (no mark of the owner) |
+| more address space than memory | a trap for each miss. In the sample, 678 instructions of the program need 4,635 cycles; all of it, with the kernel's work, needs 125,447 cycles |
+| every program may use the same addresses | the guard must be emptied at every switch to another program (no mark of the owner) |
 | a page that does not exist is simply not there: protection | the kernel needs a policy: which page to throw out |
 
 ## What is simplified

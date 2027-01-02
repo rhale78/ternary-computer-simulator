@@ -28,6 +28,7 @@ int  (*__t_input_begin)(struct t_watch *w);
 int  (*__t_events)(struct t_site *site, int round);
 int __t_replay;
 int __t_levels;
+int (*__t_region)(struct t_watch *w, int line, int round);
 int (*__t_state)(struct t_watch *w, int line, int round);
 int (*__t_state_begin)(struct t_watch *w);
 int (*__t_scope)(struct t_watch *chain);
@@ -96,6 +97,9 @@ static int forget(void)
 {
     if (__t_lost) {
         (*__t_lost)();
+    }
+    if (__t_region) {
+        (*__t_region)(NULL, 0, -1);
     }
     for (int *s = __t_sites; *s; s++) {
         int w = -((struct t_site *)*s)->first;
@@ -303,6 +307,8 @@ static void take_value(struct t_watch *w)
     if (w->site->kind < 0) {
         if (w->site->kind == T_STATE) {
             (*__t_state_begin)(w);
+        } else if (w->site->kind == T_REGION) {
+            (*__t_region)(w, 0, 0);
         }
         return;
     }
@@ -421,6 +427,10 @@ static int one_round(int round)
             }
             if (site->kind == T_STATE) {
                 found |= (*__t_state)(WATCH(w), line, round);
+                continue;
+            }
+            if (site->kind == T_REGION) {
+                found |= (*__t_region)(WATCH(w), line, round);
                 continue;
             }
             what = reaction(WATCH(w), &argument);

@@ -7,7 +7,7 @@ import { GUARD } from './guard';
 import { HOST, HOST_FOLDER } from './host';
 import { INTERRUPTS } from './interrupts';
 import { MATH } from './math';
-import { CACHE, LARGE_CACHE, NETWORK_MEMORY, ROM } from './memories';
+import { CACHE, SMALL_CACHE, SMALL_TAG_COPY, NETWORK_MEMORY, ROM, TAG_COPY } from './memories';
 import { NETWORK_SOCKET, SERIAL_SOCKET, TIME_RECEIVER } from './sockets';
 import { DISK_PLATTER, KEY_MEMORY, KEYS_AND_MOUSE, PIN_SWITCHES, SYSTEM_OUTSIDE } from './outsides';
 import { RAM, UPPER_RAM } from './ram';
@@ -18,7 +18,7 @@ import type { Diagram, Face } from './types';
 
 const NOTE = 'A block diagram, worked out from the pins and registers. These blocks are not simulated gates.';
 
-export const DIAGRAMS: ReadonlyMap<string, Diagram> = new Map(([RAM, UPPER_RAM, ROM, VIDEO, CACHE, LARGE_CACHE, NETWORK_MEMORY, SERIAL_SOCKET, NETWORK_SOCKET, TIME_RECEIVER, DISK_PLATTER, KEYS_AND_MOUSE, KEY_MEMORY, SYSTEM_OUTSIDE, PIN_SWITCHES, HOST_FOLDER, RAM_CELLS, UPPER_RAM_CELLS, ROM_CELLS, VIDEO_CELLS, CHARACTERS, PALETTE, PICTURES] as unknown as Diagram[]).map((diagram) => [diagram.cell, diagram]));
+export const DIAGRAMS: ReadonlyMap<string, Diagram> = new Map(([RAM, UPPER_RAM, ROM, VIDEO, CACHE, SMALL_CACHE, TAG_COPY, SMALL_TAG_COPY, NETWORK_MEMORY, SERIAL_SOCKET, NETWORK_SOCKET, TIME_RECEIVER, DISK_PLATTER, KEYS_AND_MOUSE, KEY_MEMORY, SYSTEM_OUTSIDE, PIN_SWITCHES, HOST_FOLDER, RAM_CELLS, UPPER_RAM_CELLS, ROM_CELLS, VIDEO_CELLS, CHARACTERS, PALETTE, PICTURES] as unknown as Diagram[]).map((diagram) => [diagram.cell, diagram]));
 
 /** Memory chips that are built of gates have the same pins and do the same, so they are drawn like the quick ones. */
 function asCircuit(diagram: Diagram): Diagram {

@@ -64,6 +64,8 @@ public static class Semantics
                 return Plain(T3.Mask(a, src));
             case Op.Cns:
                 return Plain(T3.Consensus(a, src));
+            case Op.Dot:
+                return Plain(T3.Dot(a, src));
             case Op.Shl:
                 return Plain(T3.Shl(a, src));
             case Op.Shr:
@@ -100,6 +102,18 @@ public static class Semantics
             default:
                 throw new ArgumentOutOfRangeException(nameof(op), op, "Not an ALU operation.");
         }
+    }
+
+    /// <summary>MULW and DIVM: one calculation with two results.</summary>
+    /// <param name="op">Which of the two.</param>
+    /// <param name="rs">The first factor or the dividend.</param>
+    /// <param name="rd">The second factor or the divisor.</param>
+    /// <returns>First, for rd: the low word or the quotient. Second, for rs: the high word or the remainder, and the flags.</returns>
+    public static (int First, AluResult Second) Pair(Op op, int rs, int rd)
+    {
+        bool multiplies = op == Op.Mulw;
+        AluResult second = Alu(multiplies ? Op.Mulh : Op.Mod, rs, rd, 0, 0);
+        return (second.DivideByZero ? 0 : Alu(multiplies ? Op.Mul : Op.Div, rs, rd, 0, 0).Value, second);
     }
 
     private static AluResult Sum(int a, int b, int carry)

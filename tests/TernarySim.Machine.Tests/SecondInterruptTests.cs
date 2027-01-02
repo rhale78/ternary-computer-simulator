@@ -154,7 +154,8 @@ public sealed class SecondInterruptTests
     [Fact]
     public void Steps_back_take_its_lines_with_them()
     {
-        Computer computer = Asleep(enable: 3, orders: 1 + 27);
+        // The transfer ends while the program still works with interrupts off, so the line stays pending for some steps.
+        Computer computer = Asleep(enable: 3, orders: 1 + 27, works: 250);
         FastEngine engine = new(computer) { Recording = true };
         // In its sleep it is somewhere between two steps, and what it holds then does not count.
         (int Pc, int Pending, int Count) Look()
@@ -162,7 +163,7 @@ public sealed class SecondInterruptTests
             return (computer.Cpu.Pc, computer.Cpu.Halted ? 0 : computer.ReadPort(Pending), computer.Memory.ReadTryte(6000));
         }
         List<(int Pc, int Pending, int Count)> seen = [];
-        for (int i = 0; i < 60; i++)
+        for (int i = 0; i < 300; i++)
         {
             (int, int, int) now = Look();
             engine.Step();
@@ -181,10 +182,36 @@ public sealed class SecondInterruptTests
     }
 
     /// <summary>
-    /// A program that gives the block mover its orders and sleeps for ever. Every interrupt of U24 counts tryte 6000 up and
-    /// switches the line off, so that a level does not come again.
+    /// The server runs the machine until it sleeps, and lets it sleep in small portions until something wakes it. An interrupt that comes at the end of a
+    /// loan is known before its time. Whoever asks for "until it sleeps" then must get on, or both wait for each other for ever.
     /// </summary>
-    private static Computer Asleep(int enable, int? orders, TimeProvider? time = null)
+    [Fact]
+    public void Running_until_it_sleeps_always_gets_on()
+    {
+        for (int portion = 1; portion < 60; portion++)
+        {
+            Computer computer = Asleep(enable: 3, orders: 1 + 27);
+            FastEngine engine = new(computer);
+            long before = -1;
+            int still = 0;
+            while (computer.Memory.ReadTryte(6000) == 0 && computer.Cpu.Cycles < 10_000)
+            {
+                bool sleeps = computer.Cpu.Halted && !computer.InterruptPending;
+                engine.StopAtSleep = !sleeps;
+                engine.Run(sleeps ? portion : 1000);
+                still = computer.Cpu.Cycles == before ? still + 1 : 0;
+                before = computer.Cpu.Cycles;
+                Assert.True(still < 5, $"Portions of {portion}: it stands still at cycle {before}.");
+            }
+            Assert.Equal(1, computer.Memory.ReadTryte(6000));
+        }
+    }
+
+    /// <summary>
+    /// A program that gives the block mover its orders and sleeps for ever. Every interrupt of U24 counts tryte 6000 up and
+    /// switches the line off, so that a level does not come again. It can count down from a number first.
+    /// </summary>
+    private static Computer Asleep(int enable, int? orders, TimeProvider? time = null, int works = 0)
     {
         Computer computer = Asm.NewComputer(Computer.AllFeatures, time: time);
         computer.Cpu.Registers[0] = 700_000;
@@ -202,6 +229,13 @@ public sealed class SecondInterruptTests
             computer.WritePort(-7, 8000);
             computer.WritePort(-6, 100);
             program.L(Op.Mov, Asm.A, 0, order).I(Op.Out, Asm.A, 0, -9);
+        }
+        if (works > 0)
+        {
+            program.L(Op.Mov, Asm.B, 0, works);
+            int again = program.Here;
+            program.L(Op.Djnz, Asm.B, 0, 0);
+            new Asm(computer.Memory, again).L(Op.Djnz, Asm.B, 0, again - program.Here);
         }
         program.R(Op.Sei, 0, 1);
         int loop = program.Here;

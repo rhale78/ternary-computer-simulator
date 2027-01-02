@@ -17,6 +17,10 @@
 #define GRAPHICS   19683
 #define SECOND     FINE         /* the other picture of a program with two, in the room of the fine one */
 #define PAGES      75452
+/* While a program writes line after line, its picture slides through the memory between the two. */
+#define SLIDE      (FINE + 104976)
+#define SLIDE_SIZE 19683        /* for each screen: one page and room for 97 lines more */
+#define SLOW_START 3            /* so many lines are still moved by copying: for one or two the way there and back would take longer */
 #define PAGE_CELLS 2000
 #define ESC_CHAR   27
 #define WRITE_CHUNK 2187        /* a little more than a full screen */
@@ -44,6 +48,76 @@ void con_touch(struct console *c, int top, int bottom)
 }
 
 /* ---------------------------------------------------------------- the video chip */
+
+/* The console that has the whole screen now */
+static struct console *in_front(void)
+{
+    return active->full ? &consoles[active->full] : active;
+}
+
+static int home_of(struct console *c)
+{
+    return VRAM + PAGES + c->number * PAGE_SIZE;
+}
+
+static void show_page(struct console *c)
+{
+    if (c == active && !in_front()->graphics) __out(PORT_START, c->page - VRAM);
+}
+
+/* The picture goes back to where programs look for it. */
+void con_home(struct console *c)
+{
+    int home = home_of(c);
+    c->slid = 0;
+    if (IS_WINDOW(c) || c->page == home) return;
+    kcopy((void *)home, (void *)c->page, 2 * PAGE_CELLS);
+    int f = irq_off();
+    c->page = home;
+    show_page(c);
+    irq_restore(f);
+}
+
+/* All of them, before a program shows a picture: it may use all of that memory. */
+void con_pages_home(void)
+{
+    for (int n = 0; n < NCON; n++) con_home(&consoles[n]);
+}
+
+/* May it slide? A program that knows its address would write beside it, and a picture of mode 1 or 2 may need the memory. */
+static int may_slide(struct console *c)
+{
+    if (IS_WINDOW(c) || c->manager || c->writers) return 0;
+    for (int n = 0; n < NCON; n++) {
+        if (consoles[n].graphics || consoles[n].manager) return 0;
+    }
+    return 1;
+}
+
+/* One or several lines up, for the whole screen: the chip begins to read further on, and only the new lines are written.
+   At the end of the room the screen is copied back to its beginning. Returns 0 when that is not possible now. */
+static int slide(struct console *c, int lines)
+{
+    int shift = lines * 2 * STRIDE;
+    int kept = 2 * PAGE_CELLS - shift;
+    int base = VRAM + SLIDE + c->number * SLIDE_SIZE;
+    if (!may_slide(c)) {
+        con_home(c);
+        return 0;
+    }
+    if (c->page == home_of(c) && (c->slid += lines) <= SLOW_START) return 0;
+    int to = c->page + shift;
+    if (c->page == home_of(c) || to + 2 * PAGE_CELLS > base + SLIDE_SIZE) {
+        kcopy((void *)base, (void *)to, kept);
+        to = base;
+    }
+    kfill((void *)(to + kept), blank(c), lines * STRIDE);
+    int f = irq_off();
+    c->page = to;
+    show_page(c);
+    irq_restore(f);
+    return 1;
+}
 
 /* Every change ends with a call of this function, so it is also the place where the window manager is told. */
 void con_cursor(struct console *c)
@@ -102,12 +176,6 @@ static int doubled_by;                  /* ... and its pid */
 static int shown = GRAPHICS;            /* the picture on show; without a second one always this */
 int flipping;                           /* the other one is finished and waits for the pause of the beam */
 
-/* The console that has the whole screen now */
-static struct console *in_front(void)
-{
-    return active->full ? &consoles[active->full] : active;
-}
-
 static void one_picture(void)
 {
     doubled = NULL;
@@ -138,7 +206,7 @@ void con_switch(int n)
     active = &consoles[n];
     struct console *c = in_front();
     use_colours(c->graphics == 2 ? c : NULL);
-    __out(PORT_START, c->graphics == 2 ? FINE : c->graphics ? shown : PAGES + n * PAGE_SIZE);
+    __out(PORT_START, c->graphics == 2 ? FINE : c->graphics ? shown : active->page - VRAM);
     __out(PORT_MODE, c->graphics);
     c->mouse.px = __in(PORT_PX);        /* its pixels may have another size now */
     c->mouse.py = __in(PORT_PY);
@@ -152,6 +220,7 @@ void con_switch(int n)
 
 void con_setmode(struct console *c, int graphics)
 {
+    if (graphics) con_pages_home();
     if (graphics == 2 && c->graphics != 2) {
         int f = irq_off();
         for (int i = 0; i < 27; i++) {
@@ -245,6 +314,8 @@ void con_scroll(struct console *c, int top, int bottom, int lines)
     int shift = count * 2 * STRIDE;
     int kept = (height - count) * 2 * STRIDE;
     con_touch(c, top, bottom);
+    if (lines > 0 && top == 0 && height == PAGE_CELLS / STRIDE && count < height && slide(c, count)) return;
+    first = cell_at(c, 0, top);             /* it may just have gone home */
     if (lines > 0) {
         kcopy((void *)first, (void *)(first + shift), kept);
         kfill((void *)(first + kept), blank(c), count * STRIDE);
@@ -278,9 +349,14 @@ static int lines_ahead(struct console *c, char *text, int n)
 }
 
 /* A new line on the last row, with n more characters to come. Moving the screen is the slowest part of
-   all output, so a long text moves it once by many lines and then fills them in. */
+   all output, so a long text moves it once by many lines and then fills them in. While the picture slides, a line costs less
+   than looking how many there will be. */
 static void jump_feed(struct console *c, char *text, int n)
 {
+    if (!IS_WINDOW(c) && c->page != home_of(c)) {
+        line_feed(c);
+        return;
+    }
     int lines = c->row == c->rows - 1 ? lines_ahead(c, text, n) : 0;
     if (lines == 0) {
         line_feed(c);
@@ -321,7 +397,7 @@ static void set_colour(struct console *c, int background, int colour)
     set_part(c, background ? 27 : 1, colour);
 }
 
-/* The style group has one trit for each of: underline (weight 1), blink (3), bold or dim (9). */
+/* The style group has three trits: underline or struck through (weight 1), blink or italic (3), bold or dim (9). */
 static void set_style(struct console *c, int weight, int value)
 {
     int style = get_part(c, 729);
@@ -336,12 +412,14 @@ static void sgr(struct console *c, int n)
     }
     else if (n == 1) set_style(c, 9, 1);
     else if (n == 2) set_style(c, 9, -1);
+    else if (n == 3) set_style(c, 3, -1);
     else if (n == 4) set_style(c, 1, 1);
     else if (n == 5) set_style(c, 3, 1);
+    else if (n == 9) set_style(c, 1, -1);
     else if (n == 7 && !c->reversed) swap_colours(c);
     else if (n == 22) set_style(c, 9, 0);
-    else if (n == 24) set_style(c, 1, 0);
-    else if (n == 25) set_style(c, 3, 0);
+    else if (n == 24 || n == 29) set_style(c, 1, 0);
+    else if (n == 23 || n == 25) set_style(c, 3, 0);
     else if (n == 27 && c->reversed) swap_colours(c);
     else if (n >= 30 && n <= 37) set_colour(c, 0, dark[n - 30]);
     else if (n == 39) set_colour(c, 0, GREY);
@@ -556,14 +634,17 @@ void panic(char *message, int value)
 void sound_start(int hz)
 {
     __out(PORT_VOICE, 0);
+    __out(PORT_ENVELOPE, 0);
     __out(PORT_WAVE, -1);
     __out(PORT_VOLUME, 6);
+    __out(PORT_SIDE, 0);
     __out(PORT_FREQ, hz);
 }
 
 void sound_stop(void)
 {
     __out(PORT_FREQ, 0);
+    side_back();
 }
 
 /* From the timer: ends the bell of '\a', which nobody waits for. */

@@ -75,6 +75,21 @@ static struct node *binary(int least)
         }
         return climb(n, least);
     }
+    if (tk.kind == K_MASK) {
+        n = node(N_ADDRESS);
+        next();
+        n->a = operand();
+        {
+            struct node *inner_one = n->a;
+            while (inner_one->kind == N_MEMBER) {
+                inner_one = inner_one->a;
+            }
+            if (inner_one->kind == N_NAME) {
+                inner_one->name->pointed = n->at;
+            }
+        }
+        return climb(n, least);
+    }
     return climb(operand(), least);
 }
 
@@ -798,6 +813,15 @@ struct node *type_expression(void)
         if (strcmp(n->name->text, "series") == 0 && tk.kind == K_NAME && strcmp(tk.name->text, "of") == 0) {
             next();
             n->kind = N_T_SERIES;
+            n->a = type_expression();
+            return n;
+        }
+        if (strcmp(n->name->text, "pointer") == 0) {
+            if (tk.kind != K_NAME || strcmp(tk.name->text, "to") != 0) {
+                fail("a pointer needs the type of what it shows to: pointer to int");
+            }
+            next();
+            n->kind = N_T_POINTER;
             n->a = type_expression();
             return n;
         }

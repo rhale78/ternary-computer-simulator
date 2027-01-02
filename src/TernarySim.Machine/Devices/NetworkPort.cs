@@ -130,11 +130,11 @@ public sealed class NetworkPort : IPortDevice
     /// <summary>The state in the last clock cycle, which is what an order of the program meets.</summary>
     private NetworkState _during;
 
-    internal NetworkPort(MemorySystem memory, InterruptController interrupts, Func<int> waits, Action flushCaches)
+    internal NetworkPort(MemorySystem memory, InterruptController interrupts, Func<int> waits)
     {
         _interrupts = interrupts;
         Frames = new NetworkFrames();
-        _copy = new CopyWork(this, memory, waits, flushCaches);
+        _copy = new CopyWork(this, memory, waits);
     }
 
     /// <summary>What is plugged in, and the way to the outside.</summary>
@@ -634,7 +634,6 @@ public sealed class NetworkPort : IPortDevice
     {
         private readonly NetworkPort _port;
         private readonly MemorySystem _memory;
-        private readonly Action _flushCaches;
         private NetworkCopy? _noted;
         private short[] _frame = [];
         private int _row;
@@ -643,12 +642,11 @@ public sealed class NetworkPort : IPortDevice
         private long _orders;
         private long _finished;
 
-        public CopyWork(NetworkPort port, MemorySystem memory, Func<int> waits, Action flushCaches)
+        public CopyWork(NetworkPort port, MemorySystem memory, Func<int> waits)
             : base(waits)
         {
             _port = port;
             _memory = memory;
-            _flushCaches = flushCaches;
         }
 
         public int Direction { get; private set; }
@@ -715,8 +713,9 @@ public sealed class NetworkPort : IPortDevice
             _noted = null;
         }
 
-        protected override void Move()
+        protected override void Move(long left)
         {
+            _memory.CyclesLeft = left;
             int size = Math.Min(_left, 3);
             int address = _port._state.Address;
             if (Direction > 0)
@@ -727,7 +726,6 @@ public sealed class NetworkPort : IPortDevice
             else
             {
                 BusMove.Store(_memory, address, BusMove.Join(_frame, 3 * _row), size);
-                _flushCaches();
             }
             _port._state.Address = T3.Wrap18(address + 3L);
             _row++;

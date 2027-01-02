@@ -34,7 +34,7 @@ Run `asm bad.asm`, `bad`, `echo %ERRORLEVEL%`.
 
 The seven steps of the slide are: save the return address and flags; change the stack; push the frame; check the stack pointer; look up the call; pop the frame; `RETI`.
 
-10. In `os/kernel/trap.asm`, `trap_entry` begins at line 82 and `trap_exit` at line 114. Count the lines with an instruction in the entry (to the line before `trap_exit`) and in the exit (to the line before `math_order`). Numbers: ______ ______
+10. In `os/kernel/trap.asm`, `trap_entry` begins at line 85 and `trap_exit` at line 158. Count the lines with an instruction in the entry (to the line before `trap_exit`) and in the exit (to the line before `math_order`). Numbers: ______ ______
 11. About how many of the cycles you found in question 3 do they explain? ______
 12. What is the rest? ______
 

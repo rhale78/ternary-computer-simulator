@@ -52,6 +52,27 @@ public sealed class SpecTests
         }
     }
 
+    /// <summary>DOT: the ALU multiplies trit by trit as for MSK, and the tree of adders in the Memory stage sums up.</summary>
+    [Fact]
+    public void Dot_IsTheMaskAndTheSumOfItsTrits()
+    {
+        CircuitSimulator alu = Probe.Simulate(Alu.Build());
+        CircuitSimulator tree = Probe.Simulate(Words.SumOfTrits);
+        Random random = new Random(105);
+        int[] special = [0, 1, -1, Max, -Max, Max / 2, 129140163, -129140163, 9841, -9841 * 19683];
+        for (int i = 0; i < 1500; i++)
+        {
+            int a = i < 100 ? special[i % 10] : Probe.RandomWord(random);
+            int b = i < 100 ? special[i / 10] : Probe.RandomWord(random);
+            SetAlu(alu, Op.Dot, a, b, 0);
+            int products = alu.Get("Y");
+            Assert.Equal(WordOracle.Compute(Op.Msk, a, b, 0, 0).Y, products);
+            tree.Set("A", products);
+            tree.Settle();
+            Assert.Equal(WordOracle.Compute(Op.Dot, a, b, 0, 0).Y, tree.Get("S"));
+        }
+    }
+
     [Fact]
     public void Shifts_UseOnlyTheLowThreeTritsOfTheCount()
     {

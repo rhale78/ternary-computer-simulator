@@ -62,7 +62,7 @@ internal sealed class BoardProbe
         _interruptInExecute = Nets(Cpu + "decodeExecute", "IRQ");
         _asleep = Nets(Board.CpuPath, "HALTED");
         _enabled = Nets(Cpu + "special/flags/i", "Q");
-        _acknowledge = Nets("u12", "HLDA_OUT");
+        _acknowledge = Nets("u1", "STOPPED");
         _reset = Nets("u2", "RESET");
         _request = Nets("u9", "IRQ");
         _pc = Nets(Cpu + "fetch/pc", "Q");
@@ -95,7 +95,7 @@ internal sealed class BoardProbe
     /// <summary>An interrupt request that the processor will accept.</summary>
     public bool HasInterrupt => Is(_request) && InterruptsEnabled;
 
-    /// <summary>The processor has answered HOLD: nothing is left in the pipeline, and no chip has the bus.</summary>
+    /// <summary>The processor has answered STOP: nothing is left in the pipeline, and no chip has the bus.</summary>
     public bool IsEmpty => Is(_acknowledge);
 
     public bool IsResetting => Is(_reset);

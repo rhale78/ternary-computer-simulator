@@ -1,0 +1,16 @@
+; MATH - floats: reading, showing, roots and waves, tables of numbers; and whole numbers of any size (wide.h).
+; What belongs into a plan: see stdc.txt.
+
+name    MATH
+version 1.0.0
+uses    STDC
+
+file    float.c
+file    mathchip.asm
+file    fltread.c
+file    fltshow.c
+file    scanf.c
+file    math.c
+file    matrix.c
+file    wide.c
+file    widesum.asm

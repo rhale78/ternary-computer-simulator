@@ -543,6 +543,10 @@ internal sealed class VariableTracker
                 return Distance(_function.Slots[tracked.Slot]);
         }
         ulong places = state.Rows[RowOfVariable(variable)];
+        if (tracked.Size > 1)
+        {
+            places &= ~PlacesOfCharArguments();
+        }
         Operand known = state.Known[variable];
         if (places == 0)
         {
@@ -566,6 +570,18 @@ internal sealed class VariableTracker
         }
         ulong best = (wanted & StableRegisters) != 0 ? wanted & StableRegisters : safe != 0 ? safe : wanted;
         return Name(BitOperations.TrailingZeroCount(best));
+    }
+
+    /// <summary>A caller leaves a word for a char parameter, and only its low tryte counts. An int that is a copy of the parameter must not be read there.</summary>
+    private ulong PlacesOfCharArguments()
+    {
+        ulong places = 0;
+        for (int i = 0; i < _slots.Count; i++)
+        {
+            int argument = _function.Slots[_slots[i]].Argument;
+            places |= argument >= 0 && _variables[argument].Size == 1 ? 1ul << (Machine.RegisterCount + i) : 0;
+        }
+        return places;
     }
 
     private string Name(int bit)

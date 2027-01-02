@@ -87,6 +87,31 @@ float sqrt(float x)
     return make(MANTISSA(y), EXPONENT(y) + half);
 }
 
+/* The exponent goes in steps of 3, so it is only divided. Newton on y^3 = x does the rest. */
+float cbrt(float x)
+{
+    int e = EXPONENT(x);
+    int third = e / 3;                 /* -2 to 2 is left */
+    float y;
+    if (x == 0) {
+        return 0;
+    }
+    if (x < 0) {
+        return -cbrt(-x);
+    }
+    e -= 3 * third;
+    if (e < 0) {
+        e += 3;
+        third--;
+    }
+    x = make(MANTISSA(x), e);          /* 0.5 to 13.5 */
+    y = e == 0 ? 0.65 + 0.35 * x : e == 1 ? 1.04 + 0.145 * x : 1.45 + 0.07 * x;
+    for (int i = 0; i < 3; i++) {
+        y = y - (y - x / (y * y)) * part[3];
+    }
+    return make(MANTISSA(y), EXPONENT(y) + third);
+}
+
 /* log(3) in two parts. The first one has so few trits that its product with a small whole number is exact. */
 #define LOG3      (7208 / 6561.0)
 #define LOG3_REST -7.2764038e-7
@@ -148,6 +173,27 @@ static float whole_power(float x, int n)
         }
     }
     return n < 0 ? 1 / power : power;
+}
+
+float log3(float x)
+{
+    if (x <= 0) {
+        return x < 0 ? 0 : -FLT_MAX;
+    }
+    return EXPONENT(x) + log(make(MANTISSA(x), 0)) * 0.910239227;
+}
+
+/* A power of 2 has no short form in trits, so a result that is nearly whole is tried by multiplying. */
+float log2(float x)
+{
+    float near;
+    float result;
+    if (x <= 0) {
+        return x < 0 ? 0 : -FLT_MAX;
+    }
+    result = EXPONENT(x) * 1.5849625 + log(make(MANTISSA(x), 0)) * 1.44269504;
+    near = round(result);
+    return fabs(result - near) < 1e-4 && whole_power(2, (int)near) == x ? near : result;
 }
 
 /* An error in log(x) grows with y, so as much as possible is done by multiplying and only the rest by exp and log. */

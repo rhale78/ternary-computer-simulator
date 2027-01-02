@@ -17,7 +17,7 @@ public sealed class FileStore(SharedFolder share, DriveC drive, MachineHost host
     private const string TimeFormat = "yyyy-MM-ddTHH:mm:ss";
 
     /// <summary>Bytes of a file that the page can show: as many as it can send back. A download has no limit.</summary>
-    private const long MaxShown = TernaryServer.MaxBodyBytes;
+    public const long MaxShown = 4 << 20;
 
     public async Task<FileEntryDto[]> List(string path)
     {

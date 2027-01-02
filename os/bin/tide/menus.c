@@ -82,6 +82,7 @@ static const struct item debug_items[] = {
     { "&End the program", "Shift+F5", M_END, "Stops it for good" },
     { NULL },
     { "&Breakpoint", "F9", M_BREAK, "The program stops at this line, or in this function or watch" },
+    { "Stop when it c&hanges", "Ctrl+F9", M_CHANGES, "The variable at the cursor: the program runs until its value is another one" },
     { "&Remove all breakpoints", "", M_NO_BREAKS, "The program runs through again" },
     { NULL },
     { "&Watches...", "Shift+F9", M_WATCHES, "All of on, when, once and every: awake or not, and how often they ran" },

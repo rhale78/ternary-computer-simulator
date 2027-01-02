@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
-using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using TernarySim.Core;
 using TernarySim.Server.Protocol;
 using TernarySim.Storage;
 
@@ -12,7 +12,8 @@ namespace TernarySim.Server.Machine;
 /// <param name="LargeCache">False in snapshots from before 2026-12-26, when there were only the small caches.</param>
 /// <param name="EveryGate">False in snapshots from before 2026-12-26, when there was only the quick board.</param>
 /// <param name="MathChip">False when the socket of U25 was empty. Older snapshots do not say it; then the chip is there, and what is in memory does not know it.</param>
-public sealed record SnapshotNotes(string RomSymbols, string KernelSymbols, bool FastAdder, SnapshotProgram[] Programs, int CurrentPid, string? System = null, bool LargeCache = false, bool EveryGate = false, bool MathChip = true);
+/// <param name="LargeGuard">False in snapshots from before 2027-01-02, when there was only the usual page guard.</param>
+public sealed record SnapshotNotes(string RomSymbols, string KernelSymbols, bool FastAdder, SnapshotProgram[] Programs, int CurrentPid, string? System = null, bool LargeCache = false, bool EveryGate = false, bool MathChip = true, bool LargeGuard = false);
 
 public sealed record SnapshotProgram(int Pid, string Path, int Base, int Size);
 
@@ -39,8 +40,8 @@ public sealed record MachineSnapshot(byte[] Machine, short[] Disk, SnapshotNotes
         BinaryPrimitives.WriteUInt32LittleEndian(number, Magic);
         output.Write(number);
         WritePart(output, Machine);
-        WritePart(output, Compress(MemoryMarshal.AsBytes<short>(Disk)));
-        WritePart(output, Compress(JsonSerializer.SerializeToUtf8Bytes(Notes, WireJson.Default.SnapshotNotes)));
+        WritePart(output, Compressed.Pack(MemoryMarshal.AsBytes<short>(Disk)));
+        WritePart(output, Compressed.Pack(JsonSerializer.SerializeToUtf8Bytes(Notes, WireJson.Default.SnapshotNotes)));
         return output.ToArray();
     }
 
@@ -96,32 +97,15 @@ public sealed record MachineSnapshot(byte[] Machine, short[] Disk, SnapshotNotes
         return part;
     }
 
-    private static byte[] Compress(ReadOnlySpan<byte> plain)
-    {
-        using MemoryStream output = new MemoryStream();
-        using (BrotliStream packer = new BrotliStream(output, CompressionLevel.Fastest, true))
-        {
-            packer.Write(plain);
-        }
-        return output.ToArray();
-    }
-
-    /// <summary>A few hundred kilobytes can unpack to many gigabytes, so this stops at what the part can really need.</summary>
     private static byte[] Decompress(ReadOnlySpan<byte> packed, int most)
     {
-        using MemoryStream input = new MemoryStream(packed.ToArray());
-        using BrotliStream unpacker = new BrotliStream(input, CompressionMode.Decompress);
-        using MemoryStream output = new MemoryStream();
-        byte[] block = new byte[81920];
-        int count;
-        while ((count = unpacker.Read(block)) > 0)
+        try
         {
-            if (output.Length + count > most)
-            {
-                throw new InvalidDataException("The snapshot is damaged: a part of it is larger than it can be.");
-            }
-            output.Write(block, 0, count);
+            return Compressed.Unpack(packed, most);
         }
-        return output.ToArray();
+        catch (InvalidDataException e)
+        {
+            throw new InvalidDataException("The snapshot is damaged: " + e.Message, e);
+        }
     }
 }

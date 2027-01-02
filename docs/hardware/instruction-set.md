@@ -89,6 +89,7 @@ Columns: **Op** is the operation number (the op field), **Forms** the legal form
 | 16 | XOR | RIL | rd = tritwise sum of a and src modulo 3, no carry. | S, C = 0 | 1 | `XOR A, B` | -5264 | TU1 |
 | 17 | MSK | RIL | rd = tritwise product of a and src: a mask trit keeps (+1), clears (0) or negates (−1). | S, C = 0 | 1 | `MSK A, B` | -5183 | TX1 |
 | 28 | CNS | RIL | rd = tritwise consensus of a and src: the trit where both agree, else 0. | S, C = 0 | 1 | `CNS A, B` | -4292 | U31 |
+| 31 | DOT | RIL | rd = sum of the 18 tritwise products of a and src, −18 to 18. The next instruction waits one cycle if it needs rd. | none | 1 | `DOT A, B` | -4049 | UC1 |
 | 29 | DAA | R | rd = rs with its six decimal digits put right after an addition. Reads S, the sign of the raw sum. | S, C = seventh digit | 1 | `DAA A, B` | -4211 | U61 |
 | 30 | DAS | R | The same after a subtraction, or after adding numbers with different signs. | S, C = seventh digit | 1 | `DAS A, B` | -4130 | U91 |
 | 18 | SHL | RI | rd = a shifted left by n = the low 3 trits of src (−13..13). A negative count shifts the other way. | S, C = 0 | 1 | `SHL A, B, 3` | 1459 3 | 201 003 |
@@ -106,6 +107,8 @@ Columns: **Op** is the operation number (the op field), **Forms** the legal form
 | 25 | DIV | RIL | rd = a / src, truncated toward zero. Division by zero traps to vector −2 and leaves rd unchanged. | S, C = 0 | 20 (by zero: 2, then trap) | `DIV A, B` | -4535 | UU1 |
 | 26 | MOD | RIL | rd = remainder of a / src, with the sign of the dividend. By zero: as DIV. | S, C = 0 | 20 (by zero: 2, then trap) | `MOD A, B` | -4454 | UX1 |
 | 27 | SET | R | rd = 1 if the condition in rs holds, else 0. | none | 1 | `SETLT A` | -4372 | U02 |
+| 33 | MULW | R | rd = low word of rs × rd, rs = high word. One calculation, two results. | S of the high word, C = 0 | 20 | `MULW B, A` | -3879 | VR9 |
+| 35 | DIVM | R | rd = rs / rd, truncated toward zero; rs = remainder, with the sign of the dividend. By zero: as DIV. The next instruction waits one cycle more if it needs rd. | S of the remainder, C = 0 | 20 (by zero: 2, then trap) | `DIVM B, A` | -3717 | VX9 |
 
 ### Control flow
 
@@ -216,8 +219,8 @@ The pipeline (`processor.md`) normally finishes one instruction per cycle, so "1
 | BR3, taken | 2 empty slots | `br3` |
 | RET | 3 empty slots | `call` |
 | Load-use: an instruction needs the register that the load in front of it is still reading (forwarding on) | 1 stall cycle (`HazardStall`) | `hazard`, `ldst` |
-| MUL, MULH, DIV, MOD | 20 cycles in Execute (19 cycles with `MulDivBusy`, then the cycle that delivers); everything behind waits | `mul` |
-| DIV or MOD by zero | the trap is entered in the second Execute cycle | `div0` |
+| MUL, MULH, DIV, MOD, MULW, DIVM | 20 cycles in Execute (19 cycles with `MulDivBusy`, then the cycle that delivers); everything behind waits | `mul` |
+| DIV, MOD or DIVM by zero | the trap is entered in the second Execute cycle | `div0` |
 | A store or a call that writes the stack uses the bus in its Memory stage; the next instruction fetch waits one cycle (`fetch waits`) | 1 empty slot behind the store, when the fetch needs the bus | `call`, `ldst` |
 | Data-cache miss that goes to the bus: stall cycles of the Memory stage in total | W = 0: 0; W = 1: 1; W = 2: 3; W = 3: 5; W = 4: 7 | `hazard` with W wait states |
 | Instruction-cache miss: the fetch reads from the bus | at W = 2 about 3 cycles per instruction until the loop is in the cache | `loop` with W = 2 |

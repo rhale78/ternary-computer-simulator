@@ -15,16 +15,16 @@ The code is in `src/TernarySim.Hardware/Board`: `VideoChip.cs` (the chip and its
 
 | | Quick | Every gate |
 |---|---|---|
-| gates (without bus drivers) | 13,179 | 16,045 |
-| flip-flops | 2,788 | 2,977 |
-| transistors | 355,397 | 398,666 |
-| minimum clock period | 183.9 ns (5.44 MHz) | 194.0 ns (5.16 MHz) |
+| gates (without bus drivers) | 17,349<!--=board.gates--> | 20,235<!--=all.gates--> |
+| flip-flops | 3,360<!--=board.flops--> | 3,549<!--=all.flops--> |
+| transistors | 449,615<!--=board.transistors--> | 493,083<!--=all.transistors--> |
+| minimum clock period | 189.1<!--=board.ns--> ns (5.29<!--=board.mhz--> MHz) | 198.4<!--=all.ns--> ns (5.04<!--=all.mhz--> MHz) |
 | gate engine | 70,889 cycles/s | 64,493 cycles/s (9 % slower) |
 | transistor engine | 45,843 cycles/s | 38,377 cycles/s (16 % slower) |
 
-Ripple-carry adders and small caches in both. Speeds: `tern bench --seconds 3` (release build) on 2026-12-27, the middle one of three runs on a computer with other work; single runs differ by up to 10 %. The fast engine computes no circuits, so its speed stays the same.
+Ripple-carry adders in both; the speeds were measured with the small caches, which were the standard then. Speeds: `tern bench --seconds 3` (release build) on 2026-12-27, the middle one of three runs on a computer with other work; single runs differ by up to 10 %. The fast engine computes no circuits, so its speed stays the same.
 
-The board has to work with a crystal of 5 MHz, that is 200 ns. With every gate about 3 % is left. The time goes into the gates in front of the memories: the longest path runs from the page guard through the data cache and the memory controller into the selecting gates of U4, and back through the instruction cache into Fetch. That is why all of this is an option and not the default.
+The board has to work with a crystal of 5 MHz, that is 200 ns. With every gate about 2.5 % is left. The time goes into the gates in front of the memories: the longest path runs from the page guard through the data cache and the memory controller into the selecting gates of U4, and back through the instruction cache into Fetch. That is why all of this is an option and not the default.
 
 ## Two clocks in one
 

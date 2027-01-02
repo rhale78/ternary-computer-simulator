@@ -181,9 +181,10 @@ public sealed partial class TimingTests
     }
 
     [Fact]
-    public void CacheMisses_FollowTheGeometry()
+    public void CacheMisses_FollowTheGeometryOfTheSmallCache()
     {
         Computer computer = Asm.NewComputer(Computer.AllFeatures);
+        computer.LargeCache = false;
         FastEngine engine = new(computer);
         Asm asm = new(computer.Memory, 1000);
         // Two addresses 729 apart share their entries; two that are 3 apart do not.
@@ -240,6 +241,7 @@ public sealed partial class TimingTests
     public void AnotherCache_BeginsEmpty()
     {
         Computer computer = Asm.NewComputer(Computer.AllFeatures);
+        computer.LargeCache = false;
         FastEngine engine = new(computer);
         new Asm(computer.Memory, 1000).L(Op.Lda, Asm.A, 0, 5000).R(Op.Hlt);
         engine.Run(1000);
@@ -262,10 +264,12 @@ public sealed partial class TimingTests
     }
 
     [Fact]
-    public void TheLargeCache_NeedsTheUpperRam()
+    public void TheLargeCacheIsTheStandard_AndNeedsTheUpperRam()
     {
+        Assert.True(new Computer(new ComputerOptions()).LargeCache);
+        Assert.False(new Computer(new ComputerOptions { UpperRam = false }).LargeCache);
         Assert.Throws<InvalidOperationException>(() => new Computer(new ComputerOptions { UpperRam = false, LargeCache = true }));
-        Assert.True(new Computer(new ComputerOptions { LargeCache = true }).LargeCache);
+        Assert.False(new Computer(new ComputerOptions { LargeCache = false }).LargeCache);
     }
 
     [Fact]
@@ -498,8 +502,12 @@ public sealed partial class TimingTests
         {
             int rd = random.Next(0, 5);
             int rs = random.Next(0, 5);
-            switch (random.Next(21))
+            switch (random.Next(22))
             {
+                case 21:
+                    // The NOP is what the handler of a division by zero skips.
+                    asm.R(random.Next(3) == 0 ? Op.Divm : Op.Mulw, rd, rs).R(Op.Nop);
+                    break;
                 case 20:
                     asm.I(Op.Swp, rd, Asm.SP, random.Next(-2000, 0));
                     break;

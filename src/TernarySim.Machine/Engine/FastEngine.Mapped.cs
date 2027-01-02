@@ -61,6 +61,7 @@ public sealed unsafe partial class FastEngine
     /// <summary>Trap -6 comes out of Fetch. There has been no instruction yet, so none is counted, and no interrupt can go first.</summary>
     private void RefuseFetch()
     {
+        NoteUnderWay();
         _undo?.Add(_cpu, 0, 0, _deviceTime);
         int pc = _cpu.Pc;
         _pipelineOfNow = PipelineSwitches;
@@ -104,6 +105,12 @@ public sealed unsafe partial class FastEngine
 
     private int Judge(int address, bool writes, out int physical)
     {
+        if (!IsMapped)
+        {
+            physical = address;
+            byte rights = _rights[PageOf(address)];
+            return rights == 0 ? -4 : writes && (rights & MayWrite) == 0 ? -5 : 0;
+        }
         return !Map.TryFind(_cpu, address, out physical, out int right) ? -4 : writes && right <= 0 ? -5 : 0;
     }
 
@@ -160,7 +167,21 @@ public sealed unsafe partial class FastEngine
         return false;
     }
 
-    /// <summary>False: nothing has happened, <see cref="ExecuteSpecial"/> has to look at it.</summary>
+    /// <summary>The instruction is a load or store of a word that a program without virtual addresses has across the border of two pages.</summary>
+    private bool IsAcross(Decoded* code)
+    {
+        if (!IsGuarded || IsMapped)
+        {
+            return false;
+        }
+        PendingAccess access = FindAccess(code, out int _);
+        return access.Active && !access.Port && access.Size == 2 && Map.OffsetOf(access.Address) == LastOffset;
+    }
+
+    /// <summary>
+    /// False: nothing has happened, <see cref="ExecuteSpecial"/> has to look at it. Also for the instructions of <see cref="IsAcross"/>, which go to
+    /// memory in one piece but need two pages, too.
+    /// </summary>
     private bool ExecuteMapped(Decoded* code)
     {
         Handler handler = code->Handler;
@@ -227,6 +248,18 @@ public sealed unsafe partial class FastEngine
         {
             r[code->Rd] = Semantics.Holds((Cond)instruction.Rs, _cpu.S, _cpu.C) ? 1 : 0;
         }
+        else if (handler is Handler.Mulw or Handler.Divm)
+        {
+            (int first, AluResult second) = Semantics.Pair(instruction.Op, r[code->Rs], r[code->Rd]);
+            if (second.DivideByZero)
+            {
+                return false;
+            }
+            r[code->Rs] = second.Value;
+            r[code->Rd] = first;
+            _cpu.S = second.S;
+            _cpu.C = 0;
+        }
         else if ((traits & Traits.Control) == 0 && handler != Handler.Nop)
         {
             AluResult result = Semantics.Alu(instruction.Op, isRegister ? r[code->Rd] : r[code->Rs], isRegister ? r[code->Rs] : instruction.Imm, _cpu.S, _cpu.C);
@@ -252,7 +285,15 @@ public sealed unsafe partial class FastEngine
         _cpu.Pc = taken ? target : next;
         _cpu.Instructions++;
         code->Value = target;
-        ChargeMapped(code, pc, taken, access.Active || (traits & Traits.Memory) == 0);
+        if (IsMapped)
+        {
+            ChargeMapped(code, pc, taken, access.Active || (traits & Traits.Memory) == 0);
+        }
+        else
+        {
+            _dataAddress = access.Address;
+            Charge(*code, pc);
+        }
         return true;
     }
 

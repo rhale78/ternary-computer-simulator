@@ -192,6 +192,11 @@ int dos_coninfo(struct coninfo *info)
     return __syscall(SYS_CONINFO, (int)info, 0, 0, 0);
 }
 
+int dos_consize(struct coninfo *info)
+{
+    return __syscall(SYS_CONINFO, (int)info, CON_NO_PAGE, 0, 0);
+}
+
 int dos_gotoxy(int col, int row)
 {
     return __syscall(SYS_GOTOXY, col, row, 0, 0);
@@ -220,6 +225,11 @@ int dos_readkey(int wait)
 int dos_mouse(struct mouse *info)
 {
     return __syscall(SYS_MOUSE, (int)info, 0, 0, 0);
+}
+
+int dos_held(int code)
+{
+    return __syscall(SYS_HELD, code, 0, 0, 0);
 }
 
 int dos_stir(void)
@@ -410,6 +420,44 @@ int dos_beep(int hertz, int milliseconds)
 int dos_voice(int voice, int hertz, int wave, int volume)
 {
     return voice < -1 || voice > 1 ? E_INVALID : __syscall(SYS_BEEP, hertz, wave, volume, voice + 2);
+}
+
+int dos_side(int voice, int side)
+{
+    return __syscall(SYS_VOICE, voice + 2, 0, side, 0);
+}
+
+int dos_envelope(int voice, int steps, int speed)
+{
+    if (steps < -21523360 || steps > 21523360 || speed < -4 || speed > 4) {
+        return E_INVALID;
+    }
+    return __syscall(SYS_VOICE, voice + 2, 1, steps + 43046721 * speed, 0);
+}
+
+/* A note on the middle voice, and the wait for its end. The sixteen steps of the envelope share its time. */
+int dos_note(int hertz, int milliseconds, int side, int steps)
+{
+    int speed = -4;
+    int result;
+    if (side < -1 || side > 1 || steps < -21523360 || steps > 21523360) {
+        return E_INVALID;
+    }
+    if (hertz == 0) {
+        return dos_sleep(milliseconds);
+    }
+    for (int whole = 7; speed < 4 && whole * 2 < milliseconds; whole *= 3) {        /* 7 ms for all steps with speed -4 */
+        speed++;
+    }
+    result = dos_voice(0, hertz, -1, steps ? 13 : 6);        /* 6 is as loud as dos_beep() */
+    if (result < 0) {
+        return result;
+    }
+    dos_side(0, side);
+    dos_envelope(0, steps, speed);
+    result = dos_sleep(milliseconds);
+    dos_voice(0, 0, 0, 0);
+    return result;
 }
 
 int dos_version(int *version)

@@ -1,0 +1,35 @@
+; STDC - the C library, once in memory for all programs. See docs/spec/14-shared-libraries.md.
+;
+; Not in it, because few programs want them: floats (and scanf, which reads them), threads, windows, network.
+; What is missing here comes into the program, as it always did.
+;
+; Raise the version when something in one of these files changes. Programs on a disk go on with the version they
+; were built with, as long as it is in the store.
+
+name    STDC
+version 1.0.0
+
+file    crt0.asm
+file    start.c
+file    env.c
+file    errno.c
+file    stdio.c
+file    chars.asm
+file    printf.c
+file    plain.asm
+file    number.c
+file    numbers.asm
+file    string.c
+file    strings.asm
+file    strlike.c
+file    ctype.c
+file    malloc.c
+file    sort.c
+file    swap.asm
+file    time.c
+file    clocktext.c
+file    dos.c
+file    path.c
+file    conio.c
+file    help.c
+file    tools.c

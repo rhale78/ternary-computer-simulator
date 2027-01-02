@@ -28,6 +28,8 @@ export interface Settings {
   instructionCard: boolean;
   /** Signals and event of the logic analyser; null until the user changes something there. */
   scope: ScopeChoice | null;
+  /** A gamepad moves the pins of bank B at the header J10. */
+  gamepad: boolean;
 }
 
 const DEFAULTS: Settings = {
@@ -43,6 +45,7 @@ const DEFAULTS: Settings = {
   welcomed: false,
   instructionCard: true,
   scope: null,
+  gamepad: false,
 };
 
 const ALLOWED: { [K in keyof Settings]: (value: Settings[K]) => boolean } = {
@@ -65,6 +68,7 @@ const ALLOWED: { [K in keyof Settings]: (value: Settings[K]) => boolean } = {
       typeof value.trigger?.kind === 'string' &&
       typeof value.cycles === 'number' &&
       typeof value.before === 'number'),
+  gamepad: (value) => typeof value === 'boolean',
 };
 
 /** What is stored may be old or damaged; every value that makes no sense goes back to its default. */

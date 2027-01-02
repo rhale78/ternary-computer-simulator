@@ -308,7 +308,11 @@ button.link { min-height: 0; padding: 0; border: 0; background: none; color: var
   p, li { orphans: 3; widows: 3; }
   .real-size { display: none; }
   .scroll, pre { overflow: visible; } pre { white-space: pre-wrap; }
-  .diagram svg { max-width: 100%; }
+  /* code.mjs counts the columns and the lines of every block. */
+  pre { overflow-wrap: anywhere; font-size: 11pt; } pre.c84 { font-size: 9pt; } pre.c100 { font-size: 7.6pt; } pre.c120 { font-size: 6.3pt; }
+  pre.long { break-inside: auto; }
+  td, th { overflow-wrap: break-word; } .rubric th, .rubric td { min-width: 0; }
+  .diagram svg { max-width: 100%; max-height: 22cm; }
   table { font-size: 9.5pt; width: 100%; } td > code { white-space: normal; }
   figure img { max-height: 21cm; width: auto; }
   * { print-color-adjust: exact; }

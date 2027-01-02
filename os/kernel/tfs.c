@@ -24,6 +24,7 @@ struct node {
     int refs;
     int sector, slot;       /* where its directory entry is */
     int start, size;
+    int straight;           /* so many clusters from `start` on are known to follow each other. 0 whenever start changes */
     int changed;            /* the date in the entry must be brought up to date */
 
     /* A file opened with O_CREATE gets new clusters. Its entry leads to the old ones until the last one closes it. */
@@ -240,12 +241,13 @@ static int take_directory_cluster(void)
 /* Looks for a name in one directory. Also notes the first place where a new entry could go. */
 static int search(int dir, char *name, struct place *p)
 {
+    int wanted = upper(*name);              /* nearly every other name is out with its first letter */
     p->dir = dir;
     p->free_sector = 0;
     for (int cluster = dir; cluster > 0; cluster = fat[cluster]) {
         struct dirent *e = entries(cluster);
-        for (int slot = 0; slot < DIRENTS; slot++) {
-            int first = e[slot].name[0];
+        for (int slot = 0; slot < DIRENTS; slot++, e++) {
+            int first = e->name[0];
             if (first <= 0) {
                 if (p->free_sector == 0) {
                     p->free_sector = cluster;
@@ -253,10 +255,10 @@ static int search(int dir, char *name, struct place *p)
                 }
                 if (first == 0) return E_NOTFOUND;          /* nothing comes after this */
             }
-            else if (same_name(e[slot].name, name)) {
+            else if ((first == wanted || first >= 'a' && first - 32 == wanted) && same_name(e->name, name)) {
                 p->sector = cluster;
                 p->slot = slot;
-                p->entry = e[slot];
+                p->entry = *e;
                 return 0;
             }
         }
@@ -387,6 +389,7 @@ static struct node *new_node(struct place *p)
         n->sector = p->sector;
         n->slot = p->slot;
         n->start = p->entry.cluster;
+        n->straight = 0;
         n->size = p->entry.size;
         n->changed = n->undo = n->old = n->wanted = n->dropped = 0;
     }
@@ -423,7 +426,7 @@ static int open_locked(char *path, int mode, struct file *f)
         n->undo = 1 + is_new;
         n->old = n->start;
         n->changed = n->old != 0;
-        n->start = 0;
+        n->start = n->straight = 0;
         n->size = 0;
     }
     f->node = n;
@@ -458,7 +461,7 @@ static void go_back(struct node *n)
         return;
     }
     release_chain(n->start, 0);
-    n->start = 0;
+    n->start = n->straight = 0;
     n->size = 0;
     write_entry(n);
     if (n->undo == 2) remove_entry(n->sector, n->slot);
@@ -491,17 +494,30 @@ int tfs_size(struct file *f)
     return f->node->size;
 }
 
-/* The cluster that holds part number `index` of a file, or 0 past the end of its chain. */
+/* The cluster that holds part number `index` of a file, or 0 past the end of its chain.
+   Most files lie in one piece. How much of the beginning does is noted in the node as soon as somebody has gone along there,
+   and then a seek needs no walk through the chain. (2027-01-01: CC and ASM jump about in LIBC.ASM, 500 clusters long, and spent
+   4 to 12 % of their time here.) */
 static int locate(struct file *f, int index)
 {
-    if (f->chain_cluster == 0 || index < f->chain_index) {
-        f->chain_index = 0;
-        f->chain_cluster = f->node->start;
-        if (f->chain_cluster == 0) return 0;
+    struct node *n = f->node;
+    if (index < n->straight) {
+        f->chain_index = index;
+        return f->chain_cluster = n->start + index;
+    }
+    if (f->chain_cluster == 0 || index < f->chain_index || f->chain_index < n->straight) {
+        if (n->start == 0) {
+            f->chain_index = f->chain_cluster = 0;
+            return 0;
+        }
+        if (n->straight == 0) n->straight = 1;
+        f->chain_index = n->straight - 1;
+        f->chain_cluster = n->start + n->straight - 1;
     }
     while (f->chain_index < index) {
         int next = fat[f->chain_cluster];
         if (next <= 0) return 0;
+        if (next == f->chain_cluster + 1 && f->chain_index == n->straight - 1) n->straight++;
         f->chain_cluster = next;
         f->chain_index++;
     }

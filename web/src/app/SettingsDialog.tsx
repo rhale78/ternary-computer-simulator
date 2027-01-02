@@ -3,6 +3,7 @@ import { GatewaySettings } from '../gateway/GatewaySign';
 import { SerialCable } from '../link/SerialCable';
 import { NetworkPlug } from '../network/NetworkPlug';
 import { openSavedMoments } from '../snapshots/open';
+import { IN_PAGE } from '../local/mode';
 import { askAgain } from './consent';
 import { changeSettings, useSettings } from './settings';
 
@@ -63,9 +64,13 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () =
           onChange={(volume) => changeSettings({ volume: volume / 100 })}
         />
 
-        <SerialCable />
-        <NetworkPlug />
-        <GatewaySettings onOpen={onClose} />
+        {!IN_PAGE && (
+          <>
+            <SerialCable />
+            <NetworkPlug />
+            <GatewaySettings onOpen={onClose} />
+          </>
+        )}
 
         <h3>Saved moments</h3>
         <p className="help">Keep the whole computer as it is now, and come back to it later. The bookmark beside Reset opens them too.</p>
@@ -80,7 +85,7 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () =
         </Button>
 
         <h3>Privacy</h3>
-        <p className="help">Settings, layout and lesson progress stay on this computer because you asked for them. Reports about speed and errors need your consent.</p>
+        <p className="help">Settings, layout and lesson progress stay on this computer because you asked for them{IN_PAGE && ', and so does what you write to drive C'}. Reports about speed and errors need your consent.</p>
         <Button
           size="s"
           onClick={() => {

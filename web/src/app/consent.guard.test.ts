@@ -18,14 +18,24 @@ it('finds the source', () => {
   expect(files.find((file) => file.name === 'index.html')?.text).toContain('main.tsx');
 });
 
+/** The page without a server is its own receiver of the reports: they are kept in the browser and deleted by Reject. Nothing in src/local sends them anywhere. */
+const RECEIVER = ['src/local/answers.ts', 'src/local/reports.ts'];
+
 it('only the diagnostics module can post diagnostics, and only the consent gate can start it', () => {
-  expect(using(/['"`/]diagnostics['"`?/]?\s*[,)]/).filter((name) => !name.startsWith('src/app/consent'))).toEqual(['src/app/diagnostics.ts']);
+  expect(using(/['"`/]diagnostics['"`?/]?\s*[,)]/).filter((name) => !name.startsWith('src/app/consent') && !RECEIVER.includes(name))).toEqual(['src/app/diagnostics.ts']);
   expect(using(/from\s+['"][^'"]*\/diagnostics['"]|import\(['"][^'"]*\/diagnostics['"]\)/)).toEqual(['src/app/consent.ts']);
   expect(using(/sendBeacon|reportError\(|PerformanceObserver|ReportingObserver/)).toEqual([]);
 });
 
 it('the address of the reports appears in one place, also in parts or in a variable', () => {
-  expect(using(/['"`/]diagnostics['"`?/]/).filter((name) => name !== 'src/app/consent.ts')).toEqual(['src/app/diagnostics.ts']);
+  expect(using(/['"`/]diagnostics['"`?/]/).filter((name) => name !== 'src/app/consent.ts' && !RECEIVER.includes(name))).toEqual(['src/app/diagnostics.ts']);
+  expect(files.filter((file) => file.name.startsWith('src/local/') && /\bfetch\(/.test(withoutComments(file.text))).map((file) => file.name)).toEqual(['src/local/worker.ts']); // the files of the machine
+});
+
+it('requests go through one door, and no link leads to the server', () => {
+  // In the page without a server a plain link to /api would tell its host the name of a file.
+  expect(using(/(href|src|action)=\{?[^>\n]*(\/api\/|downloadUrl|DRIVE_URL)/)).toEqual(['src/files/DriveBackup.tsx']); // not in that page, see FilesView
+  expect(using(/(?<![\w.])fetch\(/).filter((name) => !/^src\/(explorer|datapath)\//.test(name))).toEqual(['src/local/worker.ts', 'src/net/ask.ts']);
 });
 
 it('there is no address of another host in the code at all', () => {
@@ -60,6 +70,7 @@ it('browser storage is used in the known places only', () => {
     'src/app/consent.ts', // the consent record itself
     'src/app/storage.ts', // settings and layout, written when the user changes them
     'src/explorer/layout/store.ts', // drawings of the circuit, so that they are not computed again: nothing about the user
+    'src/local/keep.ts', // the page without a server: drive C, circuits of the lab, lessons, settings; what the server has in its files otherwise
   ];
   expect(using(/\b(localStorage|sessionStorage|indexedDB)\b/).filter((name) => !allowed.includes(name))).toEqual([]);
 });

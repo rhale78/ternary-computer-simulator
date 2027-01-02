@@ -94,6 +94,7 @@ public sealed class WindowProgramTests
         win.Key('G', '\u0007', ctrl: true);
         win.Expect("The date, as year-month-day:");
         win.Type("2026-12-31\n");
+        win.Gone("The date, as year-month-day:");                // on this very day its name is there before
         win.Expect("Thursday, 31 December 2026");
         win.Expect("Fireworks");
         win.ExpectCells("53");                                   // the week of the year
@@ -341,6 +342,18 @@ public sealed class WindowProgramTests
         win.AltF(12);
         win.Gone("Music - ODE.MUS");
         Assert.Equal([0, 0, 0], Hertz(win.Session));
+    }
+
+    /// <summary>A note is struck once and dies away, also when it is held over several steps.</summary>
+    [Fact]
+    public void Music_notes_die_away()
+    {
+        WinSystem win = WinSystem.Start(@"win c:\bin\music.exe \samples\ode.mus");
+        win.Expect("Page 1 of 4");
+        win.Key(WinSystem.F1 + 5);
+        Assert.True(win.Session.RunUntil(s => Hertz(s).SequenceEqual([330, 131, 196]), 20_000_000), string.Join(' ', Hertz(win.Session)));
+        int struck = win.Session.Computer.Sound.Voices[1].Volume;
+        Assert.True(win.Session.RunUntil(s => s.Computer.Sound.Voices[1] is TernarySim.Machine.VoiceState voice && voice.Frequency == 131 && voice.Volume <= struck - 3, 5_000_000), win.Session.Computer.Sound.Voices[1].ToString());
     }
 
     [Fact]

@@ -612,8 +612,8 @@ union cell *do_get_picture(union cell *sp);
 union cell *do_put_picture(union cell *sp);
 
 /* --- PLAY (music.c), CHAIN (chain.c) --- */
-void beep(int hertz, int time);        /* 0 hertz: silence. In input.c */
-void tone(int hertz, int time, int rest);                  /* a note: behind the program after PLAY "MB" */
+void beep(int hertz, int time, int side, int steps);       /* 0 hertz: silence. In input.c */
+void tone(int hertz, int time, int rest, int side, int steps);     /* a note: behind the program after PLAY "MB". steps: its envelope */
 int  music_count(void);                /* notes that are still to come */
 int  music_behind(void);               /* is it so? */
 void music_quiet(void);                /* forgets all notes */

@@ -6,6 +6,8 @@
 **You need:** the .NET SDK, lesson 8. `tern` stands for `dotnet run --project src/TernarySim.Cli --`.
 **You will have:** a ranking of the switches for three programs and your reasons for each, backed by runs.
 
+**Use the small caches:** `tern run --bare file --small-cache`. Mystery C is about their size.
+
 ## Part A. The three mysteries (45 minutes)
 
 1. Write your guess first: which switch matters most for mystery A / B / C (not counting the instruction cache)? ______ / ______ / ______

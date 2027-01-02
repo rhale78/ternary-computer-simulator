@@ -273,7 +273,7 @@ There are 303 primes up to 2000
 That took  0.55 seconds.
 ```
 
-(We folded the long line at 80 columns, the way the screen does.) The BASIC samples in `C:\SAMPLES` are `PRIMES`, `HANOI`, `GUESS`, `DRAW`, `SINE`, `TABLE`, `WEIGH`, `WORDS`, `CHAT`, `CHIMES`, `FINDBUG`, `GARDEN`, `PANTRY` and `ROSES`. In the editor, F5 on a `.BAS` file checks and runs it.
+(We folded the long line at 80 columns, the way the screen does.) The BASIC samples in `C:\SAMPLES` are `PRIMES`, `HANOI`, `GUESS`, `DRAW`, `SINE`, `TABLE`, `WEIGH`, `WORDS`, `CHAT`, `CHIMES`, `FINDBUG`, `GARDEN`, `PANTRY`, `ROSES`, and the small games `TILES`, `CARAVAN` and `MOLES`. In the editor, F5 on a `.BAS` file checks and runs it.
 
 ## Exercises
 

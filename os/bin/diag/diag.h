@@ -171,5 +171,6 @@ void test_serial(void);
 void test_network(void);
 void test_copies(void);
 void test_math(void);
+void test_binary(void);
 
 #endif

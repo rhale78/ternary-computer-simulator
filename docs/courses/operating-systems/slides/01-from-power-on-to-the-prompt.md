@@ -86,7 +86,7 @@ $ tern run disk.tfs --seconds 1
 
 After one second the memory test is done (6,377,292 trytes, ok) and the drive is found. After three seconds of machine time the prompt `C:\>` is there.
 
-> **Notes.** The BIOS lives in 10,810 trytes of ROM (`tern build` prints the number). It is the only code that the processor ever finds without help.
+> **Notes.** The BIOS lives in 12,366 trytes of ROM (`tern build` prints the number). It is the only code that the processor ever finds without help.
 
 ## The boot sector and the kernel
 

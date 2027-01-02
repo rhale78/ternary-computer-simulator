@@ -43,6 +43,8 @@ Lessons come in three tracks, 30 lessons in all, about five hours if done in one
 | | Numbers with a point | 12 | rounding, the math chip against software |
 | | Is ternary better? | 7 | an honest comparison |
 
+**Programs that students write** can be checked by the machine itself. `CHECK` at the prompt lists twelve exercises, from "Say hello" to "In balanced ternary". `CHECK DIGITS` shows the task, and `CHECK DIGITS MY.BAS` runs the program with several inputs and stops at the first answer that is not right: what was typed, what was expected, what came, and a hint. It takes BASIC, Tercet, C and assembly, and nothing leaves the computer. To make an exercise of your own, copy one of the short texts in `C:\EXERCISE` and change it (`HELP CHECK`).
+
 ## Which lesson for which course
 
 | Course | Use | Add |

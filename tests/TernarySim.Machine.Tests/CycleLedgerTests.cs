@@ -5,16 +5,21 @@ public sealed class CycleLedgerTests
 {
     private static readonly CycleFacts Waits = new CycleFacts { RegisterWait = true, Forwarding = true, Moves = true };
 
+    /// <summary>2026-12-31: the program goes on from the caches while another chip has the bus. Before, every cycle of that time belonged to the chip.</summary>
     [Fact]
-    public void A_dropped_instruction_does_not_hide_the_block_mover()
+    public void Only_who_needs_the_bus_waits_for_the_chip_that_has_it()
     {
         CycleLedger ledger = new CycleLedger();
-        ledger.Add(Waits);
         ledger.Add(Waits with { Lent = true });
-        ledger.Add(Waits with { Lent = true, Empties = CycleCause.Trap });
-        Assert.Equal(1, ledger[CycleCause.Trap]);
+        ledger.Add(new CycleFacts { Lent = true, MulDivBusy = true });
+        ledger.Add(new CycleFacts { Lent = true, MemoryWaits = true });
+        ledger.Add(new CycleFacts { Lent = true, FetchWaits = true });
+        ledger.Add(new CycleFacts { FetchWaits = true, FetchHasBus = true });
+        Assert.Equal(1, ledger[CycleCause.LoadUse]);
+        Assert.Equal(1, ledger[CycleCause.MulDiv]);
         Assert.Equal(2, ledger[CycleCause.Lent]);
-        Assert.Equal(3, ledger.Total);
+        Assert.Equal(1, ledger[CycleCause.Instructions]);
+        Assert.Equal(5, ledger.Total);
     }
 
     [Fact]
@@ -22,11 +27,11 @@ public sealed class CycleLedgerTests
     {
         CycleLedger ledger = new CycleLedger();
         ledger.Add(Waits with { Lent = true });
-        ledger.Add(new CycleFacts { Lent = true, Issues = true, Moves = true });
-        // The next one is dropped, but the wait was not its own.
-        ledger.Add(new CycleFacts { Lent = true, Empties = CycleCause.Branch, Moves = true });
+        ledger.Add(new CycleFacts { Lent = true, FetchWaits = true, Issues = true, Moves = true });
+        // The next one is dropped, and what was spent on it, too. But the first wait was not its own.
+        ledger.Add(new CycleFacts { Lent = true, FetchWaits = true, Empties = CycleCause.Branch, Moves = true });
         Assert.Equal(1, ledger[CycleCause.LoadUse]);
-        Assert.Equal(2, ledger[CycleCause.Lent]);
+        Assert.Equal(2, ledger[CycleCause.Branch]);
         Assert.Equal(3, ledger.Total);
     }
 }

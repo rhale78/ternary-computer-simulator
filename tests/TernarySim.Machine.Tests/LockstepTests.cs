@@ -35,11 +35,13 @@ public sealed class LockstepTests
     [InlineData(23, true, true, true)]
     [InlineData(25, false, true, true)]
     [InlineData(27, true, false, true, true)]
-    public void RandomCode_BehavesAsSpecifiedAfterEveryStep(int seed, bool exact, bool watched, bool upper = false, bool large = false)
+    [InlineData(29, true, false, true, true, true)]
+    [InlineData(30, false, true, true, true, true)]
+    public void RandomCode_BehavesAsSpecifiedAfterEveryStep(int seed, bool exact, bool watched, bool upper = false, bool large = false, bool largeGuard = false)
     {
         for (int part = 0; part < Scale; part++)
         {
-            new Pair(seed + (1000 * part), exact, watched, upper, large).Run(500_000);
+            new Pair(seed + (1000 * part), exact, watched, upper, large, largeGuard).Run(500_000);
         }
     }
 
@@ -52,19 +54,20 @@ public sealed class LockstepTests
     [InlineData(32, false, false, true)]
     [InlineData(33, true, true, true)]
     [InlineData(35, true, false, true, true)]
-    public void LongRuns_EndLikeSingleSteps(int seed, bool exact, bool watched, bool upper = false, bool large = false)
+    [InlineData(37, true, false, true, true, true)]
+    public void LongRuns_EndLikeSingleSteps(int seed, bool exact, bool watched, bool upper = false, bool large = false, bool largeGuard = false)
     {
         for (int part = 0; part < Scale; part++)
         {
-            CompareSlices(seed + (1000 * part), exact, watched, upper, large);
+            CompareSlices(seed + (1000 * part), exact, watched, upper, large, largeGuard);
         }
     }
 
-    private static void CompareSlices(int seed, bool exact, bool watched, bool upper, bool large)
+    private static void CompareSlices(int seed, bool exact, bool watched, bool upper, bool large, bool largeGuard)
     {
         Random random = new(seed);
-        Pair stepped = new(seed, exact, watched: false, upper, large);
-        Pair whole = new(seed, exact, watched, upper, large);
+        Pair stepped = new(seed, exact, watched: false, upper, large, largeGuard);
+        Pair whole = new(seed, exact, watched, upper, large, largeGuard);
         for (int round = 0; round < 700; round++)
         {
             int state = random.Next();
@@ -103,17 +106,19 @@ public sealed class LockstepTests
     private sealed class Pair
     {
         private readonly int[] _areas;
-        private readonly SpecMachine _spec = new();
+        private readonly SpecMachine _spec;
         private readonly Random _random;
         private readonly string _name;
 
-        public Pair(int seed, bool exact, bool watched, bool upper, bool large)
+        public Pair(int seed, bool exact, bool watched, bool upper, bool large, bool largeGuard)
         {
+            _spec = new() { HasLargeGuard = largeGuard };
             _areas = upper ? AllAreas : Areas;
             _name = $"seed {seed}";
             _random = new Random(seed);
             Computer = Asm.NewComputer(cfg: 121);
             Computer.LargeCache = large;
+            Computer.LargeGuard = largeGuard;
             Engine = new FastEngine(Computer) { ExactTiming = exact, Recording = watched };
             FillCode(new Random(seed), Computer.Memory.Rom, 19683);
             Computer.Memory.Rom.CopyTo(_spec.Rom, 0);
@@ -128,6 +133,8 @@ public sealed class LockstepTests
         {
             CpuState cpu = Computer.Cpu;
             int[] causes = new int[7];
+            Queue<string> trail = new();
+            bool wasOut = false;
             long traps = 0;
             for (int n = 0; n < steps; n++)
             {
@@ -163,9 +170,18 @@ public sealed class LockstepTests
                     Enter(_random);
                 }
                 string before = _spec.Describe();
+                long began = cpu.Cycles;
                 Engine.Step();
+                trail.Enqueue($"{began} to {cpu.Cycles}, port {Engine.AccessCycle}: before {_spec.Pc} i={_spec.I}");
+                if (trail.Count > 6)
+                {
+                    trail.Dequeue();
+                }
                 _spec.AccessCycle = Engine.AccessCycle;
+                _spec.RequestIsLate = wasOut && Engine.Statistics.Interrupts == _spec.Interrupts;
+                long executed = _spec.Instructions;
                 _spec.Step();
+                wasOut = _spec.Instructions > executed && _spec.Last.Op == Op.Out;
                 if (_spec.UnknownInput >= 0)
                 {
                     _spec.R[_spec.UnknownInput] = cpu.Registers[_spec.UnknownInput];
@@ -184,7 +200,7 @@ public sealed class LockstepTests
                 }
                 if (!Same(cpu))
                 {
-                    Assert.Fail($"{_name} step {n} {_spec.Last}\nbefore   {before}\nexpected {_spec.Describe()}\nactual   {Describe(Computer)}");
+                    Assert.Fail($"{_name} step {n} {_spec.Last}\nbefore   {before}\nexpected {_spec.Describe()}\nactual   {Describe(Computer)}\n{string.Join('\n', trail)}");
                 }
                 if (_spec.Traps > traps && T3.Mask(_spec.Cause, 40) is < 0 and >= -6 and int cause)
                 {
@@ -252,14 +268,14 @@ public sealed class LockstepTests
         {
             CpuState cpu = Computer.Cpu;
             int page = (int)Math.Round(((area ?? Areas[random.Next(Areas.Length)]) + (random.Next(-1, 2) * 100)) / 729.0);
-            page += area is null ? 9 * random.Next(-1, 2) : 0;
+            page += area is null ? cpu.GuardSets * random.Next(-1, 2) : 0;
             int entry = (int)T3.Wrap18((729L * page) + random.Next(2));
             page = T3.Shr(entry, 6);
             // Most pages stand where they always stood, the others show the code of another area.
             cpu.Frame = random.Next(3) > 0 ? page : (int)Math.Round(Areas[random.Next(Areas.Length)] / 729.0) + random.Next(-1, 2);
             _spec.WriteSpecial(-1, cpu.Frame);
             _spec.WriteSpecial(-2, entry);
-            int place = (9 * cpu.GuardNext) + 9 + page - T3.Shl(T3.Shr(page, 2), 2) + 4;
+            int place = (cpu.GuardSets * (cpu.GuardNext + 1)) + cpu.GuardSetOf(page);
             cpu.Guard[place] = entry;
             cpu.Frames[place] = cpu.Frame;
             cpu.GuardNext = T3.Mask(cpu.GuardNext + 1, 1);

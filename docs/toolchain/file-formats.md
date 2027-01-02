@@ -30,11 +30,14 @@ An `.EXE` is a **27-tryte header**, then the **image**, then the **relocation ta
 | 16-17 | trusted | a word: 1 for a trusted program, else 0 |
 | 18-19 | windows | a word: 1 for a program with windows of its own, else 0 |
 | 20-21 | checks | a word: 1 for a program built with `CC /B` or `tern cc -B`, else 0 ([tern-c.md](tern-c.md#index-checks)) |
-| 22-26 | reserved | five zero trytes |
+| 22 | libraries | how many shared libraries the program uses, 0 to 9 |
+| 23-24 | variables | a word: trytes of variables that these libraries need together |
+| 25-26 | reserved | two zero trytes |
 | 27 ... | image | text, then data |
 | after the image | relocations | one **word** each: an offset in the image |
+| after the relocations | libraries | a record for each shared library; most programs of your own have none. See [14-shared-libraries.md](../spec/14-shared-libraries.md#the-program), which also describes the `.LIB` file |
 
-The file is `27 + image size + 2 · relocations` trytes long. An `.EXE` read from a disk may be followed by padding up to a whole sector; anything after the relocation table is ignored. The reader checks the magic, the version, that no size is negative, that the file is as long as the header promises, that the text size is inside the image, that the entry point is inside the image, and that every relocation points inside it. Each failure is a message of its own, for example `Damaged program: the header promises N trytes but the file has M.` or `Not a program: the file does not start with the TX header.`
+The file is `27 + image size + 2 · relocations` trytes long, without shared libraries. An `.EXE` read from a disk may be followed by padding up to a whole sector; anything after the relocation table is ignored. The reader checks the magic, the version, that no size is negative, that the file is as long as the header promises, that the text size is inside the image, that the entry point is inside the image, and that every relocation points inside it. Each failure is a message of its own, for example `Damaged program: the header promises N trytes but the file has M.` or `Not a program: the file does not start with the TX header.`
 
 **Relocation.** The assembler does not know where TernDOS will load the program. Every word in the image that holds an **address** (the immediate of `MOV C, message`, a `.word label`) is written as an offset from the start of the image, and its position is listed in the relocation table. The loader copies the image to the load address and **adds the load address to each listed word**. Everything else (relative jumps, constants, distances between labels) is the same wherever the program stands. `.org` builds (ROM, boot sector, kernel) are absolute: they have no relocations and their symbol offsets are still counted from the first tryte of the image.
 
@@ -74,7 +77,7 @@ The program is `hello.asm` from [assembler.md](assembler.md#1-hello), assembled 
 | `00 00` `00 00` | 0, 0 | 0 | trusted: no, an ordinary program (bytes 32 to 35) |
 | `00 00` `00 00` | 0, 0 | 0 | no windows (bytes 36 to 39) |
 | `00 00` `00 00` | 0, 0 | 0 | built without checks (bytes 40 to 43) |
-| 10 bytes of `00` | | | the five reserved trytes (bytes 44 to 53) |
+| 10 bytes of `00` | | | no shared libraries, and two reserved trytes (bytes 44 to 53) |
 
 **Image** (bytes 54 to 143, 45 trytes). The first instruction, `MOV A, 15`:
 

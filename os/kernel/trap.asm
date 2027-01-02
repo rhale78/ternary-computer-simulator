@@ -8,7 +8,7 @@
 
 ; ---------------------------------------------------------------- vector table: 81 slots of 9 trytes
 ; The hardware leaves the vector number in CAUSE, so every slot can hold the same jump. -4 has a way of its
-; own: a page that is not in the guard is nothing special, and it happens often. So has 34, the math chip.
+; own: a page that is not in the guard is nothing special, and it happens often. So have 34, the math chip, and 35, the binary coprocessor.
 
         .macro SLOT
         JMP.L trap_entry
@@ -48,8 +48,9 @@ vectors:
         SLOT                        ; 33: a system call
         JMP.L math_order            ; 34
         .space 6
-        SLOTS4                      ; 35 to 38
-        SLOT                        ; 39
+        JMP.L binary_order          ; 35
+        .space 6
+        SLOTS4                      ; 36 to 39
         SLOT                        ; 40
 
 ; ---------------------------------------------------------------- start
@@ -79,6 +80,8 @@ _start: DI
 ; Nothing else is saved, and SP may still be the stack of a program. The mode that the trap has interrupted is
 ; the highest trit of EFL, so -13 and more was a program.
 
+        .equ  SYSTEM_CALL, 33
+
 trap_entry:
         MTS   SCR0, A
         MTS   SCR1, SP
@@ -103,9 +106,50 @@ trap_entry:
         PUSH  A                     ; epc
         MFS   A, EFL
         PUSH  A                     ; efl
-        MOV   A, SP
-        MFS   B, CAUSE
         MOV   FP, 0                 ; ends the chain of frames for a debugger
+
+; A system call of a program goes the short way, past trap() in irq.c. Whatever is wrong with it, trap() finds it again and says so.
+        CMP   A, -13                ; the kernel makes no system calls
+        JLT   .other
+        MFS   A, CAUSE
+        CMP   A, SYSTEM_CALL
+        JNE   .other
+        LD    A, [SP+20]            ; its stack pointer must lie in its stack
+        LD    X, [stack_low]
+        CMP   A, X
+        JLT   .other
+        LD    X, [stack_high]
+        CMP   A, X
+        JGT   .other
+        LD    A, [SP+2]             ; and the place where it goes on in its memory
+        TST   A
+        JLT   .other
+        LD    A, [SP+12]            ; the number. B to E have not changed since the trap
+        EI
+        PUSH  E
+        PUSH  D
+        PUSH  C
+        PUSH  B
+        PUSH  A
+        CALL  syscall               ; int syscall(int number, int b, int c, int d, int e)
+        ADD   SP, 10
+        DI
+        ST    [SP+12], A            ; the result, in the place of A
+        LD    A, [need_resched]
+        LD    B, [current]
+        TST   A
+        JNE   .wait
+        LD    B, [B+24]             ; killed
+        TST   B
+        JEQ   trap_exit
+.wait:  MOV   A, SP
+        PUSH  A
+        CALL  before_user           ; void before_user(struct trapframe *frame)
+        ADD   SP, 2
+        JMP   trap_exit
+
+.other: MOV   A, SP
+        MFS   B, CAUSE
         PUSH  B
         PUSH  A
         CALL  trap                  ; void trap(struct trapframe *frame, int cause)
@@ -159,12 +203,140 @@ math_order:
 .none:  MOV   C, 0                  ; A is 0 as well
         RETI
 
+; ---------------------------------------------------------------- the binary coprocessor
+; INT 35: a program lets U27 calculate, in one trap for the same reasons as above. C is the order.
+;
+;   1 to 13    with 32 bits. A and B are the lower and the upper half of the first number, D and E those of the second, each
+;              from 0 to 65535. Afterwards A and B have the result, and for 7 (times) and 8 (divided by) D and E the upper
+;              half of the product or the rest.
+;   28 to 40   the same orders, 27 higher, with two whole numbers in A and B. They become two's complement, and the
+;              result comes back in A as a whole number.
+;
+; C is the status, and 0 when there is no such order. A product or a quotient takes about 400 cycles, 80 millionths of a second, and an interrupt may have to wait for that.
+
+        .equ  BIN_ORDER, 135        ; ports, see docs/spec/02-machine.md
+        .equ  BIN_NUMBER, 136
+        .equ  BIN_SECOND, 137
+        .equ  BIN_HALF, 138
+        .equ  BIN_SECONDHALF, 139
+        .equ  BIN_BYTES, 134
+
+        .macro BIN_WAIT
+.wait:  IN    X, BIN_ORDER
+        TST   X
+        JGT   .wait
+        .endm
+
+binary_order:
+        MTS   SCR0, X
+        CMP   C, 1
+        JLT   .none
+        BIN_WAIT                    ; for a program that uses the ports by itself: the chip does not listen while it works
+        CMP   C, 14
+        JGE   .whole
+        OUT   BIN_HALF, B
+        BIN_WAIT
+        OUT   BIN_HALF, A
+        BIN_WAIT
+        OUT   BIN_SECONDHALF, E
+        BIN_WAIT
+        OUT   BIN_SECONDHALF, D
+        BIN_WAIT
+        OUT   BIN_ORDER, C
+        BIN_WAIT
+        MTS   SCR1, X               ; the status
+        CMP   C, 7
+        JLT   .result
+        CMP   C, 8
+        JGT   .result
+        MOV   A, 13                 ; the other half of it: exchange, twice
+        OUT   BIN_ORDER, A
+        BIN_WAIT
+        MOV   A, -3                 ; the upper 16 bits as a number, and then the lower ones
+        OUT   BIN_ORDER, A
+        BIN_WAIT
+        IN    E, BIN_NUMBER
+        OUT   BIN_ORDER, A
+        BIN_WAIT
+        IN    D, BIN_NUMBER
+        MOV   A, 13
+        OUT   BIN_ORDER, A
+        BIN_WAIT
+.result:
+        MOV   A, -3
+        OUT   BIN_ORDER, A
+        BIN_WAIT
+        IN    B, BIN_NUMBER
+        OUT   BIN_ORDER, A
+        BIN_WAIT
+        IN    A, BIN_NUMBER
+        MFS   C, SCR1
+        MFS   X, SCR0
+        RETI
+.whole: SUB   C, 27
+        CMP   C, 1
+        JLT   .none
+        CMP   C, 13
+        JGT   .none
+        OUT   BIN_NUMBER, A
+        BIN_WAIT
+        OUT   BIN_SECOND, B
+        BIN_WAIT
+        OUT   BIN_ORDER, C
+        BIN_WAIT
+        MOV   A, -2                 ; the result as a whole number
+        OUT   BIN_ORDER, A
+        BIN_WAIT
+        MOV   C, X
+        IN    A, BIN_NUMBER
+        MFS   X, SCR0
+        RETI
+.none:  MOV   C, 0
+        MFS   X, SCR0
+        RETI
+
+; int chip_bytes(const char *bytes, int words)     two bytes of each word go into the checksum in U27. Returns 0 when one is no byte.
+;
+; The chip works for twelve cycles on two bytes. In this time the processor looks whether the next ones are bytes at all.
+chip_bytes:
+        PUSH  X
+        LD    X, [SP+4]
+        LD    C, [SP+6]
+.next:  LD    A, [X]+
+        SHR   B, A, 9
+        SHL   D, B, 9
+        SUB   D, A
+        NEG   D, D
+        CMP   D, 0
+        JLT   .wrong
+        CMP   D, 255
+        JGT   .wrong
+        CMP   B, 0
+        JLT   .wrong
+        CMP   B, 255
+        JGT   .wrong
+.wait:  IN    E, BIN_ORDER
+        TST   E
+        JGT   .wait
+        OUT   BIN_BYTES, A
+        DJNZ  C, .next
+.last:  IN    E, BIN_ORDER
+        TST   E
+        JGT   .last
+        MOV   A, 1
+        POP   X
+        RET
+.wrong: MOV   A, 0
+        POP   X
+        RET
+
 ; ---------------------------------------------------------------- memory protection
 ; The guard of the processor holds 27 pages, and a program may use many more. page_owner[] knows them all. When
 ; the guard refuses a page that it does not know, this brings the page in and has the instruction tried again:
 ;
 ;   its own page, one that belongs to everybody (owner 1), video memory    read and write
 ;   memory of the system, at negative addresses                            read only
+;   the code of shared libraries (owner -2)                                read only
 ;   everything else                                                        nothing: trap() ends the program
 ;
 ; A trusted program gets every page. A and B are all this needs. An entry is the page in trits 6 to 17 and the
@@ -191,7 +363,7 @@ page_missing:
         JEQ   .write
         LD    B, [running_pid]
         CMP   A, B
-        JNE   .trusted
+        JNE   .others
 .write: MFS   A, CAUSE
         ADD   A, 5
 .enter: MTS   CAUSE, A
@@ -208,6 +380,15 @@ page_missing:
         JGE   .trusted
         LDT   A, [A+page_owner+1094]    ; their owners stand behind those of the RAM, see OWNER_AT in kernel.h
         JMP   .owner
+.others:
+        MFS   B, EFL
+        CMP   B, 13
+        JLE   .write                ; trusted
+        CMP   A, -2                 ; LIBRARY
+        JNE   .refuse
+        MFS   A, CAUSE
+        ADD   A, 4
+        JMP   .enter
 .trusted:
         MFS   A, EFL
         CMP   A, 13
@@ -251,12 +432,9 @@ guard_clear:
 ; ---------------------------------------------------------------- context switch
 ; void context_switch(int *save_sp, int new_sp)
 ; The caller expects X, Y, FP and SP to survive a call, so those are all that must be kept. Everything
-; of the old process stays on its stack; changing SP changes the process. The pages in the guard were those of
-; the old one.
+; of the old process stays on its stack; changing SP changes the process.
 
 context_switch:
-        MOV   A, -1
-        MTS   CAUSE, A
         LD    A, [SP+2]
         LD    B, [SP+4]
         PUSH  FP
@@ -279,6 +457,37 @@ kthread_entry:
 ; ---------------------------------------------------------------- interrupt switch
 ; int irq_off(void)       turns interrupts off and returns the old flags
 ; void irq_restore(int f) puts the flags back
+
+; int same_name(char *a, char *b): compares two names of at most NAMELEN characters without regard to case.
+        .equ  NAMELEN, 16
+
+same_name:
+        LD    B, [SP+2]
+        LD    D, [SP+4]
+        MOV   C, NAMELEN
+.next:  LDT   A, [B]+
+        LDT   E, [D]+
+        CMP   A, E
+        JNE   .look
+        TST   A
+        JEQ   .same
+.goes:  DJNZ  C, .next
+.same:  MOV   A, 1
+        RET
+.look:  CMP   A, 'a'
+        JLT   .a
+        CMP   A, 'z'
+        JGT   .a
+        SUB   A, 32
+.a:     CMP   E, 'a'
+        JLT   .b
+        CMP   E, 'z'
+        JGT   .b
+        SUB   E, 32
+.b:     CMP   A, E
+        JEQ   .goes
+        MOV   A, 0
+        RET
 
 irq_off:
         MFS   A, FLAGS
@@ -320,16 +529,16 @@ halt_forever:
 ; one is stored, and 16 words per round keep the loop itself cheap.
 ;
 ; From MOVER_COPY trytes on the block mover U19 does it: about 2.4 cycles a tryte, against 3.2 here. It wins from
-; 90 trytes, but it empties the caches, and whoever runs next pays for that. An interrupt handler that finds it busy copies
-; with the processor: whoever gave the order is waiting underneath.
+; 90 trytes. (Until 2026-12-31 the limits were 729 trytes and 1458 words, because it emptied the caches.) Who finds it busy
+; copies with the processor: whoever gave the order is waiting underneath or asleep, see block.c.
 
         .equ  MOVER, -9             ; its ports, see docs/spec/02-machine.md: control and status ...
         .equ  MOVER_FROM, -8
         .equ  MOVER_TO, -7
         .equ  MOVER_COUNT, -6
         .equ  MOVER_VALUE, -10
-        .equ  MOVER_COPY, 729       ; trytes, see docs/os/kernel.md
-        .equ  MOVER_FILL, 1458      ; words: a fill saves only 0.4 cycles a tryte
+        .equ  MOVER_COPY, 162       ; trytes, see docs/os/kernel.md
+        .equ  MOVER_FILL, 243       ; words: a fill saves only 0.4 cycles a tryte, and wins from 150
 
         .macro UP4
         LD    A, [X]+
@@ -368,6 +577,9 @@ kcopy:  PUSH  X
 .order: MFS   D, FLAGS
         DI
         IN    A, MOVER
+        CMP   A, 0
+        JGT   .busy
+        LDT   A, [answer_waits]     ; block_find() has not read yet what the chip has found
         CMP   A, 0
         JGT   .busy
         OUT   MOVER_FROM, X
@@ -450,6 +662,9 @@ kfill:  PUSH  Y
         MFS   D, FLAGS
         DI
         IN    C, MOVER
+        CMP   C, 0
+        JGT   .busy
+        LDT   C, [answer_waits]
         CMP   C, 0
         JGT   .busy
         ADD   B, B

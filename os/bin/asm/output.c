@@ -183,6 +183,12 @@ static void fill_in(struct fix *fix, char *code, int address)
         if (bases != 0 && bases != 1) {
             fail("The target of a jump is a label, or a label plus or minus a constant.");
         }
+        if (space) {
+            if (fix->kind != K_GROWN && fix->kind != K_LONG || space % 2 == 0) {
+                fail("The target is in another library. Only CALL, JMP, DJNZ and the jumps with a condition reach it, in the long form, and only code.");
+            }
+            shared_place(space - 1, address + 1, 1);
+        }
         value -= address + (fix->kind == K_JUMP || fix->kind == K_SHORT ? 2 : 3);
     }
     switch (fix->kind) {
@@ -210,7 +216,9 @@ static void fill_in(struct fix *fix, char *code, int address)
         code[2] = value;
         break;
     case K_WORD:
-        if (bases == 1) {
+        if (bases == 1 && space) {
+            shared_place(space - 1, address, 0);
+        } else if (bases == 1) {
             *(int *)add_item(&relocations) = address;
         } else if (bases) {
             fail("Only label + constant, label - constant or label - label can be used, because the loader decides where the program goes.");
@@ -318,6 +326,10 @@ int write_program(const char *path, int entry, int stack)
         return 0;
     }
     put(relocations.items, 2 * relocations.count);
+    if (sharing) {
+        shared_settle();
+        shared_write(put);
+    }
     flush();
     dos_seek(outputs[0].handle, 0, SEEK_SET);
     put_char('T');
@@ -332,6 +344,8 @@ int write_program(const char *path, int entry, int stack)
     put_word(trusted);
     put_word(has_windows);
     put_word(checked);
+    put_char(shared_count);
+    put_word(shared_variables);
     flush();
     return 1;
 }

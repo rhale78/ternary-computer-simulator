@@ -45,7 +45,7 @@ Memory for programs, in trytes
 
 Map of the memory: digits are the last digit of the pid, dots are free or data
 ······························································55444443333322222
-The upper RAM, where programs are slower
+The upper RAM
 ···············································································
 ```
 
@@ -61,7 +61,7 @@ All of it is 5,579,766 trytes: 796,797 in the RAM (1,093 pages of 729) and 4,782
 | `user_heap` | 365 to 797,161 | programs and their data, in **whole pages of 729 trytes** |
 | `upper_heap` | 2,391,485 to 7,174,453 | the same, when a block does not fit into `user_heap`. Empty on a computer without the upper RAM |
 
-The order matters. The small caches of the processor do not keep the upper RAM, so with them a program is 1.5 to 3 times slower there (the compiler `CC` 1.5 times, loops that only compute 2.8 to 3 times; measured on 2026-12-26). With the large caches ([part 4, chapter 7](../4-machine/07-hazards-caches-guard-traps.md#small-and-large-caches)) it makes no difference, but the kernel cannot know which ones are built in. Whatever fits goes into the RAM. A block is never split between the two, because there are 1.6 million addresses without memory in between.
+The order matters when the processor was built with the small caches ([part 4, chapter 7](../4-machine/07-hazards-caches-guard-traps.md#small-and-large-caches)). They do not keep the upper RAM, so a program is 1.8 to 2.7 times slower there. With the large ones, the standard, it makes no difference, but the kernel cannot know which ones are built in. Whatever fits goes into the RAM. A block is never split between the two, because there are 1.6 million addresses without memory in between.
 
 Why whole pages? Because 729 trytes is what the page guard can tell apart. If two programs shared a page, the guard could not keep them apart. The cost is waste: a program that asks for 100 trytes gets 729. In return the guard needs no knowledge of blocks at all.
 
@@ -114,7 +114,7 @@ The first instructions of `HELLO.EXE` in the listing above are the answer to "wh
 
 ## 5. The page guard
 
-The guard is a circuit inside the processor, `u1/core/guard` (570 gates and 634 flip-flops, 47,034 transistors, says `docs/hardware/processor.md`). It checks **loads and stores**, nothing else. These are its rules, from the same page:
+The guard is a circuit inside the processor, `u1/core/guard` (570<!--=u1/core/guard.gates--> gates and 634<!--=u1/core/guard.flops--> flip-flops, 47,034<!--=u1/core/guard.transistors--> transistors, says `docs/hardware/processor.md`). It checks **loads and stores**, nothing else. These are its rules, from the same page:
 
 | Rule | Value |
 |---|---|
@@ -241,7 +241,7 @@ Nothing has happened yet when a trap comes: no register and no memory has change
 You can watch it. `os/bare/PAGES.ASM` is a tiny kernel without TernDOS that gives a program eight pages of virtual memory, but only three frames. The upper RAM plays the part of the disk. Run it with `tern run --bare os/bare/PAGES.ASM` (a real run):
 
 ```text
-The program has ended after 55,461 instructions and 141,453 cycles.
+The program has ended after 55,461 instructions and 125,447 cycles.
 ...
 Screen:
 A  D  G  B  E  H

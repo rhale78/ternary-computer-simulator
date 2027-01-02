@@ -23,7 +23,7 @@
 /* Commands that EDIT does not have */
 enum {
     M_HELP_INDEX = 100, M_HELP_TIDE, M_HELP_MISTAKES, M_FIRST, M_OUTLINE, M_TESTS,
-       M_GO, M_STEP, M_OVER, M_TO_CURSOR, M_END, M_BREAK, M_NO_BREAKS, M_WATCHES, M_COMPLETE, M_CHECK_LINES, M_AFTER_POINT,
+       M_GO, M_STEP, M_OVER, M_TO_CURSOR, M_END, M_BREAK, M_NO_BREAKS, M_WATCHES, M_CHANGES, M_COMPLETE, M_CHECK_LINES, M_AFTER_POINT,
     M_BLOCK = 130                      /* and those behind it: one for each block of insert.c */
 };
 
@@ -155,6 +155,7 @@ extern int debug_state;
 int  has_break(struct doc *d, int line);
 int  is_here(struct doc *d, int line);                     /* the program is stopped there */
 void toggle_break(int line);
+void toggle_change(void);              /* stop when the variable at the cursor changes */
 void drop_breaks(struct doc *d);       /* NULL: all */
 void breaks_moved(struct doc *d, int line, int lines_out, int lines_in);
 int  wants_debugger(struct doc *d);

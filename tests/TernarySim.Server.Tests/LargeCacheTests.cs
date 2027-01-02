@@ -31,24 +31,27 @@ public sealed class LargeCacheTests
         ClientSession client = bench.Connect("status");
         bench.Run(Busy);
         bench.Pass(50);
-        Assert.Equal(3 * 243 * 2 * 2, CacheBlock(bench).Length);
+        Assert.Equal(3 * 729 * 2 * 2, CacheBlock(bench).Length);
         Assert.Equal("TERN1", bench.Host.DescribeDesign().Top);
-        Switch(bench, client, new Features { LargeCache = true });
-        Assert.Equal("TERN1Large", bench.Host.DescribeDesign().Top);
-        Assert.True(bench.Computer.LargeCache);
+        Switch(bench, client, new Features { LargeCache = false });
+        Assert.Equal("TERN1Small", bench.Host.DescribeDesign().Top);
         bench.Send(client, new ClientMessage { T = "engine", Mode = "gates" });
         JsonElement status = bench.StatusAfter(client, 200);
         Assert.Equal("gates", status.GetProperty("engineNow").GetString());
-        Assert.True(status.GetProperty("features").GetProperty("largeCache").GetBoolean());
+        Assert.False(status.GetProperty("features").GetProperty("largeCache").GetBoolean());
         byte[] data = CacheBlock(bench);
-        Assert.Equal(3 * 729 * 2 * 2, data.Length);
+        Assert.Equal(3 * 243 * 2 * 2, data.Length);
         // The numbers lie in the upper RAM, and only the large cache keeps something of them.
-        Assert.Contains(Enumerable.Range(0, data.Length / 4), (int i) => BitConverter.ToInt16(data, i * 4) != 0);
-        Switch(bench, client, new Features { FastAdder = true, LargeCache = true });
-        Assert.Equal("TERN1FastLarge", bench.Host.DescribeDesign().Top);
+        Assert.DoesNotContain(Enumerable.Range(0, data.Length / 4), (int i) => BitConverter.ToInt16(data, i * 4) != 0);
+        Switch(bench, client, new Features { FastAdder = true, LargeCache = false });
+        Assert.Equal("TERN1FastSmall", bench.Host.DescribeDesign().Top);
         Switch(bench, client, new Features());
-        Assert.False(bench.Computer.LargeCache);
-        Assert.Equal(3 * 243 * 2 * 2, CacheBlock(bench).Length);
+        Assert.True(bench.Computer.LargeCache);
+        data = CacheBlock(bench);
+        Assert.Equal(3 * 729 * 2 * 2, data.Length);
+        bench.Pass(50);
+        data = CacheBlock(bench);
+        Assert.Contains(Enumerable.Range(0, data.Length / 4), (int i) => BitConverter.ToInt16(data, i * 4) != 0);
         Assert.Equal("gates", bench.StatusAfter(client, 200).GetProperty("engineNow").GetString());
     }
 
@@ -63,13 +66,13 @@ public sealed class LargeCacheTests
         bench.Send(client, new ClientMessage { T = "pause" });
         bench.Host.Tick();
         string hash = bench.Host.Circuits.Catalog.Hash;
-        bench.Send(client, new ClientMessage { T = "features", Features = new Features { LargeCache = true } });
+        bench.Send(client, new ClientMessage { T = "features", Features = new Features { LargeCache = false } });
         bench.Host.Tick();
-        Assert.Equal(bench.Host.Circuits.Catalog.Hash != hash, bench.Computer.LargeCache);
+        Assert.Equal(bench.Host.Circuits.Catalog.Hash == hash, bench.Computer.LargeCache);
         // Two changes at once: the last one counts.
         bench.Send(client, new ClientMessage { T = "features", Features = new Features { FastAdder = true } });
         WaitFor(bench, () => bench.Host.DescribeDesign().Top == "TERN1Fast");
-        Assert.False(bench.Computer.LargeCache);
+        Assert.True(bench.Computer.LargeCache);
     }
 
     [Fact]
@@ -78,13 +81,13 @@ public sealed class LargeCacheTests
         using HostBench bench = new HostBench();
         ClientSession client = bench.Connect("status");
         bench.Run(Busy);
-        bench.Send(client, new ClientMessage { T = "features", Features = new Features { LargeCache = true } });
-        bench.Pass(20);
-        Assert.True(bench.Computer.LargeCache);
-        // A page that knows nothing of it asks for the small one.
-        bench.Send(client, new ClientMessage { T = "features", Features = new Features() });
+        bench.Send(client, new ClientMessage { T = "features", Features = new Features { LargeCache = false } });
         bench.Pass(20);
         Assert.False(bench.Computer.LargeCache);
+        // A page that knows nothing of it asks for the standard.
+        bench.Send(client, new ClientMessage { T = "features", Features = new Features() });
+        bench.Pass(20);
+        Assert.True(bench.Computer.LargeCache);
     }
 
     /// <summary>A moment saved before 2026-12-26 does not mention the caches. They were the small ones.</summary>
@@ -97,7 +100,8 @@ public sealed class LargeCacheTests
         try
         {
             using BufferedDisk disk = new BufferedDisk(path, NullLogger.Instance);
-            SaveAndLoad(disk);
+            SaveAndLoad(disk, false);
+            SaveAndLoad(disk, true);
         }
         finally
         {
@@ -105,21 +109,21 @@ public sealed class LargeCacheTests
         }
     }
 
-    private static void SaveAndLoad(BufferedDisk disk)
+    private static void SaveAndLoad(BufferedDisk disk, bool large)
     {
         using HostBench bench = new HostBench();
         ClientSession client = bench.Connect("status");
         bench.Run(Busy);
-        bench.Send(client, new ClientMessage { T = "features", Features = new Features { LargeCache = true } });
+        bench.Send(client, new ClientMessage { T = "features", Features = new Features { LargeCache = large } });
         bench.Pass(20);
         MachineSnapshot saved = MachineSnapshot.Unpack(bench.Host.TakeSnapshot(disk).Snapshot.Pack());
-        Assert.True(saved.Notes.LargeCache);
-        bench.Send(client, new ClientMessage { T = "features", Features = new Features() });
+        Assert.Equal(large, saved.Notes.LargeCache);
+        bench.Send(client, new ClientMessage { T = "features", Features = new Features { LargeCache = !large } });
         bench.Pass(20);
-        Assert.False(bench.Computer.LargeCache);
+        Assert.Equal(!large, bench.Computer.LargeCache);
         bench.Host.RestoreSnapshot(saved, disk);
-        Assert.True(bench.Computer.LargeCache);
-        Assert.True(bench.StatusAfter(client, 50).GetProperty("features").GetProperty("largeCache").GetBoolean());
+        Assert.Equal(large, bench.Computer.LargeCache);
+        Assert.Equal(large, bench.StatusAfter(client, 50).GetProperty("features").GetProperty("largeCache").GetBoolean());
     }
 
     private static void Switch(HostBench bench, ClientSession client, Features features)

@@ -48,6 +48,24 @@ void u32_shl(int *r, const int *a, int n);       /* 0 to 32 places */
 void u32_shr(int *r, const int *a, int n);
 void u32_rol(int *r, const int *a, int n);       /* round in a circle: what falls off comes in on the other side */
 void u32_ror(int *r, const int *a, int n);
+void u32_div(int *quotient, int *rest, const int *a, const int *b);             /* by 0: all ones, and the rest is a */
+/* One order for the binary coprocessor U27, r = a order b. It returns the status, in trits from the lowest: the sign of r, a carry, an overflow; or 0 when
+   the computer has nobody to ask, and then nothing was done. upper gets the upper half of a product or the rest of a division and may be NULL.
+   Above, only multiplying and dividing go this way: for the others the way is longer than the work. */
+#define U32_AND       1
+#define U32_OR        2
+#define U32_XOR       3
+#define U32_NOT       4                /* without b, which may be NULL */
+#define U32_ADD       5
+#define U32_SUBTRACT  6
+#define U32_TIMES     7
+#define U32_DIVIDE    8
+#define U32_LEFT      9                /* by b places, 0 to 31 */
+#define U32_RIGHT    10
+#define U32_SIGNED   11                /* to the right, and the sign stays */
+#define U32_ROTATE   12
+int  u32_order(int *r, const int *a, const int *b, int order, int *upper);
+int  int_order(int *a, int b, int order);                  /* the same for whole numbers, as two's complement with 32 bits: a = a order b */
 int  u32_compare(const int *a, const int *b);    /* -1, 0 or 1 */
 int  u32_read(int *r, const char *bytes, int how);         /* 4 bytes; 0 when something is no byte */
 void u32_write(char *bytes, const int *a, int how);

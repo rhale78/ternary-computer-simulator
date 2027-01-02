@@ -93,6 +93,24 @@ internal sealed unsafe class CacheModel
         }
     }
 
+    /// <summary>Somebody else has written these trytes: what is cached of them leaves. Another address in the same place stays.</summary>
+    public void Drop(int address, int size)
+    {
+        if (!Serves(address))
+        {
+            return;
+        }
+        for (int i = 0; i < size; i++)
+        {
+            uint line = (uint)(address + i - Lowest);
+            if (_present[line] != 0)
+            {
+                _present[line] = 0;
+                _held[PlaceOf(line)] = 0;
+            }
+        }
+    }
+
     /// <summary>What <see cref="Fill"/> would push out for this address, for <see cref="Undo"/>.</summary>
     public (int First, int Second, int Third) Before(int address)
     {

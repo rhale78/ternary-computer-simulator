@@ -14,7 +14,7 @@ public static partial class SystemBuilder
         problems.AddRange(output.Diagnostics);
         return output.Success
             ? new SourceText("libc.asm", "; libc.asm - the C library, compiled. Made by the system build from the .C files beside it.\n"
-                + Columns().Replace(output.Assembly, match => match.Groups[1].Value.Length > 0 ? $" {match.Groups[1].Value} " : " "))
+                + Columns().Replace(output.Assembly.Replace("\r\n", "\n"), match => match.Groups[1].Value.Length > 0 ? $" {match.Groups[1].Value} " : " "))
             : null;
     }
 

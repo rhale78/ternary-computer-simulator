@@ -150,7 +150,7 @@ From the measurements in [the optimising page](../../toolchain/optimising-by-han
 | ordinary instruction, any length | 1 |
 | `LD` that hits the data cache | 1 |
 | `ST`, `PUSH`, `IN`, `OUT` | 3 |
-| `MUL`, `MULH`, `DIV`, `MOD` | 20 |
+| `MUL`, `MULH`, `DIV`, `MOD`, `MULW`, `DIVM` | 20 |
 | a jump that is taken | 2 |
 | a jump that was guessed wrong | 2 more |
 | `BR3` that leaves the fall-through | 2 more |

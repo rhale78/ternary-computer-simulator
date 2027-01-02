@@ -145,16 +145,16 @@ The fast path: the word is 0 (free), `__swap_if` puts the thread's name `me` in 
 ```text
 H:\>LOCKCOST
 empty loop      3047 cycles for 1000 rounds
-lock + unlock   167979 cycles, 164 per round beyond the loop
-dos_getpid()    403078 cycles, 400 per round beyond the loop
+lock + unlock   136630 cycles, 133 per round beyond the loop
+dos_getpid()    206398 cycles, 203 per round beyond the loop
 ```
 
 | Operation | Cycles per round | Notes |
 |---|---|---|
-| lock + unlock, uncontended | **164** | two calls of the library, two `__swap_if` |
-| `dos_getpid()` | **400** | the cheapest system call: one `INT 33` ([chapter 3](03-traps-and-system-calls.md#4-a-system-call-step-by-step)) |
+| lock + unlock, uncontended | **133** | two calls of the library, two `__swap_if` |
+| `dos_getpid()` | **203** | the cheapest system call: one `INT 33` ([chapter 3](03-traps-and-system-calls.md#4-a-system-call-step-by-step)) |
 
-So an uncontended lock costs **less than half of one system call**, and had it called the kernel each time, a lock and an unlock together would have cost about 800. This is the answer to the question left open in Part 3: *each lock and unlock has a cost of its own*, 164 cycles when nobody else wants the lock. It is not the whole answer for `RACE`, where the locked loop took twice as long for a tenth of the additions. There the two threads fight for the lock. Whenever the owner is interrupted while holding it, the other thread finds it taken, takes the slow path, and sleeps in the kernel, and the owner must call the kernel again to hand it on. So the cost depends on **how often the threads meet at the lock**. A lock that is almost never contended is nearly free. This build's run does not separate the two costs in `RACE`; the numbers above are for the uncontended case only.
+So an uncontended lock costs **less than one system call**, and had it called the kernel each time, a lock and an unlock together would have cost about 400. This is the answer to the question left open in Part 3: *each lock and unlock has a cost of its own*, 133 cycles when nobody else wants the lock. It is not the whole answer for `RACE`, where the locked loop took twice as long for a tenth of the additions. There the two threads fight for the lock. Whenever the owner is interrupted while holding it, the other thread finds it taken, takes the slow path, and sleeps in the kernel, and the owner must call the kernel again to hand it on. So the cost depends on **how often the threads meet at the lock**. A lock that is almost never contended is nearly free. This build's run does not separate the two costs in `RACE`; the numbers above are for the uncontended case only.
 
 ## 6. The slow path: sleeping on a word
 
@@ -225,7 +225,7 @@ A mutex disappears from the table when nobody has it open and it is not locked. 
 1. In `__swap_if`, between which two instructions is the danger? What is held in `A` after the interrupt, and why can it be wrong?
 2. Thread A is interrupted exactly **at** `__swap_done` (after the `ST`). The kernel switches to thread B and later back. Where does A continue?
 3. A mutex word has the value -4. What do you know?
-4. `lock + unlock` costs 164 cycles, `dos_getpid()` 400. Roughly how many cycles would the same 1,000 lock/unlock rounds cost if each took two system calls?
+4. `lock + unlock` costs 133 cycles, `dos_getpid()` 203. Roughly how many cycles would the same 1,000 lock/unlock rounds cost if each took two system calls?
 5. Why can the kernel's own `lock()` do `if (l->held) ... l->held = 1` without a swap?
 
 **Answers**
@@ -233,7 +233,7 @@ A mutex disappears from the table when nobody has it open and it is not locked. 
 1. Between `LD A, [B]` (reading the word) and `ST [B], D` (writing it). After the interrupt another thread may have changed the word. `A` still holds the value read before, and `CMP A, C` was made with it. The `ST` then writes `new` over the other thread's change.
 2. At `__swap_done`, not at `__swap_first`. The test is `epc > swap && epc < swapped`: `epc` equal to `swapped` fails the second comparison. The store was done, so the exchange is complete.
 3. The word is held by thread 4, and at least one thread waits for it. When thread 4 unlocks, the fast path will not work (`*m == me` is false because `*m` is -4), so it will call `SYS_MUTEXFREE`.
-4. About 2 × 400 = 800 per round, so about 800,000 cycles for 1,000 rounds, against 164,000 measured. (An estimate: the cost of a system call that really locks is larger than that of `dos_getpid`, because it does work.)
+4. About 2 × 203 = 406 per round, so about 406,000 cycles for 1,000 rounds, against 133,000 measured. (An estimate: the cost of a system call that really locks is larger than that of `dos_getpid`, because it does work.)
 5. Because the kernel is not preemptive: nothing else runs between the test and the assignment unless the code sleeps, and it does not. A program is preemptible, so it needs the swap and the restart.
 
 Next: [6. Consoles, windows, pins and the network](06-consoles-windows-pins-network.md).

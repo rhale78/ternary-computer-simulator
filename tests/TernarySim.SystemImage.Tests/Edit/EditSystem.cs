@@ -72,6 +72,7 @@ internal sealed class EditSystem
         MemoryDisk disk = new(19683);
         TfsVolume volume = TfsVolume.Format(disk, "EDITTEST");
         SystemBuilder.InstallSystem(volume, Base.Value.Boot, Base.Value.Kernel);
+        SystemBuilder.InstallStore(volume, TernarySim.Toolchain.SharedLibraryBuilder.BuildAll(Path.GetDirectoryName(LibFolder)!));
         SystemBuilder.InstallProgram(volume, @"C:\COMMAND.EXE", Base.Value.Command);
         volume.WriteText(@"C:\AUTOEXEC.BAT", "@PATH C:\\BIN\n");
         volume.MakeDirectory(@"C:\T");

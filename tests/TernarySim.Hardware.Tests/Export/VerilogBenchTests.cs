@@ -22,18 +22,19 @@ public sealed class VerilogBenchTests
     }
 
     [Fact]
-    public void TheLargeCaches_HaveMemoriesOfTheirSize()
+    public void BothCaches_HaveMemoriesOfTheirSize()
     {
-        VerilogExport export = VerilogBench.ExportComputer(new CpuOptions(LargeCache: true));
-        Assert.DoesNotContain("black box", export.AllText);
-        Assert.Contains(export.Files, (VerilogFile f) => f.Name == "T18Large.v");
-        Assert.DoesNotContain(export.Files, (VerilogFile f) => f.Name is "CacheSram.v" or "CacheBank.v");
-        string memory = export.Files.Single((VerilogFile f) => f.Name == "CacheSramLarge.v").Text;
+        VerilogExport export = VerilogBench.ExportComputer(new CpuOptions());
+        string memory = export.Files.Single((VerilogFile f) => f.Name == "CacheSram.v").Text;
         Assert.Contains("input [11:0] INDEX", memory.Replace("wire ", ""));
         Assert.Contains("reg [728:0] in_use;", memory);
         Assert.Contains("wire [9:0] entry = position(INDEX);", memory);
-        Assert.Contains("reg [242:0] in_use;", VerilogBench.ExportComputer(new CpuOptions()).AllText);
-        Assert.StartsWith("CacheBankLarge", VerilogBench.ExportCell("CacheBank", new CpuOptions(LargeCache: true)).Top);
+        export = VerilogBench.ExportComputer(new CpuOptions(LargeCache: false));
+        Assert.DoesNotContain("black box", export.AllText);
+        Assert.Contains(export.Files, (VerilogFile f) => f.Name == "T18Small.v");
+        Assert.DoesNotContain(export.Files, (VerilogFile f) => f.Name is "CacheSram.v" or "CacheBank.v");
+        Assert.Contains("reg [242:0] in_use;", export.AllText);
+        Assert.StartsWith("CacheBankSmall", VerilogBench.ExportCell("CacheBank", new CpuOptions(LargeCache: false)).Top);
     }
 
     [Fact]
@@ -44,6 +45,20 @@ public sealed class VerilogBenchTests
             Assert.NotEmpty(VerilogBench.ExportCell(cell, new CpuOptions()).Files);
         }
         Assert.Throws<ArgumentException>(() => VerilogBench.ExportCell("Nonsense", new CpuOptions()));
+    }
+
+    /// <summary>The plain name finds a module, whatever the processor was built with.</summary>
+    [Theory]
+    [InlineData("TERN1", "TERN1FastGuard")]
+    [InlineData("T18", "T18FastGuard")]
+    [InlineData("Core", "CoreFastGuard")]
+    [InlineData("PageGuard", "PageGuardLarge")]
+    [InlineData("PageCheck", "PageCheckLarge")]
+    public void PartsWithTheLargePageGuard_CanBeExported(string cell, string name)
+    {
+        VerilogExport export = VerilogBench.ExportCell(cell, new CpuOptions(FastAdder: true, LargeGuard: true));
+        Assert.Equal(name, export.Top);
+        Assert.NotEmpty(VerilogBench.ExportCell(cell, new CpuOptions(true, false, true, true)).Files);
     }
 
     [Fact]
@@ -135,8 +150,8 @@ public sealed class VerilogBenchTests
     }
 
     [Theory]
-    [InlineData("arithmetic", false)]
-    [InlineData("sorting", false)]
+    [InlineData("arithmetic", true)]
+    [InlineData("sorting", true)]
     [InlineData("caches", false)]
     [InlineData("caches", true)]
     public void TheCheckPrograms_EndLikeOnTheFastEngine(string program, bool largeCache)

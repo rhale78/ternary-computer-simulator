@@ -1,0 +1,40 @@
+# sound.tct - use sound: the three voices of the sound chip U14, each on its own and all at once. They sound until somebody
+# stops them, and fall silent when the program ends. For one note after the other there is beep().
+use "DOS.H"
+
+class Voice
+    let number: int              # -1, 0 or 1. beep() uses number 0
+    new(number) do
+        if number < -1 or number > 1 then fail "the voices are -1, 0 and 1, not {number}"
+        self.number = number
+    end new
+
+    # wave: "square", "triangle" or "noise". volume: 0 to 13. side: -1 left, 0 both, 1 right
+    fun play(hertz: int, volume: int = 13, wave: text = "square", side: int = 0)
+        let form = match wave
+            "square" -1
+            "triangle" 0
+            "noise" 1
+            else 2
+        end match
+        if form = 2 then fail "a wave is square, triangle or noise, not {wave}"
+        if volume < 0 or volume > 13 then fail "a volume is 0 to 13, not {volume}"
+        if side < -1 or side > 1 then fail "a side is -1, 0 or 1, not {side}"
+        done__(dos_voice(number, hertz, form, volume))
+        done__(dos_side(number, side))
+    end fun
+
+    # What the volume does by itself from now on: 16 trits, the lowest first, 1 louder, 0 stay, -1 softer.
+    # speed: -4 (0.4 ms for a step) over 0 (35 ms) to 4 (2.9 s)
+    fun fade(steps: int, speed: int = 0)
+        done__(dos_envelope(number, steps, speed))
+    end fun
+
+    fun quiet()
+        dos_voice(number, 0, 0, 0)
+    end fun
+
+    hidden fun done__(result: int)
+        if result < 0 then fail "voice {number} cannot do that, or another program has it"
+    end fun
+end class

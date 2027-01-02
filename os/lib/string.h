@@ -32,6 +32,12 @@ char *strtok(char *s, const char *separators);
 char *strdup(const char *s);
 char *strupr(char *s);
 char *strlwr(char *s);
+char *strtrim(char *s);                                 /* takes blanks, tabs and line ends off both ends; returns s */
+int   strreplace(char *to, const char *from, const char *old, const char *new, int size);
+                                                        /* every old becomes new. Always terminated; returns the whole length, so
+                                                           size or more means that something is missing. INT_MAX at most */
+int   strlike(const char *s, const char *pattern);      /* 1 when all of s fits: ? one character, * any number of them, # a digit,
+                                                           [a-z_] one of these, [!a-z] none of these */
 char *strerror(int error);                              /* text for a negative system call result */
 
 #endif

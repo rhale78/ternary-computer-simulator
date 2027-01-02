@@ -269,6 +269,7 @@ internal sealed class NativeMachine
                 53 => Close(b, false),
                 59 => Rename(Text(b), Text(c)),
                 60 => 0,
+                114 => OwnMemory(b, c),
                 _ => Denied,
             };
             computer.Cpu.Flags = computer.Cpu.Efl;
@@ -321,6 +322,15 @@ internal sealed class NativeMachine
             _blocks[address] = size;
             PeakMemory = Math.Max(PeakMemory, _used);
             return address;
+        }
+
+        /// <summary>The next stretch of memory that belongs to the program: its image with the stack, then the blocks.</summary>
+        private int OwnMemory(int behind, int length)
+        {
+            (int From, int Size)[] all = [(LoadAddress, _heap - LoadAddress), .. _blocks.Select(block => (block.Key, block.Value - 8))];
+            (int from, int size) = all.FirstOrDefault(one => one.From > behind);
+            computer.Memory.WriteWord(length, size);
+            return from;
         }
 
         private int Free(int address)

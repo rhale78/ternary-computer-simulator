@@ -70,7 +70,7 @@ int main(int argc, char **argv)
     show_programs(&m);
     printf("\nMap of the memory: digits are the last digit of the pid, dots are free or data\n%.79s\n", map);
     if (m.upper) {
-        printf("The upper RAM, where programs are slower\n%.79s\n", upper_map);
+        printf("The upper RAM\n%.79s\n", upper_map);
     }
     return 0;
 }

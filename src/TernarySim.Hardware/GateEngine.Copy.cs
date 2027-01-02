@@ -67,6 +67,11 @@ public sealed partial class GateEngine
             _instructionBanks[bank].CopyFrom(other._instructionBanks[bank]);
             _dataBanks[bank].CopyFrom(other._dataBanks[bank]);
         }
+        CopyTags();
+        for (int i = 0; i < _guard?.Length; i++)
+        {
+            _guard[i].CopyFrom(other._guard![i]);
+        }
         for (int i = 0; i < _portChips.Count; i++)
         {
             _portChips[i].CopyFrom(other._portChips[i]);
@@ -100,6 +105,7 @@ public sealed partial class GateEngine
         CacheContents contents = engine.SaveCaches();
         Fill(_instructionBanks, contents.Instructions);
         Fill(_dataBanks, contents.Data);
+        CopyTags();
         sbyte[] counters = contents.Branches;
         string[] groups = ["minus", "zero", "plus"];
         for (int i = 0; i < counters.Length; i++)

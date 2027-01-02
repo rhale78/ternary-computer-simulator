@@ -21,8 +21,8 @@ public sealed class VerilogTraceTests
         int count = string.IsNullOrEmpty(wanted) ? 2 : CasesPerKind;
         try
         {
-            // The second one has the large caches too, so that both kinds of both parts are compared.
-            VerilogTrace[] traces = [new VerilogTrace(new CpuOptions()), new VerilogTrace(new CpuOptions(true, true))];
+            // The first one has the small caches and the other one the large page guard, so that both kinds of all parts are compared.
+            VerilogTrace[] traces = [new VerilogTrace(new CpuOptions(LargeCache: false)), new VerilogTrace(new CpuOptions(FastAdder: true, LargeGuard: true))];
             string[] names = ["ripple", "fast"];
             for (int adder = 0; adder < 2; adder++)
             {

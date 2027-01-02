@@ -69,6 +69,9 @@ public sealed unsafe partial class FastEngine
         _memory = computer.Memory;
         _table = new DecodeTable(_memory);
         _timing = new TimingModel(Statistics, _memory);
+        _memory.ChangedByChip += _timing.Drop;
+        _timing.Lend = Lend;
+        _timing.PeekLoan = PeekLoan;
         _rights = (byte*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref _rightsOfPages[0]);
     }
 
@@ -175,6 +178,11 @@ public sealed unsafe partial class FastEngine
             _computer.CatchUp();
         }
         _deviceTime = _cpu.Cycles;
+        _computer.Sleeps = SleptBefore;
+        if (_computer.IsBusTaken)
+        {
+            FinishLoan();
+        }
         _stopAfter = false;
         _stopBefore = false;
         try
@@ -183,10 +191,15 @@ public sealed unsafe partial class FastEngine
         }
         finally
         {
+            SettleLoans();
             PassTime();
             if (_deviceTime > _cpu.Cycles)
             {
                 _computer.Delay((int)(_deviceTime - _cpu.Cycles));
+            }
+            if (ExactTiming)
+            {
+                _timing.TellUnderWay();
             }
             _lastCycle = _cpu.Cycles;
             Statistics.Cycles += _cpu.Cycles - firstCycle;
@@ -295,6 +308,11 @@ public sealed unsafe partial class FastEngine
     private void ForgetRequest()
     {
         _request = NoRequest;
+        _planned.Clear();
+        Array.Clear(_arrived);
+        _asleepFrom = 0;
+        _wokenIn = 0;
+        _asleepUntil = -1;
         _blockedUntil = 0;
         _lateFlushes = 0;
     }
@@ -304,6 +322,7 @@ public sealed unsafe partial class FastEngine
         bool watched = !Breakpoints.IsEmpty || _undo is not null || _heat is not null;
         while (true)
         {
+            SettleLoans();
             PassTime();
             if (_computer.System.PowerRequest != PowerRequest.None)
             {
@@ -323,7 +342,7 @@ public sealed unsafe partial class FastEngine
             }
             bool isAlone = _timing.IsSpecial();
             long hold = HoldTime();
-            if (_cpu.Cycles < end && MustLetGo(hold))
+            if (_cpu.Cycles < end && !(ExactTiming && !_cpu.Halted) && _cpu.Cycles >= hold)
             {
                 long before = _cpu.Cycles;
                 LendBus(hold);
@@ -335,7 +354,9 @@ public sealed unsafe partial class FastEngine
                 continue;
             }
             bool inPipeline = ExactTiming && !_cpu.Halted;
-            if (!inPipeline && _cpu.I > 0 && _computer.InterruptPending && !WillMissFetch())
+            // The devices may be ahead, when the processor went to sleep while another chip had the bus.
+            bool isEarly = _cpu.Halted && _computer.InterruptPending && _request != NoRequest && _request > _cpu.Cycles;
+            if (!inPipeline && !isEarly && _cpu.I > 0 && _computer.InterruptPending && !WillMissFetch())
             {
                 if (_cpu.Cycles >= end)
                 {
@@ -355,16 +376,19 @@ public sealed unsafe partial class FastEngine
             }
             if (_cpu.Halted)
             {
-                if (StopAtSleep)
+                // An interrupt whose time is only a few cycles away is as good as there: the host counts on it.
+                if (StopAtSleep && !isEarly)
                 {
                     return StopReason.Halted;
                 }
-                if ((_cpu.I <= 0 || untilEvent == long.MaxValue) && !_computer.IsMasterBusy)
+                long ahead = isEarly ? _request - _cpu.Cycles : Math.Max(0, _deviceTime - _cpu.Cycles);
+                if (ahead == 0 && (_cpu.I <= 0 || untilEvent == long.MaxValue) && !_computer.IsMasterBusy)
                 {
                     return StopReason.Halted;
                 }
-                long sleeps = Math.Min(Math.Min(untilEvent, end - _cpu.Cycles), hold == long.MaxValue ? hold : hold - _cpu.Cycles);
+                long sleeps = Math.Min(Math.Min(ahead > 0 ? ahead : untilEvent, end - _cpu.Cycles), hold == long.MaxValue ? hold : hold - _cpu.Cycles);
                 _cpu.Cycles += sleeps;
+                TellAsleep(_cpu.Cycles - sleeps, _cpu.Cycles);
                 _timing.Charge(CycleCause.Asleep, sleeps);
                 continue;
             }
@@ -372,8 +396,18 @@ public sealed unsafe partial class FastEngine
             limit = Math.Min(limit, _cpu.Cycles + (TimingModel.MostUses / 2));
             if (hold != long.MaxValue)
             {
-                // Close to the request each instruction is looked at by itself, see MustLetGo.
+                // Close to the request each instruction is looked at by itself.
                 limit = Math.Min(limit, inPipeline ? Math.Max(hold - _timing.Window, _cpu.Cycles + 1) : hold);
+            }
+            if (inPipeline && _timing.LentUntil > _cpu.Cycles - _timing.Window)
+            {
+                // And so is each of them during a loan and right after it.
+                limit = Math.Min(limit, _cpu.Cycles + 1);
+            }
+            if (_computer.Watcher.IsCurious)
+            {
+                // What is told has to be kept until the devices have come that far.
+                limit = Math.Min(limit, _cpu.Cycles + 2000);
             }
             _isNear = false;
             if (inPipeline && (_cpu.I > 0 || IsBlocked))
@@ -383,7 +417,8 @@ public sealed unsafe partial class FastEngine
                     continue;
                 }
             }
-            if (isAlone)
+            // The next event may come from what an instruction writes, so each of them has to be over first.
+            if (isAlone || _computer.Watcher.MayAsk)
             {
                 limit = Math.Min(limit, _cpu.Cycles + 1);
             }
@@ -431,70 +466,257 @@ public sealed unsafe partial class FastEngine
     /// <summary>When one of the chips U12, U16 and U19 asks for the bus or began to, or long.MaxValue. The timing model has to know it too.</summary>
     private long HoldTime()
     {
+        if (_planned.Count > 0)
+        {
+            // The devices have had this loan already, and the timing model does not know of it yet.
+            return _timing.Hold = _planned[0].Hold;
+        }
+        return _timing.Hold = NextHold();
+    }
+
+    /// <summary>When the chips that have not had their turn yet ask or began to.</summary>
+    private long NextHold()
+    {
         long until = _computer.CyclesUntilHold;
-        long hold = until == long.MaxValue ? until : _deviceTime + until;
-        _timing.Hold = hold;
-        return hold;
+        return until == long.MaxValue ? until : _deviceTime + until;
     }
 
-    /// <summary>The next instruction is not fetched any more before the chip that asks has had its turn.</summary>
-    private bool MustLetGo(long hold)
+    /// <summary>Loans that the devices have had because an event in them or after them was needed. Hold is when they were asked for.</summary>
+    private readonly List<(long From, long Until, long Hold)> _planned = [];
+
+    /// <summary>
+    /// Another chip has the bus from this cycle on, and the processor goes on from its caches. So the devices run ahead of it to the end of the loan, as
+    /// they do for a port access. What a program sees of memory that a chip is moving at that moment is not defined, so nobody can notice it.
+    /// </summary>
+    /// <returns>When it has begun, the first cycle after it, and when the next chip asks.</returns>
+    private (long From, long Until, long Hold) Lend(long from)
     {
-        if (hold == long.MaxValue)
+        long end;
+        if (_planned.Count > 0)
         {
-            return false;
+            // It has happened already, and that counts.
+            (from, end, _) = _planned[0];
+            _planned.RemoveAt(0);
         }
-        if (!ExactTiming || _cpu.Halted)
+        else
         {
-            return _cpu.Cycles >= hold;
+            end = LendDevices(from);
         }
-        PrepareTiming();
-        return hold - _cpu.Cycles <= _timing.Window && !_timing.LetsIn(_cpu.Pc);
+        return (from, end, HoldTime());
     }
 
-    /// <summary>The pipeline runs empty, every chip that asks moves what belongs to a burst, and the CPU gets the bus back.</summary>
-    private void LendBus(long hold)
+    /// <param name="from">When the look ahead would lend the bus.</param>
+    /// <param name="met">So many of the loans that have happened it knows by now.</param>
+    private (long From, long Until, long Hold, bool IsNew) PeekLoan(long from, int met)
     {
-        long begin = _cpu.Cycles;
-        // The state may come from the middle of a burst on the gates. The pipeline is empty then.
-        bool goesOn = _computer.IsBusTaken;
-        if (!goesOn && _cpu.Halted)
+        if (met >= _planned.Count)
         {
-            begin = Math.Max(begin, Math.Max(hold, ExactTiming ? _timing.AsleepFrom : 0));
-            _timing.Charge(CycleCause.Asleep, begin - _cpu.Cycles);
+            return (from, from + _computer.PeekLoan(from - _deviceTime), long.MaxValue, true);
         }
-        else if (!goesOn && ExactTiming)
-        {
-            begin = _timing.Drain(_cpu.Pc);
-        }
-        // What is moved now belongs to the step that follows.
-        _undo?.NoteEarly(_deviceTime);
-        _undo?.IsEarly = true;
-        PassTime(begin);
-        long end = begin;
+        return (_planned[met].From, _planned[met].Until, met + 1 < _planned.Count ? _planned[met + 1].Hold : NextHold(), false);
+    }
+
+    /// <summary>The chips that ask have their turn, one after the other. The devices are at its end then.</summary>
+    private long LendDevices(long from)
+    {
+        PassTime(from);
+        long end = from;
         _computer.IsLent = true;
-        if (goesOn)
-        {
-            end += _computer.CyclesUntilRelease();
-            PassTime(end);
-        }
         // 2026-12-26: with three such chips one can follow the other. While the bus is lent nobody begins to ask, because pauses stand still.
         while (_computer.IsBusWanted)
         {
-            PassTime(end + 1);
-            end += 1 + _computer.GrantBus();
-            PassTime(end);
+            end = NextLoan(end);
+        }
+        _computer.IsLent = false;
+        return end;
+    }
+
+    /// <summary>One cycle for the change of drivers, then the first chip that asks has its burst, or several when the processor sleeps.</summary>
+    /// <returns>The first cycle after it.</returns>
+    private long NextLoan(long from)
+    {
+        PassTime(from + 1);
+        _computer.GrantBus();
+        return EndLoan(from + 1);
+    }
+
+    private long EndLoan(long now)
+    {
+        do
+        {
+            long burst = _computer.CyclesUntilRelease();
+            // The bus watcher can ask for an interrupt after any move, and when it does nobody knows before. Whether the processor sleeps depends on it.
+            int move = 1 + _computer.WaitStates;
+            long step = _cpu.Halted && _computer.Watcher.MayAsk ? ((burst - 1) % move) + 1 : burst;
+            now += step;
+            PassTime(now);
+        }
+        while (_computer.IsBusTaken);
+        return now;
+    }
+
+    // The processor sleeps or slept from this cycle on, a request that wakes it came in this one, and when it is awake again this was its last cycle of sleep.
+    private long _asleepFrom;
+    private long _wokenIn;
+    private long _asleepUntil = -1;
+
+    /// <summary>It goes on sleeping in the cycle behind the request, and sleeps for two cycles even if the request was there before HLT.</summary>
+    private long LastOfSleep => Math.Max(_wokenIn, _asleepFrom) + 1;
+
+    /// <summary>Whether the processor slept in the cycle that ended so long before the time that the devices have reached now.</summary>
+    private bool SleptBefore(long left)
+    {
+        long cycle = _deviceTime - left - 1;
+        long last = !_cpu.Halted ? _asleepUntil : _cpu.I > 0 && _computer.InterruptPending ? LastOfSleep : long.MaxValue;
+        return cycle >= _asleepFrom && cycle <= last;
+    }
+
+    /// <summary>The state comes from the gates in the middle of a burst.</summary>
+    private void FinishLoan()
+    {
+        long from = _cpu.Cycles;
+        NoteUnderWay();
+        _undo?.NoteEarly(_deviceTime);
+        _undo?.IsEarly = true;
+        _computer.IsLent = true;
+        long end = EndLoan(from);
+        while (_computer.IsBusWanted)
+        {
+            end = NextLoan(end);
         }
         _computer.IsLent = false;
         _undo?.IsEarly = false;
+        if (ExactTiming)
+        {
+            PrepareTiming();
+            _timing.NoteLoan(from, end);
+        }
+        else
+        {
+            _timing.Charge(_cpu.Halted ? CycleCause.Asleep : CycleCause.Lent, end - from);
+            _cpu.Cycles = end;
+        }
+    }
+
+    /// <summary>A chip has asked, and no instruction up to here has wanted the bus since: it has had it for a while.</summary>
+    private void SettleLoans()
+    {
+        if (!ExactTiming)
+        {
+            return;
+        }
+        while (HoldTime() < _cpu.Cycles)
+        {
+            PrepareTiming();
+            if (_timing.LoanBegins >= _cpu.Cycles)
+            {
+                return;
+            }
+            // It belongs to the step that has just been made, and is taken back with that one.
+            NoteUnderWay();
+            _timing.TakeLoan();
+        }
+    }
+
+    /// <summary>When the next loan begins that the devices have not had yet, after the timing model has looked ahead.</summary>
+    /// <param name="hold">When it is asked for.</param>
+    private long NextLoanBegins(long hold)
+    {
+        return _timing.LoansAhead.Count > 0 ? _timing.LoansAhead[0]
+            : _planned.Count > 0 ? Math.Max(Math.Max(hold, _planned[^1].Until), _timing.BusFreeAhead)
+            : _cpu.Halted ? Math.Max(hold, _timing.LoanBegins)
+            : Math.Max(_timing.LoanBegins, _timing.BusFreeAhead);
+    }
+
+    /// <summary>Lets the devices go on to a cycle that the timing model has looked ahead to, unless another chip gets the bus before it.</summary>
+    /// <returns>False when that was so. The chip has had its turn now, and the model has to look ahead once more, because it may all take longer.</returns>
+    private bool PassTimeAhead(long cycle)
+    {
+        long hold = NextHold();
+        if (ExactTiming && cycle > _deviceTime && hold < cycle)
+        {
+            long from = NextLoanBegins(hold);
+            if (from < cycle)
+            {
+                _planned.Add((from, LendDevices(from), hold));
+                HoldTime();
+                return false;
+            }
+        }
+        PassTime(cycle);
+        return true;
+    }
+
+    /// <summary>A processor that sleeps, or one whose cycles are not counted exactly, lets go of the bus.</summary>
+    private void LendBus(long hold)
+    {
+        if (_planned.Count > 0)
+        {
+            // The devices have had it while HLT was still on its way.
+            _timing.NoteLoan(_planned[0].From, _planned[0].Until);
+            _planned.RemoveAt(0);
+            return;
+        }
+        long begin = _cpu.Cycles;
+        long since = begin;
+        if (_cpu.Halted)
+        {
+            begin = Math.Max(begin, Math.Max(hold, ExactTiming ? _timing.LoanBegins : 0));
+            _timing.Charge(CycleCause.Asleep, begin - _cpu.Cycles);
+        }
+        // What is moved now belongs to the step that follows.
+        NoteUnderWay();
+        _undo?.NoteEarly(_deviceTime);
+        _undo?.IsEarly = true;
+        long end;
+        if (_cpu.Halted && ExactTiming)
+        {
+            // It may wake up in the middle.
+            _timing.Hold = hold;
+            end = Lend(begin).Until;
+            _timing.NoteLoan(begin, end);
+            TellAsleep(since, begin);
+            _cpu.Cycles = begin;
+            _undo?.IsEarly = false;
+            return;
+        }
+        end = LendDevices(begin);
+        _undo?.IsEarly = false;
         _timing.Charge(_cpu.Halted ? CycleCause.Asleep : CycleCause.Lent, end - begin);
+        if (_cpu.Halted)
+        {
+            TellAsleep(since, end);
+        }
         _cpu.Cycles = end;
+    }
+
+    /// <summary>The undo log also has to keep what the bus watcher will see of the instructions that are still in the pipeline.</summary>
+    private void NoteUnderWay()
+    {
+        if (_undo is not null && ExactTiming && _computer.Watcher.IsCurious)
+        {
+            _timing.TellUnderWay();
+        }
+    }
+
+    /// <summary>The bus watcher counts the cycles of sleep.</summary>
+    private void TellAsleep(long from, long to)
+    {
+        if (_computer.Watcher.IsCurious)
+        {
+            long shift = _computer.Watcher.Now - _deviceTime - _computer.Ahead;
+            _computer.Watcher.Tell(WatchCount.Asleep, from + shift, to + shift);
+        }
     }
 
     private void PrepareTiming()
     {
         _timing.Prepare(_cpu.Cycles, PipelineSwitches, _computer.WaitStates, _computer.CacheFlushes - _lateFlushes, _computer.LargeCache);
+        _timing.Watch(_computer.Watcher.IsCurious ? _computer.Watcher : null, _computer.Watcher.Now - _deviceTime - _computer.Ahead);
     }
+
+    // Where the data of an instruction outside the inner loop are, for the bus watcher.
+    private int _dataAddress;
 
     private bool IsBlocked => _blockedUntil > _cpu.Cycles + 1;
 
@@ -517,11 +739,35 @@ public sealed unsafe partial class FastEngine
             // Somebody outside has pressed a key.
             _request = _cpu.Cycles;
         }
+        long hold = NextHold();
+        HoldTime();
+        if (hold <= _cpu.Cycles + _timing.Window)
+        {
+            // While the next instruction is in Decode another chip may have its turn, and ask for an interrupt at the end of it, which then takes the
+            // place of the instruction. So the chip has its turn before anything else is decided. Nobody needs to wait for the bus meanwhile:
+            // a multiplication in Execute is enough.
+            PrepareTiming();
+            Decoded waiting = DecodeNext();
+            if (!IsMapped || _fetched.Missing is null)
+            {
+                long leaves = LeavesDecode(&waiting, waits: true);
+                long begins = NextLoanBegins(hold);
+                if (begins < leaves)
+                {
+                    NoteUnderWay();
+                    _undo?.NoteEarly(_deviceTime);
+                    _undo?.IsEarly = true;
+                    PassTimeAhead(begins + 1);
+                    _undo?.IsEarly = false;
+                    return false;
+                }
+            }
+        }
         bool isNoted = _request != NoRequest;
         long until = isNoted ? 0 : _computer.CyclesUntilNextEvent;
         long request = isNoted ? _request : until == long.MaxValue ? until : _deviceTime + until;
         PrepareTiming();
-        if (request - _cpu.Cycles > _timing.Window && _lateFlushes == 0)
+        if (request - _cpu.Cycles > _timing.Window && _lateFlushes == 0 && !_timing.NearLoan)
         {
             limit = Math.Min(limit, request - _timing.Window);
             return true;
@@ -548,9 +794,17 @@ public sealed unsafe partial class FastEngine
         {
             // What a device writes now belongs to the step that follows.
             int flushes = _computer.CacheFlushes;
+            NoteUnderWay();
             _undo?.NoteEarly(_deviceTime);
             _undo?.IsEarly = true;
-            PassTime(request);
+            do
+            {
+                if (NextHold() < request)
+                {
+                    LeavesDecode(&next, waits: true);
+                }
+            }
+            while (!PassTimeAhead(request));
             _undo?.IsEarly = false;
             EarlyCycle = request;
             _lateFlushes += _computer.CacheFlushes - flushes;
@@ -612,8 +866,17 @@ public sealed unsafe partial class FastEngine
             {
                 passed = Math.Min(passed, Math.Max(_computer.CyclesUntilNextEvent, 1));
             }
+            int before = _computer.PendingLines;
             _deviceTime += passed;
+            if (!waits)
+            {
+                _wokenIn = _deviceTime; // if a request comes in this step, then at its end
+            }
             _computer.Advance(passed);
+            for (int news = _computer.PendingLines & ~before; news != 0; news &= news - 1)
+            {
+                _arrived[System.Numerics.BitOperations.TrailingZeroCount(news)] = _deviceTime;
+            }
             if (!waits && _computer.InterruptPending && (_request == NoRequest || !IsBlocked))
             {
                 _request = _deviceTime;
@@ -621,8 +884,26 @@ public sealed unsafe partial class FastEngine
         }
     }
 
+    /// <summary>When each interrupt line went up. The devices can be ahead of the processor, and what comes later must not go first.</summary>
+    private readonly long[] _arrived = new long[32];
+
+    /// <summary>The vector that the processor gets in this cycle.</summary>
+    private int VectorAt(long cycle)
+    {
+        int first = _computer.PendingLines & _computer.EnabledLines;
+        for (int line = 0; line < _arrived.Length; line++)
+        {
+            if ((first & (1 << line)) != 0 && _arrived[line] <= cycle)
+            {
+                return -10 - line;
+            }
+        }
+        return _computer.InterruptVector;
+    }
+
     private void AcceptInterrupt()
     {
+        NoteUnderWay();
         _undo?.Add(_cpu, 0, 0, _deviceTime);
         int configuration = PipelineSwitches;
         // An interrupt that finds HLT next counts as the one it waits for. Otherwise one that slips in between
@@ -645,31 +926,33 @@ public sealed unsafe partial class FastEngine
                 // The program may not halt. Its trap has switched interrupts off, so this one waits.
                 return;
             }
-            if (HoldTime() <= _cpu.Cycles)
-            {
-                // The block mover asked while HLT was on its way. A processor that has let go of the bus sleeps on until it has it back.
-                return;
-            }
         }
         bool asleep = _cpu.Halted;
         long leaves = 0;
         if (!asleep && ExactTiming)
         {
             // Until then a line that goes first may still ask.
-            leaves = Math.Max(LeavesDecode(&next, waits: false), _request);
-            PassTime(leaves);
+            do
+            {
+                leaves = Math.Max(LeavesDecode(&next, waits: false), _request);
+            }
+            while (!PassTimeAhead(leaves));
         }
+        long accepted = asleep ? _cpu.Cycles : leaves;
+        _asleepUntil = asleep ? LastOfSleep : _asleepUntil;
         _cpu.Halted = false;
         Statistics.Interrupts++;
         int from = _cpu.Pc;
         bool wasMapped = IsMapped;
         _pipelineOfNow = configuration;
-        EnterTrap(_computer.InterruptVector, from);
+        EnterTrap(VectorAt(ExactTiming ? accepted : long.MaxValue), from);
         Breakpoints.ForgetStop();
         if (asleep && ExactTiming)
         {
             PrepareTiming();
-            _cpu.Cycles = _timing.WakeUp(_cpu.Cycles, HoldTime());
+            // Until the trap has gone through Decode and Execute.
+            TellAsleep(_cpu.Cycles, _cpu.Cycles + 2);
+            _cpu.Cycles = _timing.WakeUp(_cpu.Cycles);
             _pipelineOfNow = null;
             return;
         }
@@ -716,7 +999,7 @@ public sealed unsafe partial class FastEngine
             PrepareTiming();
             _cpu.Cycles = isInterrupt
                 ? _timing.AccountInterrupt(&code, pc, leaves, ready)
-                : _timing.Account(&code, code.Handler, pc, taken: true, address: 0, touchedMemory: code.Handler != Handler.Refused);
+                : _timing.Account(&code, code.Handler, pc, taken: true, address: _dataAddress, touchedMemory: code.Handler != Handler.Refused, isAcross: _place.Looks > 1);
         }
         else
         {
@@ -785,6 +1068,15 @@ public sealed unsafe partial class FastEngine
         {
             _request = NoRequest;
         }
+        if (!isMapped && !forbidden && handler != Handler.Swp && IsAcross(&code))
+        {
+            _fetched = new MappedFetch(instruction, pc, null, null);
+            if (ExecuteMapped(&code))
+            {
+                _pipelineOfNow = null;
+                return true;
+            }
+        }
         bool usesPort = handler is Handler.InReg or Handler.InImm or Handler.OutReg or Handler.OutImm;
         bool isTimed = ExactTiming && (usesPort || (handler == Handler.Mfs && (SpecialReg)instruction.Rs == SpecialReg.Cyc));
         long cycle = _cpu.Cycles;
@@ -792,20 +1084,22 @@ public sealed unsafe partial class FastEngine
         {
             // The device, or the cycle counter, is asked in the cycle in which the instruction gets there. OUT ends with that cycle.
             Charge(code, pc, isMapped);
-            _timing.LookAhead(usesPort, out long execute, out long memory);
-            cycle = execute;
-            if (usesPort)
+            bool reads = handler is Handler.InReg or Handler.InImm;
+            // A request that comes in the cycle in which its line is cleared stays, so the interrupt controller is written to before that cycle ends.
+            bool clears = usesPort && !reads && InterruptController.Has(handler is Handler.OutReg ? registers[code.Rs] : instruction.Imm);
+            long execute;
+            long memory;
+            do
             {
-                bool reads = handler is Handler.InReg or Handler.InImm;
-                cycle = reads ? memory : memory + 1;
-                // A request that comes in the cycle in which its line is cleared stays, so the interrupt controller is written to before that cycle ends.
-                int port = handler is Handler.OutReg ? registers[code.Rs] : instruction.Imm;
-                PassTime(!reads && InterruptController.Has(port) ? memory : cycle);
-                _blockedUntil = reads ? _blockedUntil : cycle;
+                _timing.LookAhead(usesPort, out execute, out memory);
             }
+            while (usesPort && !PassTimeAhead(reads || clears ? memory : memory + 1));
+            cycle = !usesPort ? execute : reads ? memory : memory + 1;
+            _blockedUntil = usesPort && !reads ? cycle : _blockedUntil;
         }
         AccessCycle = cycle;
         int swapped = handler == Handler.Swp ? T3.Wrap18((long)registers[code.Rs] + instruction.Imm) : 0;
+        _dataAddress = swapped;
         switch (handler)
         {
             case Handler.Swp when isMapped && TryPlace(swapped, 2, writes: true, out int _, out int _):
@@ -813,13 +1107,14 @@ public sealed unsafe partial class FastEngine
                 StorePlaced(registers[code.Rd], 2);
                 registers[code.Rd] = old;
                 break;
-            case Handler.Swp when !isMapped && (!IsGuarded || (_rights[PageOf(swapped)] & MayWrite) != 0):
+            case Handler.Swp when !isMapped && (!IsGuarded || TryPlace(swapped, 2, writes: true, out int _, out int _)):
                 int before = _memory.ReadWord(swapped);
                 _memory.WriteWord(swapped, registers[code.Rd]);
                 registers[code.Rd] = before;
                 break;
             case Handler.Halt:
                 _cpu.Halted = true;
+                _asleepFrom = long.MaxValue; // not yet: another chip may get the bus while it is on its way
                 break;
             case Handler.Int:
                 Statistics.Traps++;
@@ -842,6 +1137,7 @@ public sealed unsafe partial class FastEngine
             case Handler.InReg:
             case Handler.InImm:
                 registers[code.Rd] = _computer.ReadPort(handler == Handler.InReg ? registers[code.Rs] : instruction.Imm);
+                _computer.Watcher.ForgetGuesses();
                 break;
             case Handler.OutReg:
             case Handler.OutImm:
@@ -874,12 +1170,12 @@ public sealed unsafe partial class FastEngine
                 {
                     _pending.Active = false;
                     PendingAccess refused = FindAccess(&code, out int _);
-                    int page = T3.Shr(refused.Address, 6);
-                    int vector = _rights[PageOf(refused.Address)] == 0 ? -4 : -5;
-                    if (isMapped)
+                    // The second page of a word can be the culprit. (Until 2026-12-31 only with virtual addresses.)
+                    TryPlace(refused.Address, refused.Size, (refused.Kind & DataAccess.Write) != 0, out int vector, out int page);
+                    if (ExactTiming && !isMapped)
                     {
-                        // The second page of a word can be the culprit.
-                        TryPlace(refused.Address, refused.Size, (refused.Kind & DataAccess.Write) != 0, out vector, out page);
+                        PrepareTiming();
+                        _timing.NoteRefused(refused.Address, refused.Size, (HandlerTable.TraitsOf[(int)handler] & Traits.Loads) != 0 && !IsAcross(&code));
                     }
                     EnterTrap(vector, pc);
                     _cpu.Cause += 729 * page;
@@ -957,6 +1253,10 @@ public sealed unsafe partial class FastEngine
             {
                 _timing.FlushCaches();
             }
+        }
+        if (handler == Handler.Halt && _cpu.Halted)
+        {
+            _asleepFrom = _cpu.Cycles;
         }
         _cpu.Cfg = after;
         int pipeline = _pipelineOfNow ?? PipelineSwitches;
@@ -1082,6 +1382,7 @@ public sealed unsafe partial class FastEngine
             access.Address = _place.First;
             access.Second = _place.Second ?? _place.First + 1;
         }
+        NoteUnderWay();
         _undo?.Add(_cpu, access.Address, stores ? access.Size : 0, _deviceTime, access.Second, isMapped ? entry->Handler : null);
         if (watching && access.Active)
         {

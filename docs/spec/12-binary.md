@@ -79,7 +79,7 @@ A *byte buffer* is loose bytes. Numbers up to 8 bytes long go to and from `int` 
 
 - `stream_write_bytes` and `stream_read_bytes` carry loose bytes as `bytes` packing: 7 bytes in 4 trytes instead of 7. Both sides must use them for the same part of a conversation.
   What is written goes in portions. Each is one tryte n from 1 to 242 and n trytes of packing with its end mark, which is at most 420 bytes. A portion that holds other trytes goes as it is, behind the tryte -n. So any content arrives, and nobody has to read a file twice to find out whether it holds only bytes. A reader takes an n that is 0 or larger, a packing that is damaged or empty, and an end in the middle of a portion as `E_DAMAGED`, and ends the conversation.
-- `NET COPY` uses them for every file when the other station knows them. It asks for `GET path B`; a station that knows the form answers `OK size B`, an old one just `OK size`. For the other way there is the word `PUTB`; an old station says that it does not understand, and is asked again with `PUT`. An old station gets what it always got.
+- `NET COPY` used them from 2026-12-25 to 2026-12-31 for every file when the other station knew them. Since 2027-01-01 it sends files as they are, with `GET` and `PUT`: the wire is idle most of the time, and this packing took longer than it saved. The stream itself puts three characters of six trits into a word where that helps ([network.md](../hardware/network.md)). `NET SHARE` still answers the older form. It asked for `GET path B`; a station that knows the form answers `OK size B`, an old one just `OK size`. For the other way there is the word `PUTB`.
 - Numbers in protocols: `binary.h` with the big end first is the byte order of the Internet.
 
 ## The road to TCP/IP **(later)**

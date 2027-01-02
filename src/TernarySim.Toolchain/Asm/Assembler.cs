@@ -17,6 +17,15 @@ public sealed class AssemblerOptions
     /// <summary>Written into the header of the program.</summary>
     public int StackSize { get; init; } = ExecutableFile.DefaultStackSize;
 
+    /// <summary>Shared libraries whose names the sources may use. A name that the sources define themselves comes first.</summary>
+    public IReadOnlyList<LibraryReference> Libraries { get; init; } = [];
+
+    /// <summary>
+    /// Builds a shared library: .text is the part that is in memory once, .data and .bss are the variables that every program has for itself.
+    /// The addresses of variables count from the first of them, and .text may not hold any.
+    /// </summary>
+    public bool IsLibrary { get; init; }
+
     /// <summary>Ends the work early with an <see cref="OperationCanceledException"/>.</summary>
     public CancellationToken Stop { get; init; }
 }
@@ -58,14 +67,14 @@ public static class Assembler
         parser.ParseAll(sources);
         if (!parser.IsIncomplete)
         {
-            new Reachability(unit, diagnostics).Run(options.EntrySymbol, !options.DropUnused);
+            new Reachability(unit, diagnostics, options.Libraries).Run(options.EntrySymbol, !options.DropUnused);
         }
         if (diagnostics.Errors > 0)
         {
             return (null, null);
         }
 
-        Evaluator evaluator = new(unit, options.AbsoluteBase is not null, options.Stop);
+        Evaluator evaluator = new(unit, options.AbsoluteBase is not null, options.Stop) { IsLibrary = options.IsLibrary };
         Layout layout = new(unit, diagnostics, evaluator, baseAddress);
         if (!layout.Run(options.Stop))
         {
@@ -73,12 +82,18 @@ public static class Assembler
         }
 
         CheckRepeatedConstants(unit, diagnostics, evaluator);
-        Emitter emitter = new(unit, diagnostics, evaluator, layout, baseAddress);
+        Emitter emitter = new(unit, diagnostics, evaluator, layout, baseAddress, options.Libraries);
         ExecutableFile program = emitter.Emit(FindEntry(options, unit, diagnostics, baseAddress), FindSetting("__stack", options.StackSize, Layout.SizeLimit, "6561", unit, diagnostics, evaluator),
             FindSetting("__trusted", 0, 1, "1", unit, diagnostics, evaluator) != 0,
-            FindSetting("__windows", 0, 1, "1", unit, diagnostics, evaluator) != 0,
+            FindSetting("__windows", OpensWindows(unit) ? 1 : 0, 1, "1", unit, diagnostics, evaluator) != 0,
             FindSetting("__checked", 0, 1, "1", unit, diagnostics, evaluator) != 0);
         return (program, emitter.DescribeSymbols());
+    }
+
+    /// <summary>gui_start() is in a shared library, and the .equ in it has gone into that one and not into this program.</summary>
+    private static bool OpensWindows(AssemblyUnit unit)
+    {
+        return unit.FindSymbol("gui_start") is Symbol { Kind: SymbolKind.Imported };
     }
 
     /// <summary>
@@ -117,7 +132,7 @@ public static class Assembler
             return unit.Items(entry.Section)[entry.Item].Address - baseAddress;
         }
         // The ROM and the boot sector start where the hardware says, not where a label is.
-        if (options.AbsoluteBase is null && unit.Locations.Count > 0)
+        if (options.AbsoluteBase is null && !options.IsLibrary && unit.Locations.Count > 0)
         {
             diagnostics.Warning(0, $"There is no label {options.EntrySymbol}, so the program starts at its first instruction.");
         }
@@ -133,7 +148,7 @@ public static class Assembler
             {
                 Value first = evaluator.Evaluate(symbol.Expression);
                 Value second = evaluator.Evaluate(expression);
-                if (first.Number != second.Number || first.Bases != second.Bases)
+                if (first.Number != second.Number || first.Bases != second.Bases || first.Space != second.Space)
                 {
                     diagnostics.Error(location, $"'{symbol.Name}' is already {first.Number}, set at {unit.Describe(symbol.Location)}, and cannot become {second.Number}.");
                 }

@@ -85,7 +85,7 @@ SUB  A, B            A = A - B         (form R)
 | Group | Examples |
 |---|---|
 | Arithmetic | MOV, ADD, SUB, ADC, SBB, CMP, NEG, ABS, SGN |
-| Logic | AND (tritwise minimum), OR (maximum), XOR (sum mod 3), MSK (product), CNS (consensus) |
+| Logic | AND (tritwise minimum), OR (maximum), XOR (sum mod 3), MSK (product), CNS (consensus), DOT (sum of the products) |
 | Shifts | SHL, SHR (rounds to the nearest), ROL |
 | Multiply and divide | MUL, MULH, DIV, MOD: 20 cycles each |
 | Control | JMP, CALL, RET, BR3, DJNZ |

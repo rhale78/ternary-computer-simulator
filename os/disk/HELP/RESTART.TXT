@@ -1,0 +1,16 @@
+RESTART [/M] [/S] [/O]
+
+Starts the computer again. Files that are open in other programs are not
+saved, but what is on the disk is safe.
+
+  /M   shows the start menu of the ROM: TernDOS, the programs in C:\BOOT, which
+       run without TernDOS, and the monitor
+  /S   shows the settings of the ROM: what starts, the memory test, the clock
+  /O   switches the computer off
+
+  RESTART /M
+
+The same without this command: press Esc or F2 while the computer counts its
+memory.
+
+Programs for C:\BOOT: see CLOCK.C and BALANCE.C there, and C:\LIB\BIOS.H.

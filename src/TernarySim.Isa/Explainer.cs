@@ -77,6 +77,8 @@ public static class Explainer
             {
                 case Shape.Alu:
                     return Calculation();
+                case Shape.Pair:
+                    return Pair();
                 case Shape.Move:
                     return _registerForm ? i.Rd == i.Rs ? $"Copies {_rd} into itself, so nothing changes." : $"Copies {_rs} into {_rd}." : $"Puts {Constant()} into {_rd}.";
                 case Shape.Compare:
@@ -152,6 +154,12 @@ public static class Explainer
                         : $"Sign: - when {First} is less than {Second}, 0 when they are equal, + when it is greater. Carry: not 0 when the difference did not fit.";
                 case Shape.Unary:
                     return i.Op is Op.Daa or Op.Das ? "Sign: that of the decimal result. Carry: + or - when there is a seventh digit, else 0." : OfResult;
+                case Shape.Alu when i.Op == Op.Dot:
+                    return Untouched;
+                case Shape.Pair:
+                    return i.Op == Op.Mulw
+                        ? "Sign: that of the high word. 0 means that the product fits into one word. Carry: always 0."
+                        : "Sign: that of the remainder. 0 means that nothing is left over. Carry: always 0.";
                 case Shape.Alu:
                     return i.Op switch
                     {
@@ -209,6 +217,8 @@ public static class Explainer
                     return $"Adds {both} trit by trit without any carry (1 + 1 gives -1){into}";
                 case Op.Cns:
                     return $"Compares {both} trit by trit, keeps those that agree, sets the others to 0{into}";
+                case Op.Dot:
+                    return $"Multiplies {both} trit by trit, adds up the 18 products{into}";
                 case Op.Msk:
                     return $"Masks {First} with {Second}: where the mask has 1 the trit stays, 0 clears it, -1 turns its sign{(_registerForm ? $". The result goes into {_rd}." : into)}";
                 case Op.Shl:
@@ -224,6 +234,15 @@ public static class Explainer
                 default:
                     return $"Divides {First} by {Second} and puts the remainder into {_rd}. It has the sign of the number divided.";
             }
+        }
+
+        private string Pair()
+        {
+            string what = i.Op == Op.Mulw ? $"Multiplies {_rs} and {_rd}" : $"Divides {_rs} by {_rd}";
+            (string first, string second) = i.Op == Op.Mulw ? ("low word", "high word") : ("quotient", "remainder");
+            return i.Rd == i.Rs
+                ? $"{what}. There is room for one of the two results only: the {first} goes into {_rd}."
+                : $"{what} and keeps both results: the {first} goes into {_rd}, the {second} into {_rs}.";
         }
 
         private string Shift()

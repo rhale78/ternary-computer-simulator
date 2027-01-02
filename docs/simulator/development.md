@@ -26,6 +26,7 @@ Nothing else has to be installed. The solution uses these NuGet packages, all th
 | `docs/spec/` | The specification, in eight parts. Where code and spec disagree, the code wins and the spec is wrong until fixed. |
 | `docs/simulator/` | This documentation |
 | `tools/test.sh` | Builds and tests one project in a private output folder |
+| `tools/test-long.sh` | The long tests of the hardware, among them the start of TernDOS on gates |
 | `artifacts/` | All build output (ignored by git) |
 
 ## Building
@@ -81,7 +82,7 @@ Tests in the repository fall into groups worth knowing about:
 | Unit tests of the arithmetic and tools | Core, Isa, Toolchain | fast |
 | Engine agreement | Machine (`LockstepTests`, `TimingTests`), Hardware (`BoardLockstepTests`, `BoardTimingTests`) | see [engines.md](engines.md#how-the-engines-are-kept-in-agreement); `TERNARY_FUZZ` is an environment variable that multiplies the number of random programs |
 | Performance | Machine `SpeedTests` | trait `Kind=Performance` |
-| Long runs | trait `Kind=Long` (for example all 32 switch settings against the gates) | `tools/test.sh` does not exclude them; to leave them out, add `Kind!=Long` to the filter |
+| Long runs | trait `Kind=Long` (for example all 32 switch settings against the gates) | `tools/test.sh` does not exclude them; to leave them out, add `Kind!=Long` to the filter. `tools/test-long.sh <tag>` runs the long ones of the hardware, each in a process of its own, in about 15 minutes: after every change of the kernel, the board or an engine |
 | The operating system | SystemImage (kernel, shell, tools, desktop; each test boots TernDOS in a `HeadlessSession`) | the slowest project |
 | The server | Server (`MachineHostTests`, REST, `SafetyTests`) | starts a `TernaryServer` on a free port |
 
@@ -143,6 +144,8 @@ AssertionError: expected -0.19999999999998863 to be close to +0, received differ
 The assertion at line 86 says that no pin of an enlarged node may lie closer than 0 to an edge, and one pin lies 0.2 units outside. It is a bug in the layout code or the test and was left alone.
 
 **Playwright** (`web/playwright.config.ts`) builds the web app privately into `artifacts/e2e-<port>`, serves it with `vite preview` on `TERN_E2E_PORT` (default 5230) and runs the specs in `web/e2e/` (`consent.spec.ts`, `frame.spec.ts`) against a stand-in server, `web/e2e/mock.mjs`, so that the tests need neither the simulator nor its data. It uses two workers and the installed Chrome. It was not run for this document.
+
+**The printed book.** `cd web && node tools/print-check.mjs ../artifacts/<tag>/web` lays every page of the built book out as on A4 paper and names what is too wide or too high.
 
 **The lesson walker** `web/tools/lessons.mjs` is a script, not a test: against a *running server* it opens every step of every lesson the way a learner does, uses "Do it for me" or solves the small machine, and reports every task that does not get done and every circuit part that does not exist.
 

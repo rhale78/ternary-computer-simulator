@@ -1,3 +1,4 @@
+import { IN_PAGE } from '../local/mode';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { BookmarkSimpleIcon } from '@phosphor-icons/react/dist/csr/BookmarkSimple';
 import { PencilSimpleIcon } from '@phosphor-icons/react/dist/csr/PencilSimple';
@@ -121,8 +122,8 @@ function Moments({ onClose }: { onClose: () => void }) {
     <div className="moments">
       <SaveForm field={name} moments={moments ?? []} onSave={save} />
       <p className="help">
-        A moment holds the processor, the memory, the screen and drive C, so loading one also takes drive C back to that time, while files on drive H stay as
-        they are now.
+        A moment holds the processor, the memory, the screen and drive C, so loading one also takes drive C back to that time
+        {IN_PAGE ? '.' : ', while files on drive H stay as they are now.'}
       </p>
       <p className="moments-said" role="status">
         {said}

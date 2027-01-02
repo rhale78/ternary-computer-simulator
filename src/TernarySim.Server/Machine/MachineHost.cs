@@ -225,6 +225,7 @@ public sealed partial class MachineHost : IDisposable
         Post(() =>
         {
             _clients.Add(client);
+            _isHeard = false;
             client.SendEvent(
                 new HelloEvent("hello", Block.ProtocolVersion, _circuits.Catalog.Hash, client.IsViewer ? "" : _parts.Text.ShareFolder, _parts.Text.Build, client.IsViewer),
                 WireJson.Default.HelloEvent);
@@ -242,6 +243,11 @@ public sealed partial class MachineHost : IDisposable
         Post(() =>
         {
             _clients.Remove(client);
+            ReleaseKeys(client);
+            foreach (int contact in client.PinsHeld.ToArray())
+            {
+                SetPins(client, [null], contact, false);
+            }
             WishesChanged();
         });
     }

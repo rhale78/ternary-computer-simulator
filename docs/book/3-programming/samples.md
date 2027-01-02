@@ -26,6 +26,9 @@ Levels: **S** = Start (8 to 11), **H** = School (12 to 17), **C** = College, **A
 | `CHIMES` | BASIC | H | A clock tower that strikes the hour; `PLAY` takes a tune as a text, `TYPE`, `SUB` | [BASIC 2](basic-2-deeper.md#6-sound) |
 | `CHAT` | BASIC | H | Writes to another computer over the serial cable; `OPEN "COM1:"`, `LOC`, `PLAY "MB"` | [BASIC](../../os/basic.md#the-serial-port) |
 | `GARDEN` | BASIC | H | Plants that grow by a rule and a butterfly; `DRAW`, `GET` and `PUT` | [BASIC 2](basic-2-deeper.md#5-pictures) |
+| `TILES` | BASIC | S | Eight tiles and a gap, to be pushed into order; one array is the whole game | [BASIC 2](basic-2-deeper.md) |
+| `CARAVAN` | BASIC | H | A caravan that grows with everybody it meets; its places are kept in a ring | [BASIC 2](basic-2-deeper.md) |
+| `MOLES` | BASIC | H | A garden with moles, and in the second one with holes too, which count -1; a `SUB` that calls itself | [BASIC 2](basic-2-deeper.md) |
 | `PANTRY` | BASIC | H | What is in the pantry and what must be bought; `TYPE`, `STRING * 12`, a `TRIT` field, a file `FOR RANDOM` | [BASIC 2](basic-2-deeper.md#3-files) |
 | `ROSES` | BASIC | C | Flowers from one formula each; `SCREEN 2`, `WINDOW`, `VIEW`, `PALETTE` | [BASIC 2](basic-2-deeper.md#5-pictures) |
 | `FINDBUG` | BASIC | H | A program with a mistake, to find with the breakpoints and watches of TB | [TB](../2-using/programs/tb.md) |
@@ -43,10 +46,16 @@ Levels: **S** = Start (8 to 11), **H** = School (12 to 17), **C** = College, **A
 | `FINE` | C | C | Fine graphics, 648 × 486: a window glides over a picture | [C 4](c-4-hardware.md) |
 | `KOI` | C | H | Fish that swim over a pond: with one picture they flicker, with two they do not | [C 4](c-4-hardware.md) |
 | `PASCAL` | C | C | Pascal's triangle modulo 3, with the `^` operator on 18 trits at once | [C 2](c-2-ternary-c.md) |
+| `TUMBLE` | C | H | A game in five rooms where gravity is a trit: down, up, or none in the mist; `TUMBLE /D` shows a way through | [C 4](c-4-hardware.md) |
+| `WARREN` | C | C | A maze seen from inside, dug anew each time; curtains of + and - let only the opposite charge through | [C 4](c-4-hardware.md) |
+| `POISE` | C | H | A game for two computers on a cable (or against the machine, or two at one keyboard): a stone on a pair of scales and the weights 1, 3, 9, 27, each of them left, right or beside. So a position is a number of four trits | [C 4](c-4-hardware.md) |
+| `DIGIT` | C | C | Draw a digit with the mouse, and a small net says which one it is; every weight is a trit | [C 2](c-2-ternary-c.md) |
 | `TUNE` | C | S | Plays the Ode to Joy (sound) | [BASIC 2](basic-2-deeper.md#6-sound) |
+| `BELLS` | C | S | Three bells, left, middle and right, ring all their orders; each note dies away by itself (sound) | [C 4](c-4-hardware.md) |
 | `EGG` | C | H | An egg timer with a window: buttons, a field, a loop of events | [Writing programs](../../os/writing-programs.md#7-programs-with-windows) |
 | `CARPET` | C | H | Writes a picture file for `VIEW` and Paint; two trits decide the colour of a pixel | [Writing programs](../../os/writing-programs.md#11-the-samples) |
 | `LIGHTS` | C | H | A running light on pins A0 to A8, steered by two buttons | [C 4](c-4-hardware.md) |
+| `TRUTH` | C | C | Prints the truth table of a circuit that you have built in the Lab, through the pins | [C 4](c-4-hardware.md) |
 | `PULSE` | C | C | Pulses of any width from a counter chip, without the program's help | [C 4](c-4-hardware.md) |
 | `PIPES` | C | C | Three processes joined by pipes: numbers, primes, print | [C 3](c-3-files-and-the-system.md) |
 | `THREADS` | C | C | Six threads count primes, each on its own line of the screen | [C 3](c-3-files-and-the-system.md) |
@@ -56,6 +65,7 @@ Levels: **S** = Start (8 to 11), **H** = School (12 to 17), **C** = College, **A
 | `PHILO` | C | C | Five philosophers at a round table: deadlock and how to avoid it | [C 3](c-3-files-and-the-system.md) |
 | `OUTSIDE` | C | C | A program that reaches for memory that is not its own, and is stopped | [Part 2](../2-using/11-troubleshooting.md) |
 | `OVERRUN` | C | C | One mistake seen four ways: written behind the end of a variable, an index check, the marks around a block of `malloc`, a strict block | [section 2](#overrun-one-mistake-seen-in-four-ways) |
+| `CULPRIT` | C | C | Three threads fill a table, and one writes too far. The bus watcher says which one | [watch-chip](../../hardware/watch-chip.md) |
 | `SPEED` | C | A | A table of cycles with one more processor feature on in each column | [Asm 4](asm-4-the-pipeline.md) |
 | `STALLS` | assembly | A | Three loops to watch in the pipeline view | [Asm 4](asm-4-the-pipeline.md) |
 | `GREET` | Tercet | S | The first program: `ask`, `if`, a text with `{name}` | [Tercet 1](tercet/1-first-steps.md) |
@@ -69,12 +79,16 @@ Levels: **S** = Start (8 to 11), **H** = School (12 to 17), **C** = College, **A
 | `BANK` | Tercet | C | Decimal money, and a bank that watches itself: `on data`, `when`, `live`, `together` | [Tercet 7](tercet/7-programs-that-watch.md) |
 | `DIARY` | Tercet | C | A file that another program writes to; `on input from file` | [Tercet 8](tercet/8-the-machine.md) |
 | `TALK` | Tercet | C | A chat for two computers with a serial cable: `on input from serial`, `send_serial`, `on error` | [Tercet 8](tercet/8-the-machine.md#the-serial-cable) |
+| `WEBCLOCK` | Tercet | C | A page that a program makes for `HTTPD /P`: `use web`, the fields of a form | [The Internet](internet.md) |
 | `LAMPS` | Tercet | C | Pins: a three-way switch moves a lamp; `live`, `every`, `on interrupt` | [Tercet 8](tercet/8-the-machine.md) |
 | `SUMS` | Tercet | H | A calculator without a key for the result; every label follows the fields | [Tercet 9](tercet/9-windows-and-graphics.md) |
 | `SUNSET` | Tercet | H | A drawing on a canvas; a click plants a tree | [Tercet 9](tercet/9-windows-and-graphics.md) |
 | `MOTHS` | Tercet | C | A game: arrow keys, a timer and watches on distances | [Tercet 9](tercet/9-windows-and-graphics.md) |
+| `RELAY` | Tercet | C | One sum, four ways: places in a list, a pointer, a function in C (`RELAY.C`), one in assembly (`RELAY.ASM`), with the cycles of each | [Pointers](../../toolchain/tercet.md#pointers) |
+| `SHEEP` | Tercet | C | A flock in C: structs, a chain, C that calls Tercet, and a watched place that shows where C writes too far | [Functions in C](../../toolchain/tercet.md#functions-in-c-and-assembly) |
 | `STAIRS` | Tercet | H | Ways up a staircase, found one at a time with `yield` | [Tercet 5](tercet/5-functions-and-errors.md#functions-that-give-one-value-after-the-other) |
 | `LANTERNS` | Tercet | C | A picture on the whole screen: `graphics double`, `screen.show()`, keys and the mouse | [Tercet 9](tercet/9-windows-and-graphics.md#6-the-whole-screen) |
+| `ICICLES` | Tercet | C | A game on the whole screen: `held("left")`, and only what moves is drawn again | [Tercet 9](tercet/9-windows-and-graphics.md#6-the-whole-screen) |
 
 Every sample is listed in the source folder `os/samples/`. If the folder has a program that is not in this table, it is new: see section 3. Three files there are data and not programs: `PLANETS.CSV` and `DIGITS.CSV` are tables for `CHART` and `SHEET`, and `ODE.MUS` is a piece for `MUSIC` (the Ode to Joy that `TUNE` plays).
 
@@ -348,7 +362,7 @@ An `int` stops at 193,710,244. A `big` has as many digits as it needs, so the la
 
 ### The other Tercet samples
 
-`SUMS`, `SUNSET`, `MOTHS`, `LANTERNS`, `LAMPS`, `TALK` and `DIARY` need more than a typed line, so they are told here with what was really run. `JAR` needs only `TCT /R JAR.TCT`; its output is in chapter 7.
+`SUMS`, `SUNSET`, `MOTHS`, `LANTERNS`, `ICICLES`, `LAMPS`, `TALK` and `DIARY` need more than a typed line, so they are told here with what was really run. `JAR` needs only `TCT /R JAR.TCT`; its output is in chapter 7.
 
 **`JAR`: who has been at the biscuits?** A program that watches itself with `on write(jar)`, `on read(prices)` and `on erased(guest)`, and books each loss on the line that caused it. Its output, with the explanation, is in [Tercet 7, section 10](tercet/7-programs-that-watch.md#which-line-did-it).
 
@@ -381,6 +395,8 @@ Type another number into a field and the four lines change at once. A field that
 **`MOTHS`: a game.** You hold a lamp, and a moth flies towards bright light and away from dark light. The arrow keys move the lamp, Space turns its switch (`+` bright, `0` out, `-` dark light). Lead the moth to the flower and keep it away from the flames; each flower brings a new flame. It uses `on key`, a timer (`every 150 ms`) and a watch on distances: [Tercet 8](tercet/8-the-machine.md) and [9](tercet/9-windows-and-graphics.md). The moth's flight is random, so no two runs are alike.
 
 **`LANTERNS`: the whole screen.** Paper lanterns rise over a lake and are seen in the water. Space or a click lets one go, the left and right arrows turn the wind, Esc ends. It draws in a hidden picture and shows it when it is complete, about 15 times in a second.
+
+**`ICICLES`: keys that are held.** A snowball breaks icicles, and you catch what falls with a sledge. The arrow keys work as long as they are down, because the program asks `held("left")` for every picture instead of waiting for `on key`. The first version drew everything anew each time and managed two or three pictures in a second. Now it wipes out and draws only what moves, up to 40 times in a second. Compare it with `LANTERNS`, which goes the other way.
 
 **`STAIRS`: a series.** Type a number of stairs. The program lists ways to climb them with jumps of 1, 2 or 3, never the same jump twice in a row. After nine ways it stops asking, and the function that finds them stops searching.
 

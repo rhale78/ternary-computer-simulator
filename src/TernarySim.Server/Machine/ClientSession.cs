@@ -44,6 +44,12 @@ public sealed class ClientSession
 
     internal HashSet<string> Blocks { get; } = new HashSet<string>();
 
+    /// <summary>The codes of the keys that this browser has pressed and not released yet.</summary>
+    internal HashSet<int> KeysDown { get; } = new HashSet<int>();
+
+    /// <summary>The contacts of the header J10 that this browser holds, and that nobody else has moved since.</summary>
+    internal HashSet<int> PinsHeld { get; } = new HashSet<int>();
+
     internal double FramePeriod { get; set; } = 1.0 / 30;
 
     internal double NextFrameAt { get; set; }
@@ -92,7 +98,7 @@ public sealed class ClientSession
         _outgoing.Writer.TryWrite(item);
     }
 
-    /// <summary>For tests without a socket: takes the finished frame, or null when none waits.</summary>
+    /// <summary>Without a socket, in tests and in a page that has the machine itself: takes the finished frame, or null when none waits.</summary>
     internal byte[]? TakeFrame()
     {
         if (CanTakeFrame)
@@ -104,7 +110,7 @@ public sealed class ClientSession
         return frame;
     }
 
-    /// <summary>For tests without a socket: takes the events that wait.</summary>
+    /// <summary>Without a socket: takes the events that wait.</summary>
     internal List<string> TakeEvents()
     {
         List<string> events = new List<string>();
@@ -112,6 +118,8 @@ public sealed class ClientSession
         {
             if (!ReferenceEquals(item, FrameMarker))
             {
+                Interlocked.Decrement(ref _waitingEvents);
+                Interlocked.Add(ref _waitingBytes, -item.Length);
                 events.Add(System.Text.Encoding.UTF8.GetString(item));
             }
         }

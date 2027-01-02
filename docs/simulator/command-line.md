@@ -73,12 +73,15 @@ bad.asm(2): error: Unknown instruction BOGUS. If it is a label, put a colon afte
 ## tern cc
 
 ```text
-tern cc in.c [more.c more.asm ...] [-o out.exe] [-S] [-B] [-O0] [--lib folder] [--time seconds]
+tern cc in.c [more.c more.asm ...] [-o out.exe] [-S] [-B] [-O0 | -O2] [--shared] [--lib folder] [--time seconds]
 
   -o     the program; its symbols go beside it as .sym. Default: the first source with .exe
   -S     stop at the assembly of one source: to -o, or to the screen
   -B     check indexes and the heap while the program runs, as CC /B does on the machine
   -O0    no optimisation, code that follows the source line by line
+  -O2    faster: tiny functions are written where they are called, last calls become jumps
+  --shared  use the shared libraries of C:\STORE: the program is smaller and needs exactly
+         the versions that it was built with. Not with -B
   --lib  the library folder, default os/lib
   --time give up after so many seconds, default 60
 ```
@@ -182,6 +185,7 @@ $ ls -l build-out
 
 ```text
 tern run [disk.tfs] [--type text]... [--until text] [--seconds n] [--share folder] [--write] [--rom file]
+                     [--small-cache] [--large-guard]
 
   Starts the machine, types, waits, and prints the text screen.
   --type     a line to type at the prompt, Enter included; may be repeated
@@ -190,6 +194,8 @@ tern run [disk.tfs] [--type text]... [--until text] [--seconds n] [--share folde
   --share    a folder on this computer to use as drive H:
   --write    keep changes to the disk image; otherwise the machine works on a copy
   --rom      the ROM; default rom.trytes beside the image, or built from the os folder
+  --small-cache  caches of 729 trytes each, for the RAM only, instead of 2,187
+  --large-guard  the page guard with 81 entries instead of 27
   Without an image the system is built in memory first.
 ```
 
@@ -250,10 +256,10 @@ Things to know:
 ### A program without TernDOS
 
 ```text
-tern run --bare file [--address n] [--start n] [--trace] [--engine fast|gates|transistors] [--every-gate] [--seconds n]
+tern run --bare file [--address n] [--start n] [--trace] [--engine fast|gates|transistors] [--every-gate] [--small-cache] [--large-guard] [--seconds n]
 ```
 
-Puts one program (assembly, numbers or an `.exe`) into an empty machine, runs it until `HLT` with interrupts held off, and prints the registers, and the screen if anything is on it. What may be in the file and how the machine looks at the start is described in [../guide/bare.md](../guide/bare.md). `--trace` prints each instruction with what it changed. `--engine gates` and `transistors` compute it with the circuits; the trace is the same. Exit code 1 when the program has mistakes, traps without a handler, or does not end within `--seconds` (20 seconds of machine time, on the circuits 0.02).
+Puts one program (assembly, numbers or an `.exe`) into an empty machine, runs it until `HLT` with interrupts held off, and prints the registers, and the screen if anything is on it. What may be in the file and how the machine looks at the start is described in [../guide/bare.md](../guide/bare.md). `--trace` prints each instruction with what it changed. `--engine gates` and `transistors` compute it with the circuits; the trace is the same. `--small-cache` takes the processor with caches of 729 trytes instead of 2,187; the cache lessons of the courses use it. `--large-guard` takes the one whose page guard has 81 entries and not 27. Exit code 1 when the program has mistakes, traps without a handler, or does not end within `--seconds` (20 seconds of machine time, on the circuits 0.02).
 
 ```text
 $ tern run --bare os/bare/ADD.ASM --trace
@@ -368,9 +374,13 @@ tern: blank.tfs exists; --force replaces it.             # exit 1
 
 ```text
 tern bench [--seconds n]
+tern bench --sizes [--texts docs/numbers.json]
 
   Runs a loop of arithmetic, memory, branches and calls on every engine for n seconds each (default 2)
   and prints instructions and clock cycles per second of real time.
+  --sizes  counts gates and transistors of the eight boards instead, and how fast their clock may be
+  --texts  writes the numbers that the texts mention into this file; node tools/numbers.mjs
+           puts them into the texts
 ```
 
 `n` is at most 600. All rows run one after the other:

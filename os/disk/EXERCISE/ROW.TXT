@@ -1,0 +1,16 @@
+title A row of the table
+task Read a number and write its row of the multiplication table: the number
+task times 1, times 2 and so on up to times 9, all in one line.
+
+test
+give 3
+want 3 6 9 12 15 18 21 24 27
+why It begins with times 1 and ends with times 9.
+
+test
+give 0
+want 0 0 0 0 0 0 0 0 0
+
+test
+give -7
+want -7 -14 -21 -28 -35 -42 -49 -56 -63

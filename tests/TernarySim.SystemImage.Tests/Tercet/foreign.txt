@@ -1,0 +1,750 @@
+Tercet with functions in C and in assembly, each program with what it has to print. #### begins one, ---- its output, ~~~~ a file beside it.
+
+#### a function in C
+use "FAST.C"
+say triple(5), half(5.0), next_letter(65)
+nobody_waits(3)
+say counted()
+~~~~ FAST.C
+/* int wrong(int a); and "int wrong2(int b)" { are no functions */
+#include <string.h>
+#define LIMIT 5
+static int count;
+static int hidden_one(int a)
+{
+    return a + LIMIT - 5;
+}
+int triple(int n)
+{
+    return 3 * hidden_one(n);
+}
+float half(float x) { return x / 2; }
+char next_letter(char c) { return c + 1; }
+void nobody_waits(int n) { count += n; }
+int counted(void) { return count; }
+----
+15 2.5 66
+3
+
+#### pointers and texts go to C
+use "WORK.C"
+let a = [5, 3, 9, 1]
+turn(@a[0], a.length)
+say a, sum_of(@a[1], 2)
+var least = 0
+var most = 0
+ends_of(@a[0], 4, @least, @most)
+say least, most
+say letters("hello", "l"), longest("ab", "abc"), letters(buffer("ball"), "l")
+let b = buffer(20)
+doubled(b, "ab")
+say b.to_text()
+let r = [1.5, 2.5]
+say total(@r[0], 2)
+say none_or("x"), none_or("")
+say is_null(nothing), is_null(@least)
+~~~~ WORK.C
+#include <string.h>
+void turn(int *a, int n)
+{
+    for (int i = 0, k = n - 1; i < k; i++, k--) {
+        int t = a[i];
+        a[i] = a[k];
+        a[k] = t;
+    }
+}
+int sum_of(const int a[], int n)
+{
+    int s = 0;
+    while (n--) {
+        s += *a++;
+    }
+    return s;
+}
+void ends_of(int *a, int n, int *least, int *most)
+{
+    *least = *most = *a;
+    for (int i = 1; i < n; i++) {
+        if (a[i] < *least) *least = a[i];
+        if (a[i] > *most) *most = a[i];
+    }
+}
+int letters(const char *s, const char *what)
+{
+    int n = 0;
+    for (; *s; s++) {
+        n += *s == *what;
+    }
+    return n;
+}
+const char *longest(const char *a, const char *b) { return strlen(a) > strlen(b) ? a : b; }
+void doubled(char *to, const char *s);
+void doubled(char *to, const char *s)
+{
+    strcpy(to, s);
+    strcat(to, s);
+}
+float total(float *x, int n)
+{
+    float t = 0;
+    for (int i = 0; i < n; i++) t += x[i];
+    return t;
+}
+char *none_or(const char *s) { return *s ? (char *)s : NULL; }
+int is_null(int *p) { return p == NULL; }
+----
+[1, 9, 3, 5] 12
+1 9
+2 abc 2
+abab
+4
+x nothing
+1 0
+
+#### a function in assembly
+use "ADD.ASM"
+say add3(1, 2, 3)
+let a = [7, 8]
+say second(@a[0])
+~~~~ ADD.ASM
+; int add3(int a, int b, int c);
+add3:
+        LD      A, [SP+2]
+        LD      B, [SP+4]
+        ADD     A, B
+        LD      B, [SP+6]
+        ADD     A, B
+        RET
+
+; int second(int *p);
+second:
+        LD      A, [SP+2]
+        LD      A, [A+2]
+        RET
+----
+6
+8
+
+#### functions of the library
+use "STDLIB.H"
+use "CTYPE.H"
+say atoi("42") + 1, isdigit("7".code()) <> 0
+fun abs(n: int) = "mine"
+say abs(3)
+----
+43 yes
+mine
+
+#### a change in C is a change
+use "SET.C"
+var x = 1
+let a = [1, 2]
+on change(x) from old do say "x", old, x
+on change(a) do say a
+put(@x, 5)
+put(@a[1], 6)
+if swap_in(@x, 7) = 5 then say "was 5"
+~~~~ SET.C
+void put(int *p, int n) { *p = n; }
+int swap_in(int *p, int n) { int old = *p; *p = n; return old; }
+----
+x 1 5
+[1, 6]
+x 5 7
+was 5
+
+#### the same names in several files
+use "ONE.C"
+use "TWO.C"
+let s1 = 1
+fun helper() = 100
+say one(), two(), s1 + helper()
+~~~~ ONE.C
+static int x1 = 10;
+static int helper(void) { return x1; }
+static const char *s1 = "one";
+int one(void) { return helper() + (s1[0] == 'o'); }
+~~~~ TWO.C
+static int x1 = 20;
+static int helper(void) { return x1; }
+static const char *s1 = "two";
+int two(void) { return helper() + (s1[0] == 't'); }
+----
+11 21 101
+
+#### printf and say keep their order
+use "PRINT.C"
+say "one"
+print_it("two")
+say "three"
+~~~~ PRINT.C
+#include <stdio.h>
+void print_it(const char *s) { printf("%s\n", s); }
+----
+one
+two
+three
+
+#### mistakes at the border
+use "NONE.C"
+use "ODD.TXT"
+use other
+use dates
+----
+A.TCT(1): error: there is no NONE.C beside the program or in C:\LIB
+A.TCT(2): error: 'use' takes a file with .C, .H or .ASM, or the name of a module without quotes
+A.TCT(3): error: there is no OTHER.TCT beside the program or in C:\LIB
+
+#### mistakes in calls
+use "ODD.C"
+say area(1)
+say sum(1)
+say plain("a")
+say plain(1, 2)
+let f = plain
+say plan(3)
+say secret(1)
+~~~~ ODD.C
+struct point { int x; int y; };
+int area(struct point *p) { return p->x * p->y; }
+int sum(int count, ...) { return count; }
+int plain(int a) { return a; }
+static int secret(int a) { return a; }
+----
+A.TCT(2): error: the argument p needs point?, found int
+A.TCT(3): error: sum in ODD.C cannot be called from here: Tercet has nothing for '...'
+A.TCT(4): error: the argument a needs int, found text; write int(x)
+A.TCT(5): error: plain takes 1 argument (a), and here are 2
+A.TCT(6): error: plain is a function in C; as a value write fn(a: int) -> plain(a)
+A.TCT(7): error: there is no function plan; is plain meant?
+A.TCT(8): error: there is no function secret
+
+#### a mistake in the C file
+use "BAD.C"
+say f(1)
+~~~~ BAD.C
+int f(int a)
+{
+    return b;
+}
+----
+BAD.C(3): error: 'b' is not declared
+
+#### words are no trytes
+use "FILL.C"
+let a = [1, 2, 3]
+var t: tryte = 5
+fill(@t, 3)
+~~~~ FILL.C
+void fill(char *p, int n) { while (n--) *p++ = 0; }
+----
+A.TCT(4): error: this pointer shows to a word, and the function in C wants trytes that stand side by side: buffer(n) has them
+[exit 1]
+
+#### a module brings its C along
+use tools
+say twice(21), once_more(2)
+~~~~ TOOLS.TCT
+use "TOOLS.C"
+fun twice(n: int) = double_it(n)
+~~~~ TOOLS.C
+int double_it(int n) { return 2 * n; }
+int once_more(int n) { return n; }
+----
+42 2
+
+#### a name that the assembler finds twice
+use "ONE.C"
+use "TWO.ASM"
+say one()
+~~~~ ONE.C
+int shared = 1;
+int one(void) { return shared; }
+~~~~ TWO.ASM
+        .data
+shared: .word 2
+        .text
+; int two(void);
+two:    RET
+----
+TWO.ASM(2): error: 'shared' is already defined at ONE.C(2). A name that starts with a dot is local to the label before it.
+
+#### the longest first line
+use "LONG.C"
+let f = a_function_with_a_long_name_12
+~~~~ LONG.C
+int a_function_with_a_long_name_12(int *a_parameter_with_a_long_name_1, int *a_parameter_with_a_long_name_2, int *a_parameter_with_a_long_name_3, float *a_parameter_with_a_long_name_4)
+{
+    return 0;
+}
+----
+A.TCT(2): error: a_function_with_a_long_name_12 is a function in C and no value; write a function of your own that calls it
+
+#### C calls a function value
+use "EACH.C"
+let a = [3, 1, 2]
+var sum = 0
+each(@a[0], a.length, fn(x: int) do
+    sum += x
+end fn)
+say sum
+sort_them(@a[0], a.length, fn(x, y) -> y - x)
+say a
+fun smaller(x: int, y: int) -> int = x - y
+sort_them(@a[0], a.length, smaller)
+say a
+fun adder(n: int) -> int
+    let more = fn(x: int) -> x + n
+    return twice(more, 1)
+end fun
+say adder(5), adder(6)
+say name_them("ab", fn(s, i) -> "{s}{i}!"), mix(fn(r, c) -> r * 2.0, 1.5)
+~~~~ EACH.C
+typedef int (*compare)(int, int);
+void each(int *a, int n, void (*f)(int x))
+{
+    while (n--) {
+        f(*a++);
+    }
+}
+void sort_them(int *a, int n, compare order)
+{
+    for (int i = 1; i < n; i++) {
+        for (int k = i; k > 0 && order(a[k - 1], a[k]) > 0; k--) {
+            int t = a[k];
+            a[k] = a[k - 1];
+            a[k - 1] = t;
+        }
+    }
+}
+int twice(int (*f)(int), int x) { return f(f(x)); }
+int name_them(const char *s, const char *(*make)(const char *, int))
+{
+    const char *made = make(s, 7);
+    int n = 0;
+    while (*made) n = 10 * n + (*made++ == '!');
+    return n;
+}
+float mix(float (*f)(float, char), float x) { return f(x, 'a'); }
+----
+6
+[3, 2, 1]
+[1, 2, 3]
+11 13
+1 3
+
+#### C calls a function by its name
+use "ORDER.C"
+var seen = 0
+fun price_of(what: text, count: int) -> int
+    seen += 1
+    return what.length * count
+end fun
+fun half(x: real) -> real = x / 2.0
+fun nobody()
+    seen += 10
+end fun
+on change(seen) do say "seen", seen
+say total(3)
+~~~~ ORDER.C
+#include <string.h>
+int price_of(const char *what, int count);
+extern float half(float x);
+void nobody(void);
+int strcmp(const char *a, const char *b);
+int total(int n)
+{
+    int sum = price_of("tea", n) + price_of("milk", 1) + (int)half(9.0);
+    nobody();
+    return sum;
+}
+----
+seen 1
+seen 2
+seen 12
+17
+
+#### a failure goes through C
+use "THROUGH.C"
+fun careful(n: int) -> int
+    try
+        return through(fn(x) do
+            if x > 2 then fail "too much"
+            return x * 2
+        end fn, n)
+    catch e
+        say e
+        return -1
+    end try
+end fun
+say careful(1), careful(3), careful(2)
+~~~~ THROUGH.C
+int through(int (*f)(int), int n) { return f(n) + 1; }
+----
+too much
+3 -1 5
+
+#### C keeps a function and calls it later
+use "LATER.C"
+fun begin()
+    let words = ["one", "two"]
+    var at = 0
+    remember(fn(n: int) do
+        say words[at], n
+        at += 1
+    end fn)
+end fun
+begin()
+var junk = [0]
+for i in 1..50
+    junk = list(200, i)
+end for
+collect()
+call_it(5)
+junk = list(200, 7)
+call_it(6)
+fun many() -> int
+    var sum = 0
+    for i in 1..300
+        sum += once_with(fn(x: int) -> x + i, 1)
+    end for
+    return sum
+end fun
+say many()
+~~~~ LATER.C
+static void (*kept)(int);
+void remember(void (*f)(int)) { kept = f; }
+void call_it(int n) { kept(n); }
+int once_with(int (*f)(int), int x) { return f(x); }
+----
+one 5
+two 6
+45450
+
+#### structs of C
+use "SHAPE.C"
+let p = point(x: 3, y: 4)
+say p, p.x, p.name, area(p)
+move(p, 10)
+p.y -= 1
+p.name = "corner"
+p.mark = 7
+p.size = 2.5
+say p, letters_of(p), p.name
+let q = nearest(p, point(1, 1))
+if q is not nothing then say q.x, q = p
+say nearest(nothing, nothing) is nothing
+let b = box()
+b.from.x = 5
+b.from.y = 6
+b.cells[2] = 9
+b.title.set_text("hi")
+say b.from, area(b.from), b.cells.count, sum_of_box(b), b.title.to_text(), b.title.count
+let points = [point(1, 2), point(3, 4)]
+say [c.x for c in points], points[1]
+let px = @p.x
+px.value = 100
+say area(p)
+~~~~ SHAPE.H
+#define CELLS 3
+struct point {
+    int x, y;
+    const char *name;
+    char mark;              /* no word: the next one is not even */
+    float size;
+};
+typedef struct box {
+    struct point from;
+    int cells[CELLS];
+    char title[2 * CELLS];
+    void (*draw)(void);
+} box_t;
+~~~~ SHAPE.C
+#include "SHAPE.H"
+#include <string.h>
+int area(const struct point *p) { return p->x * p->y; }
+void move(struct point *p, int by) { p->x += by; p->y += by; }
+int letters_of(struct point *p) { return strlen(p->name) + (p->mark == 7) + (p->size > 2.0) + sizeof(struct point); }
+struct point *nearest(struct point *a, struct point *b)
+{
+    return a == NULL ? b : b == NULL ? a : a->x < b->x ? a : b;
+}
+int sum_of_box(box_t *b) { return b->from.x + b->from.y + b->cells[0] + b->cells[2] + strlen(b->title); }
+----
+point(3, 4, nothing, 0, 0) 3 nothing 12
+point(13, 13, "corner", 7, 2.5) 17 corner
+1 no
+yes
+point(5, 6, nothing, 0, 0) 30 3 22 hi 6
+[1, 3] point(3, 4, nothing, 0, 0)
+1300
+
+#### a chain in the memory of C
+use "CHAIN.C"
+for w in ["one", "two", "three"]
+    push(w + "!")
+end for
+var junk = "x"
+for i in 1..60
+    junk = junk.repeat(1) + "y"
+end for
+collect()
+junk = "z".repeat(400)
+var at = head()
+while at is not nothing
+    write at.n, at.word ?? "?", ""
+    at = at.next
+end while
+say
+fun walk(l: link, deep: int) -> int = if deep > 5 then deep else walk(l, deep + 1)
+let h = head()
+if h is not nothing then say walk(h, 0)
+~~~~ CHAIN.C
+#include <stdlib.h>
+struct link {
+    char n;
+    struct link *next;
+    const char *word;
+};
+static struct link *first;
+static int count;
+void push(const char *word)
+{
+    struct link *l = malloc(sizeof(struct link));
+    l->n = ++count;
+    l->word = word;
+    l->next = first;
+    first = l;
+}
+struct link *head(void) { return first; }
+----
+3 three! 2 two! 1 one! 
+6
+
+#### a change in a struct is a change
+use "TURN.C"
+let w = wheel(1)
+on change(w.angle) from old do say old, "->", w.angle
+turn(w)
+w.angle = 9
+turn(w)
+once w.angle > 100 do say "far"
+spin(w)
+~~~~ TURN.C
+struct wheel { int angle; };
+void turn(struct wheel *w) { w->angle++; }
+void spin(struct wheel *w) { w->angle = 200; }
+----
+1 -> 2
+2 -> 9
+9 -> 10
+10 -> 200
+far
+
+#### an event goes to C
+use "LOG.C"
+class Order
+    let id: int
+    var paid = no
+    var sum = 0
+    new(id)
+end class
+var jar = 20
+on write(jar) as w do say "never"
+on write(jar) do log_it(event)
+jar = 15
+jar -= 1
+let o = Order(7)
+o.sum = 50
+say order_line(o)
+~~~~ LOG.C
+#include <stdio.h>
+struct event { const char *how; int line; int value; int old; };
+struct order { int id; int sum; };
+void log_it(const struct event *e)
+{
+    printf("%s in line %d: %d, was %d\n", e->how, e->line, e->value, e->old);
+}
+int order_line(struct order *o) { return 1000 * o->id + o->sum; }
+----
+never
+write in line 11: 15, was 20
+never
+write in line 12: 14, was 15
+7050
+
+#### a pointer from C
+use "TABLE.C"
+let t = squares()
+if t is not nothing
+    say t.value, t.count
+    let all = t.span(5)
+    say [all[i] for i in 0..4], all.count
+    all[1] = 100
+end if
+say second()
+~~~~ TABLE.C
+static int table[5] = { 0, 1, 4, 9, 16 };
+int *squares(void) { return table; }
+int second(void) { return table[1]; }
+----
+0 1
+[0, 1, 4, 9, 16] 5
+100
+
+#### mistakes with structs and functions
+use "ODD.C"
+let a = thing(1)
+say a.f
+let b = thing(what: 1)
+a.inner = a.inner
+say area(a)
+let u = unknown_one
+say call(fn(x: text) -> 1)
+say call(3)
+fun price(n: text) -> int = 1
+fun other(n: int) = n
+~~~~ ODD.C
+union either { int a; float b; };
+struct small { int z; };
+struct thing { int n; int **f; struct small inner; };
+struct bad { union either e; };
+int area(struct bad *b) { return 0; }
+int call(int (*f)(int)) { return f(1); }
+int price(int n);
+int other(int n, int m);
+int use_them(void) { return price(1) + other(1, 2); }
+----
+A.TCT(3): error: Tercet has nothing for the field f of thing
+A.TCT(4): error: thing has no argument what
+A.TCT(5): error: inner is a part of the struct and gets no other value as a whole; set what is in it
+A.TCT(6): error: the argument b needs bad?, found thing
+A.TCT(7): error: unknown_one is not known here
+A.TCT(8): error: the argument f needs (fn(int) -> int)?, found fn(text) -> int
+A.TCT(9): error: the argument f needs (fn(int) -> int)?, found int
+A.TCT(10): error: price is announced in line 7 of ODD.C, and here the argument n is text, not int
+A.TCT(11): error: other is announced in line 8 of ODD.C, and here it has another number of arguments
+
+#### on write sees what C has done
+use "SET.C"
+var x = 1
+var y = 1
+on write(x) do say "x", event.line, event.old, event.value
+class Box
+    var n = 0
+end class
+let b = Box()
+on write(b.n) do say "n", event.line, event.value
+put(@x, 5)
+put(@x, 5)
+put(@y, 5)
+put(@b.n, 6)
+fun next() -> int
+    x += 1
+    return x
+end fun
+put(@x, next())
+twice(@x, fn() do
+    x = 50
+end fn)
+~~~~ SET.C
+void put(int *p, int n) { *p = n; }
+void twice(int *p, void (*f)(void)) { *p = 62; f(); *p = 63; }
+----
+x 10 1 5
+n 13 6
+x 15 5 6
+x 19 6 62
+x 20 62 50
+x 19 50 63
+
+#### one write is told once, for the class that has the field
+use "SET.C"
+class Shape
+    var name = ""
+end class
+class Circle is Shape
+    var r = 0
+end class
+class Square is Shape
+    var side = 0
+end class
+let c = Circle()
+let s = Square()
+on data(x) as Shape do say x.how, x.member, x.old, x.new, x.line
+let p = @c.r
+let q = @s.side
+p.value = 5
+q.value = 6
+set5(p)
+set5(q)
+~~~~ SET.C
+void set5(int *p) { *p = 7; }
+----
+changed r 0 5 16
+changed side 0 6 17
+changed r 5 7 18
+changed side 6 7 19
+
+#### structs that C keeps to itself
+use "OPEN.C"
+let a = open_it(1)
+let b = open_it(2)
+say a = b, a = open_it(1), a is nothing
+if a is not nothing then say number_of(a), text(a).starts("handle")
+~~~~ OPEN.C
+struct handle;
+struct handle *open_it(int n);
+int number_of(struct handle *h);
+static int all[9];
+struct handle *open_it(int n) { all[n] = n; return (struct handle *)&all[n]; }
+int number_of(struct handle *h) { return *(int *)h; }
+----
+no yes no
+1 yes
+
+#### C calls back in many ways, and nothing is told twice or lost
+use "BACK.C"
+class Meter
+    var level = 0
+    on write(level) do say "level", level
+end class
+var x = 0
+var all: list of Meter = []
+on write(x) do say "x", event.old, event.value
+let p = @x
+fun make() -> Meter
+    let m = Meter()
+    all.add(m)
+    let q = @m.level
+    return m
+end fun
+set_behind(p, 5, fn() do
+    make()
+end fn)
+set_behind(p, 6, fn() do
+    try
+        set_behind(p, 7, fn() do
+            fail "no"
+        end fn)
+    catch e
+        say e
+    end try
+    x = 8
+end fn)
+~~~~ BACK.C
+void set_behind(int *p, int value, void (*f)(void)) { f(); *p = value; }
+----
+x 0 5
+no
+x 5 8
+x 8 6
+
+#### long names
+use "NAMES.C"
+fun price(a_name_that_is_so_long_that_nobody_would_ever_write_it_down: map of text to list of (text, decimal, decimal, decimal, real)) -> int = 1
+~~~~ NAMES.C
+int price(int a);
+int call(void) { return price(1); }
+----
+A.TCT(2): error: price is announced in line 1 of NAMES.C, and here the argument a_name_that_is_so_long_that_nobody_would_ever_write_it_down is map of text to list of (text, decimal, decimal, decimal, re, not int

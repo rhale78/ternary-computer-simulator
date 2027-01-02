@@ -344,7 +344,11 @@ internal sealed partial class Parser
         public bool IsTypedef;
         public bool IsStatic;
         public bool IsExtern;
+        public bool IsConst;
     }
+
+    /// <summary>Whether the object is const that <see cref="ParseDeclarator"/> has read: of <c>const char *const p</c>, the second const counts.</summary>
+    private bool _isConst;
 
     private Specifiers ParseSpecifiers()
     {
@@ -369,6 +373,7 @@ internal sealed partial class Parser
                     Advance();
                     continue;
                 case "const" or "register" or "auto":
+                    result.IsConst |= _token.Text == "const";
                     Advance();
                     continue;
                 case "volatile":
@@ -429,6 +434,7 @@ internal sealed partial class Parser
         }
         type ??= CType.Int;
         result.Type = isVolatile ? type.AsVolatile() : type;
+        result.IsConst &= !isVolatile;
         return result;
     }
 
@@ -597,8 +603,10 @@ internal sealed partial class Parser
         while (Accept("*"))
         {
             type = Checked(CType.PointerTo(type));
+            _isConst = false;
             while (At("const") || At("volatile"))
             {
+                _isConst |= At("const");
                 if (At("volatile"))
                 {
                     type = type.AsVolatile();
@@ -619,7 +627,9 @@ internal sealed partial class Parser
                 throw Fail("a ) is missing in this declaration");
             }
             GoTo(close + 1);
+            bool isConst = _isConst;
             CType outer = ParseSuffix(type, out List<(Token, Parameter)>? outerParameters);
+            _isConst = isConst;
             int end = _next - 1;
             GoTo(start);
             (Token? name, CType inner, List<(Token, Parameter)>? innerParameters) = ParseDeclarator(outer);
@@ -634,7 +644,9 @@ internal sealed partial class Parser
             own = _token;
             Advance();
         }
+        bool constant = _isConst;
         CType full = ParseSuffix(type, out List<(Token, Parameter)>? parameters);
+        _isConst = constant;
         return (own, full, parameters);
     }
 
@@ -838,6 +850,7 @@ internal sealed partial class Parser
         }
         while (true)
         {
+            _isConst = specifiers.IsConst;
             (Token? at, CType type, List<(Token At, Parameter Parameter)>? parameters) = ParseDeclarator(specifiers.Type);
             if (at is null)
             {
@@ -933,6 +946,7 @@ internal sealed partial class Parser
                 return;
             }
             symbol = old;
+            symbol.IsConstant &= _isConst;
             if (old.Type.Kind == TypeKind.Array && old.Type.Length < 0)
             {
                 old.Type = type;
@@ -948,6 +962,7 @@ internal sealed partial class Parser
                 File = at.File,
                 Line = at.Line,
                 IsStatic = specifiers.IsStatic,
+                IsConstant = _isConst,
                 Label = specifiers.IsStatic ? PrivateLabel(name) : name,
             };
             _global.Names[name] = symbol;

@@ -36,14 +36,14 @@ export function Compare() {
   const measure = async (): Promise<void> => {
     const present = useMachine.getState().status?.features ?? ALL_ON;
     const runs = mode === 'up' ? stepsUp() : mode === 'down' ? stepsDown() : mode === 'now' ? [present] : own;
-    // The processor stays the one that is built in. Its adder changes only how fast the clock could be, its caches change the cycles.
-    const { fastAdder, largeCache } = present;
+    // The processor stays the one that is built in. Its adder changes only how fast the clock could be, its caches and its page guard change the cycles.
+    const { fastAdder, largeCache, largeGuard } = present;
     setBusy(true);
     setProblem('');
     const control = new AbortController();
     abort.current = control;
     try {
-      const answer = await api.post<BenchResult[]>('/bench', { program: typed, features: runs.map((run) => ({ ...run, fastAdder, largeCache })) }, control.signal);
+      const answer = await api.post<BenchResult[]>('/bench', { program: typed, features: runs.map((run) => ({ ...run, fastAdder, largeCache, largeGuard })) }, control.signal);
       if (!control.signal.aborted) {
         setResults({ mode, runs: answer });
       }

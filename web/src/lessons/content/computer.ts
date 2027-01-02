@@ -205,7 +205,7 @@ export const COMPUTER: Lesson[] = [
           is all the processor writes. It never touches a single dot.
 
           The number is the one from Unicode, so H is 72. Three trits choose one of 27 colours for the character, three more one for the ground
-          behind it, and the last three make it underlined, blinking, bold or dim.`,
+          behind it, and the last three make it underlined or struck through, blinking or italic, bold or dim.`,
         actions: [{ label: 'Show the video chip', run: [{ do: 'views', views: ['lessons', 'explorer'] }, { do: 'circuit', path: 'u8' }] }],
         widget: {
           kind: 'quiz',

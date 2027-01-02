@@ -1,16 +1,16 @@
 gate-full-adder.svg	Full adder (gate level); 5 parts; netlist of module FullAdder
 gate-ripple-adder-3.svg	Ripple adder of three trits (gate level); 3 parts; netlist of module RippleAdder3
 gate-word-register.svg	Word register: 18 trits (gate level); 4 parts; netlist of module WordRegister
-gate-port-decoder.svg	Port decoder of U2 (gate level); 39 parts; netlist of module PortDecoder
-gate-bus-unit.svg	Bus unit of U1 (gate level); 30 parts; netlist of module BusUnit
+gate-port-decoder.svg	Port decoder of U2 (gate level); 40 parts; netlist of module PortDecoder
+gate-bus-unit.svg	Bus unit of U1 (gate level); 31 parts; netlist of module BusUnit
 gate-logic-unit.svg	Logic unit of the ALU (gate level); 15 parts; netlist of module LogicUnit
 gate-interrupt-line.svg	One interrupt line of U9 or U24 (gate level); 6 parts; netlist of module InterruptLine
-gate-hazard-unit.svg	Hazard unit of the T18 (gate level); 7 parts; netlist of module HazardUnit
+gate-hazard-unit.svg	Hazard unit of the T18 (gate level); 9 parts; netlist of module HazardUnit
 gate-condition-check.svg	Condition check of jumps (gate level); 6 parts; netlist of module ConditionCheck
 block-alu.svg	ALU (block level); 27 parts; netlist of module Alu, one level
-block-core.svg	T18 core: the five stages (block level); 38 parts; netlist of module Core, one level
-chip-u1-t18.svg	U1 T18 processor (block level); 6 parts; netlist of module T18, one level
-chip-u2-system-controller.svg	U2 system controller (block level); 8 parts; netlist of module SystemController, one level
+block-core.svg	T18 core: the five stages (block level); 40 parts; netlist of module Core, one level
+chip-u1-t18.svg	U1 T18 processor (block level); 8 parts; netlist of module T18, one level
+chip-u2-system-controller.svg	U2 system controller (block level); 7 parts; netlist of module SystemController, one level
 chip-u3-memory-controller.svg	U3 memory controller (block level); 19 parts; netlist of module MemoryController, one level
 chip-u4-u6-ram-bank.svg	U4, U5, U6 RAM bank (macro); 0 parts; netlist of module RamBank, one level
 chip-u20-u22-upper-ram-bank.svg	U20, U21, U22 upper RAM bank (macro); 0 parts; netlist of module UpperRamBank, one level
@@ -29,8 +29,10 @@ chip-u18-pins.svg	U18 general-purpose pins (block level); 14 parts; netlist of m
 chip-u19-block-mover.svg	U19 block mover (block level); 26 parts; netlist of module BlockMover, one level
 chip-u23-clock.svg	U23 clock and calendar (block level); 23 parts; netlist of module RealTimeClock, one level
 chip-u25-math.svg	U25 math chip (block level); 33 parts; netlist of module MathChip, one level
+chip-u26-watch.svg	U26 bus watcher (block level); 29 parts; netlist of module BusWatcher, one level
+chip-u27-binary.svg	U27 binary coprocessor (block level); 15 parts; netlist of module BinaryChip, one level
 board.svg	Board overview with buses; taps from the netlist of TERN1, boxes placed by hand
-board-wires.svg	Wire table of the board: 72 shared wires
+board-wires.svg	Wire table of the board: 79 shared wires
 transistors/AND2.svg	AND2: transistor level, from tern export transistors
 transistors/AND2-states.svg	AND2: conduction states from the switch solver (4 input combinations)
 transistors/AND3.svg	AND3: transistor level, from tern export transistors

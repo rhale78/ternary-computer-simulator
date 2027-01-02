@@ -67,19 +67,23 @@ public sealed class StreamWindowTests(ITestOutputHelper output)
     }
 
     /// <summary>A whole program: the disks of both computers have a part in it.</summary>
-    [Fact]
-    public void Cycles_for_each_tryte_of_net_copy()
+    [Theory]
+    [InlineData("cc.exe")]
+    [InlineData("text.txt")]
+    public void Cycles_for_each_tryte_of_net_copy(string file)
     {
-        NetworkGroup group = new(ShellSystem.Boot(), ShellSystem.Boot());
+        NetworkGroup group = new(ShellSystem.Boot((@"C:\BIN\TEXT.TXT", new string('t', 60_000))), ShellSystem.Boot());
         group.Stations[0].Session.Type("net share c:\\bin\n");
         group.Expect(1, "Ctrl+C ends it");
         group.Run(2, "cd \\t");
+        // NET and its shared libraries come from the disk once. This is about the copying (2027-01-02).
+        group.Run(2, "net");
         long before = group.Stations[1].Session.Computer.Cpu.Cycles;
-        string shown = group.Run(2, "net copy 1:cc.exe c:\\t", 4_000_000_000);
+        string shown = group.Run(2, $"net copy 1:{file} c:\\t", 4_000_000_000);
         long cycles = group.Stations[1].Session.Computer.Cpu.Cycles - before;
         int trytes = int.Parse(Regex.Match(shown, @"(\d+) trytes\s*$").Groups[1].Value);
         output.WriteLine($"MEASURED net copy: {trytes} trytes, {cycles} cycles, {(double)cycles / trytes:F0} cycles a tryte");
-        Assert.InRange(cycles / trytes, 1, 200);
+        Assert.InRange(cycles / trytes, 1, file == "text.txt" ? 65 : 78);
     }
 
     // ------------------------------------------------------------------------------------------ the window
@@ -89,7 +93,10 @@ public sealed class StreamWindowTests(ITestOutputHelper output)
     private const string Good = "48600 trytes, right";
 
     /// <summary>Kind and number of a frame of a stream: {to, from, to port, from port, kind, id, number ...}.</summary>
-    private static bool Is(short[] frame, int kind) => frame.Length > 7 && frame[4] == kind;
+    private static bool Is(short[] frame, int kind) => frame.Length > 7 && frame[4] > 0 && frame[4] % 27 == kind;
+
+    /// <summary>More about the kind since 2027-01-01: no ACK is wanted for this block.</summary>
+    private static bool IsQuiet(short[] frame) => frame[4] >= 729;
 
     [Fact]
     public void Several_blocks_are_under_way_and_never_more_than_the_window()
@@ -107,6 +114,38 @@ public sealed class StreamWindowTests(ITestOutputHelper output)
         };
         Assert.Contains(Good, group.Run(2, @"t\c", 4_000_000_000));
         Assert.Equal(Window, most);
+    }
+
+    /// <summary>{to, from, to port, from port} and five trytes of net.c come before the data, and the check of the chip behind them.</summary>
+    [Fact]
+    public void Blocks_fill_a_whole_datagram()
+    {
+        NetworkGroup group = Ready(SendAll, TakeAll);
+        int largest = 0;
+        group.Route = frame =>
+        {
+            largest = Is(frame, Data) ? Math.Max(largest, frame.Length - 10) : largest;
+            return [frame];
+        };
+        Assert.Contains(Good, group.Run(2, @"t\c", 4_000_000_000));
+        Assert.Equal(354, largest);
+    }
+
+    /// <summary>dos_millis goes from the largest number to the smallest after 53.8 hours. Blocks that get lost before, then or afterwards are sent again all the same.</summary>
+    [Theory]
+    [InlineData(19_371_024 - 150)]
+    [InlineData(19_371_024 + 100)]
+    public void A_computer_that_has_run_for_days_sends_again(int ticks)
+    {
+        NetworkGroup group = Ready(SendAll, TakeAll);
+        foreach (ShellSystem station in group.Stations)
+        {
+            station.Session.Computer.Memory.WriteWord(SystemBuilder.KernelBase + Kernel.TestSystem.KernelSymbols.Find("ticks")!.Value, ticks);
+        }
+        // The last block before a pause is lost: no later one can tell that it is missing, so only the clock can.
+        int number = 0;
+        group.Route = frame => Is(frame, Data) && ++number % 9 < 3 ? [] : [frame];
+        Assert.Contains(Good, group.Run(2, @"t\c", 4_000_000_000));
     }
 
     [Fact]
@@ -222,7 +261,11 @@ public sealed class StreamWindowTests(ITestOutputHelper output)
             while (1) {
                 int until = dos_millis() + 500;
                 say(kind, number, from, count);
-                while (dos_millis() < until) if (hear(until - dos_millis()) == 6 && m.data[2] == number) return;
+                while (dos_millis() < until) {
+                    int got = hear(until - dos_millis());
+                    if (got == 6 && m.data[2] == number) return;
+                    if (got == 4 || got == 5) say(6, m.data[2], NULL, 0);      /* its ACK was lost: the old version answered that at any time */
+                }
             }
         }
         int main(void)
@@ -252,9 +295,12 @@ public sealed class StreamWindowTests(ITestOutputHelper output)
         }
         """;
 
+    // 2027-01-01: one loss was tried, every 17th. With every 21st the peer above did not answer a repeated block, as the real one did.
     [Theory]
     [InlineData(0)]
+    [InlineData(13)]
     [InlineData(17)]
+    [InlineData(21)]
     public void An_old_computer_is_still_understood(int loseEvery)
     {
         string client = Start + "int main(void) {\nint n, all = 0;\nfill(1, 19683);\nif (stream_open(&s, 1, 9) < 0) return 1;\nstream_write(&s, a, 24300);\nstream_end(&s);\n"
@@ -266,6 +312,27 @@ public sealed class StreamWindowTests(ITestOutputHelper output)
         group.Route = frame => loseEvery > 0 && ++number % loseEvery == 0 ? [] : [frame];
         Assert.Contains("new: 24300 right", group.Run(2, @"t\c", 4_000_000_000));
         Assert.Contains("old: 24300 right", group.Stations[0].Screen);
+    }
+
+    /// <summary>For two hours of 2027-01-01 there was a version that takes 354 trytes and knows nothing of packed blocks, quiet ones and the sum of words.</summary>
+    [Fact]
+    public void Who_only_takes_larger_blocks_gets_plain_ones()
+    {
+        string client = Start + "int main(void) {\nint n, all = 0;\nfill(1, 200);\nif (stream_open(&s, 1, 9) < 0) return 1;\nstream_write(&s, a, 24300);\nstream_end(&s);\n"
+            + "while ((n = stream_read(&s, b + all, ALL - all)) > 0) all += n;\nprintf(\"new: %d %s\", all, s.error ? \"error\" : \"good\");\nstream_close(&s);\nreturn 0;\n}\n";
+        NetworkGroup group = new(ShellSystem.Boot((@"C:\T\S.EXE", OldPeer.Replace("say(2, 0, NULL, 0);", "say(2, 354, NULL, 0);"))), ShellSystem.Boot((@"C:\T\C.EXE", client)));
+        group.Stations[0].Session.Type("t\\s\n");
+        group.Expect(1, "ready");
+        int kinds = 0;
+        int longest = 0;
+        group.Route = frame =>
+        {
+            kinds = Math.Max(kinds, frame.Length > 4 ? frame[4] : 0);
+            longest = Math.Max(longest, frame.Length);
+            return [frame];
+        };
+        Assert.Contains("new: 24300 good", group.Run(2, @"t\c", 4_000_000_000));
+        Assert.Equal((6, 364), (kinds, longest));
     }
 
     /// <summary>Whoever confirms a block that was never sent is not believed: the sender goes on waiting for the three that were.</summary>

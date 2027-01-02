@@ -2,12 +2,15 @@ using TernarySim.Core;
 
 namespace TernarySim.Toolchain.Formats;
 
-/// <summary>The .EXE layout of docs/spec/03-toolchain.md: a 27-tryte header, the image, then the relocation table.</summary>
+/// <summary>The .EXE layout of docs/spec/03-toolchain.md: a 27-tryte header, the image, the relocation table, then the shared libraries.</summary>
 public sealed class ExecutableFile
 {
     public const int HeaderSize = 27;
     public const int FormatVersion = 1;
     public const int DefaultStackSize = 6561;
+
+    /// <summary>The kernel has room for so many, see NBINDING in os/kernel/kernel.h.</summary>
+    public const int MaxLibraries = 9;
 
     private const short Magic0 = (short)'T';
     private const short Magic1 = (short)'X';
@@ -35,9 +38,18 @@ public sealed class ExecutableFile
     /// <summary>Image offsets of the words that hold an address. The loader adds the load address to each.</summary>
     public int[] Relocations { get; init; } = [];
 
+    /// <summary>The shared libraries that the program needs.</summary>
+    public IReadOnlyList<LibraryUse> Libraries { get; init; } = [];
+
+    /// <summary>Only while a library is built: words among the first values of its variables that hold an address in the shared part.</summary>
+    public int[] SharedAddresses { get; init; } = [];
+
+    /// <summary>Only while a library is built: words among the first values of its variables that hold the address of a variable.</summary>
+    public int[] OwnAddresses { get; init; } = [];
+
     public short[] ToTrytes()
     {
-        short[] file = new short[HeaderSize + Image.Length + (2 * Relocations.Length)];
+        short[] file = new short[HeaderSize + Image.Length + (2 * Relocations.Length) + Libraries.Sum(LibraryFile.SizeOf)];
         file[0] = Magic0;
         file[1] = Magic1;
         PutWord(file, 2, FormatVersion);
@@ -50,6 +62,8 @@ public sealed class ExecutableFile
         PutWord(file, 16, IsTrusted ? 1 : 0);
         PutWord(file, 18, HasWindows ? 1 : 0);
         PutWord(file, 20, IsChecked ? 1 : 0);
+        file[22] = (short)Libraries.Count;
+        PutWord(file, 23, Libraries.Sum(use => use.VariablesSize));
         Image.CopyTo(file, HeaderSize);
         int position = HeaderSize + Image.Length;
         foreach (int offset in Relocations)
@@ -57,6 +71,7 @@ public sealed class ExecutableFile
             PutWord(file, position, offset);
             position += 2;
         }
+        LibraryFile.PutUses(file, ref position, Libraries);
         return file;
     }
 
@@ -106,6 +121,11 @@ public sealed class ExecutableFile
             }
             relocations[i] = offset;
         }
+        int next = HeaderSize + imageSize + (2 * relocationCount);
+        if (trytes[22] is < 0 or > MaxLibraries)
+        {
+            throw new InvalidDataException($"Damaged program: it wants {trytes[22]} shared libraries, and 0 to {MaxLibraries} are possible.");
+        }
         return new ExecutableFile
         {
             Image = trytes.Slice(HeaderSize, imageSize).ToArray(),
@@ -116,6 +136,7 @@ public sealed class ExecutableFile
             IsTrusted = GetWord(trytes, 16) != 0,
             HasWindows = GetWord(trytes, 18) != 0,
             IsChecked = GetWord(trytes, 20) != 0,
+            Libraries = LibraryFile.GetUses(trytes, ref next, trytes[22], imageSize),
             Relocations = relocations,
         };
     }

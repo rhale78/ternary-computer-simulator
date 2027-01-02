@@ -14,6 +14,8 @@ public sealed class DebugTests(ITestOutputHelper log)
     private const int F9 = KeyMap.F1 + 8;
     private const int F10 = KeyMap.F1 + 9;
     private const int Down = 40;
+    private const int Up = 38;
+    private const int Right = 39;
 
     private const string Program = """
         class Order
@@ -58,6 +60,18 @@ public sealed class DebugTests(ITestOutputHelper log)
         }
     }
 
+    /// <summary>A pointer is shown with its address and with what stands there.</summary>
+    [Fact]
+    public void A_pointer_is_shown_with_what_it_shows_to()
+    {
+        ShellSystem system = Open("var x = 7\nlet p = @x\nlet a = [\"q\"]\nlet w = @a[0]\nsay p.value, w.value\n");
+        Lines(system, 4);
+        system.Session.Press(F10, ctrl: true);
+        system.Expect("In the program", 3_000_000_000);
+        system.Expect(" -> 7", 3_000_000_000);
+        system.Expect(" -> \"q\"", 3_000_000_000);
+    }
+
     [Fact]
     public void Steps_go_into_a_function_and_show_its_variables()
     {
@@ -88,6 +102,89 @@ public sealed class DebugTests(ITestOutputHelper log)
         system.Session.Press(27);
         system.Expect("var count = 1");
         Assert.DoesNotContain("Variables", system.Screen);
+    }
+
+    private const string Changing = """
+        class Box
+            var weight: int
+            new(weight)
+        end class
+        fun work(n: int) -> int
+            var part = n
+            for i in 1..3
+                part = part + i
+            end for
+            return part
+        end fun
+        fun heavier(b: Box)
+            b.weight = b.weight + 10
+        end fun
+        var count = 1
+        var words = ["a"]
+        let box = Box(5)
+        let first = "x"
+        for i in 1..3
+            count = 1
+        end for
+        words.add("b")
+        count = 7
+        heavier(box)
+        let sum = work(1)
+        say "done", sum
+        """;
+
+    /// <summary>The cursor stands on a variable, and Ctrl+F9 lets the program run until it is another one.</summary>
+    [Theory]
+    [InlineData(14, "Ln 24 ", "count changed in line 23, was 1")]
+    [InlineData(15, "Ln 23 ", "words changed in line 22, was [\"a\"]")]
+    [InlineData(16, "Ln 25 ", "box changed in line 13, was Box(weight: 5)")]
+    public void It_stops_when_a_variable_changes(int line, string where, string says)
+    {
+        ShellSystem system = Open(Changing);
+        Lines(system, 17);
+        system.Session.Press(F10, ctrl: true);
+        system.Expect("In the program", 3_000_000_000);
+        system.Expect("Ln 18 ");
+        for (int i = 17; i > line; i--)
+        {
+            system.Session.Press(Up);
+        }
+        for (int i = 0; i < 4; i++)
+        {
+            system.Session.Press(Right);
+        }
+        system.Session.Press(F9, ctrl: true);
+        system.Expect("The program stops when ");
+        system.Session.Press(F5);
+        system.Expect(says, 1_000_000_000);
+        system.Expect(where);
+        system.Session.Press(F5);
+        system.Expect("P.TCT has ended with code 0", 1_000_000_000);
+        Assert.Contains("done 7", system.Screen);
+    }
+
+    /// <summary>A variable of a function is over when the function is.</summary>
+    [Fact]
+    public void It_says_when_the_variable_is_over()
+    {
+        ShellSystem system = Open(Changing);
+        Lines(system, 9);
+        system.Session.Press(F9);
+        system.Session.Press(F5);
+        system.Expect("In work, called from line 25", 3_000_000_000);
+        system.Session.Press(Up);
+        system.Session.Press(Up);
+        for (int i = 0; i < 9; i++)
+        {
+            system.Session.Press(Right);
+        }
+        system.Session.Press(F9, ctrl: true);
+        system.Expect("The program stops when part changes");
+        system.Session.Press(F5);
+        system.Expect("part is over", 1_000_000_000);
+        system.Expect("Ln 26 ");
+        system.Session.Press(F9, ctrl: true);
+        system.Expect("There is no variable");
     }
 
     [Fact]

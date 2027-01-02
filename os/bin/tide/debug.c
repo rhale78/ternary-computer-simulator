@@ -30,6 +30,8 @@ static int to_the_end;                 /* nobody goes step by step: what it wrot
 
 /* --- breakpoints --- */
 
+static int *text_there(int *text);
+
 static int find_break(struct doc *d, int line)
 {
     for (int i = 0; i < break_count; i++) {
@@ -43,6 +45,83 @@ static int find_break(struct doc *d, int line)
 int has_break(struct doc *d, int line)
 {
     return find_break(d, line) >= 0;
+}
+
+/* --- a variable that is watched --- */
+
+static char before[60];                /* its value at the last stop, as the list shows it */
+
+/* The line "name = value" of the variable, or NULL. */
+static char *value_of(const char *name)
+{
+    static char found[60];
+    char *lines[60];
+    int length = strlen(name);
+    int count = text_lines(text_there(block->values), lines, 60);
+    char *result = NULL;
+    while (count) {
+        char *s = lines[--count];
+        if (strncmp(s, name, length) == 0 && strncmp(s + length, " = ", 3) == 0) {
+            strlcpy(found, s + length + 3, sizeof(found));     /* those of the function stand before those of the program */
+            result = found;
+        }
+        free(s);
+    }
+    return result;
+}
+
+void toggle_change(void)
+{
+    char name[DEBUG_NAME];
+    char text[100];
+    char *value;
+    int from;
+    int to;
+    if (debug_state != DEBUG_STOPPED) {
+        message("Stop when it changes", "This works while the program is stopped, because only then\nits variables are there. F8 starts it and stops at the first line.", "&OK");
+        return;
+    }
+    if (block->wanted[0]) {
+        block->wanted[0] = 0;
+        status("The program does not look at a variable any more.");
+        return;
+    }
+    word_at(view->cursor, &from, &to);
+    to = to - from < DEBUG_NAME ? to : from;
+    name[text_copy(view->doc->text, from, name, to - from)] = 0;
+    value = name[0] ? value_of(name) : NULL;
+    if (value == NULL) {
+        status("There is no variable at the cursor that is known in this line.");
+        return;
+    }
+    strcpy(before, value);
+    strcpy(block->wanted, name);
+    snprintf(text, sizeof(text), "The program stops when %s changes. F5 lets it run, Ctrl+F9 ends this.", name);
+    status(text);
+}
+
+/* Why it stands here, when that was not a line. */
+static void say_change(void)
+{
+    char text[55];                     /* beside it stand line and column */
+    char *value;
+    if (block->wanted[0] == 0) {
+        return;
+    }
+    if (block->why == DEBUG_OVER) {
+        snprintf(text, sizeof(text), "%s is over, was %s", block->wanted, before);
+        block->wanted[0] = 0;
+        status(text);
+        return;
+    }
+    if (block->why == DEBUG_CHANGED) {
+        snprintf(text, sizeof(text), "%s changed in line %d, was %s", block->wanted, block->made, before);
+        status(text);
+    }
+    value = value_of(block->wanted);
+    if (value) {
+        strcpy(before, value);
+    }
 }
 
 int is_here(struct doc *d, int line)
@@ -279,6 +358,7 @@ static void has_stopped(void)
     repaint_lines(program, old, old);
     repaint_lines(program, here, here);
     status("");                        /* the keys of the debugger stand there */
+    say_change();
 }
 
 /* Something may have happened while the editor was busy with other things. Returns 0 when the program goes on. */

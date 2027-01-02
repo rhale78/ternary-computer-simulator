@@ -22,14 +22,14 @@ Lessons 10 and 11. Closed book. A calculator is allowed. Tick one answer for eac
    - b) 62
    - c) 56
 
-4. Filling 1,000 trytes took 4,021 cycles with a loop and 1,454 with the block mover. The mover was about (1 point)
-   - a) 2.8 times as fast
+4. Filling 1,000 trytes took 4,021 cycles with a loop and 1,387 with the block mover. The mover was about (1 point)
+   - a) 2.9 times as fast
    - b) 10 times as fast
    - c) the same speed
 
-5. While the block mover works, the processor on this board advanced (1 point)
+5. While the block mover works, a loop that lies in the instruction cache and touches no memory advances on this board (1 point)
    - a) at full speed
-   - b) at about a fifth of its speed
+   - b) at about a quarter of its speed
    - c) not at all
 
 6. With IVEC = 2916, the slot of `INT 7` is (1 point)

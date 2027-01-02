@@ -113,7 +113,7 @@ export const VIDEO_CIRCUIT: Diagram<CircuitFacts> = {
     clock_amplifiers: { title: 'to all registers', about: 'Clock and reset go to every register of the chip. Those wires are in the view Circuit and not drawn here.', at: [440, 952, 200, 44], pins: { RST: ['S', 60], CLK: ['S', 140] } },
     fetched_trytes: { title: '27 flip-flops', about: 'Keep the three trytes that came out of the memory at the last clock edge.', at: [430, 185, 170, rowsHigh(3)], pins: { IN: ['W', 35], OUT: ['S', 85] } },
     character_memory: { title: 'the shapes of the letters', about: 'Gives one row of nine dots for the character. This is an array, not a circuit.', at: [430, 310, 170, rowsHigh(2)], pins: { CHARACTER: ['N', 85], ROW: ['E', 30], DOTS: ['S', 85] } },
-    style: { title: 'cursor and underline', about: 'Hides, thickens, underlines or inverts the nine dots, and draws the cursor.', at: [430, 415, 170, rowsHigh(2)], pins: { DOTS: ['N', 85], STYLE: ['W', 25], SHAPE: ['W', 45], HERE: ['E', 20], OUT: ['S', 85] } },
+    style: { title: 'cursor and underline', about: 'Leans, hides, thickens, underlines or inverts the nine dots, and draws the cursor.', at: [430, 415, 170, rowsHigh(2)], pins: { DOTS: ['N', 85], STYLE: ['W', 25], SHAPE: ['W', 45], HERE: ['E', 20], OUT: ['S', 85] } },
     window: { title: '27 flip-flops', about: 'In the text mode the first tryte is replaced by the nine dots. Then all three wait here for the beam.', at: [430, 530, 170, rowsHigh(3)], pins: { LETTER: ['N', 85], TRYTES: ['W', 25], KIND: ['W', 65], OUT: ['S', 85] } },
     dot_picker: {
       title: 'one dot of the window',

@@ -19,7 +19,7 @@
 
 ## The chips of the board
 
-25 chips. Each can be opened down to its gates, except where it says macro.
+27 chips. Each can be opened down to its gates, except where it says macro.
 
 | Chip | What it is |
 |---|---|
@@ -44,8 +44,10 @@
 | U19 | block mover (DMA): copies, fills and searches memory by itself |
 | U23 | clock and calendar, with an alarm |
 | U25 | math chip: floating-point numbers |
+| U26 | bus watcher: counts, and notices who touches a place in memory |
+| U27 | binary coprocessor: 32 bits, and checksums of files |
 
-"Macro" means the chip is computed as code. Its block diagram is drawn, but its inner wires are not simulated as gates. [Limits](limits.md) says more. The whole board has 13,179 gates, 2,788 flip-flops and 355,397 transistors with ripple adders (14,019 gates and 376,037 transistors with the fast adders).
+"Macro" means the chip is computed as code. Its block diagram is drawn, but its inner wires are not simulated as gates. [Limits](limits.md) says more. The whole board has 17,349<!--=board.gates--> gates, 3,360<!--=board.flops--> flip-flops and 449,615<!--=board.transistors--> transistors with ripple adders (18,189<!--=fast.gates--> gates and 470,255<!--=fast.transistors--> transistors with the fast adders).
 
 ## The languages
 
@@ -65,8 +67,8 @@ About 70. [TernDOS](terndos.md) gives each with an example.
 | Files | `DIR COPY XCOPY MOVE DEL REN TYPE ATTRIB TOUCH UNDELETE PACK HASH WHICH IMAGE FILES` |
 | Directories | `CD MD RD TREE DU` |
 | Text | `EDIT FIND GREP HEAD TAIL SORT WC FC DUMP CONVERT MORE TEE` |
-| Languages and tools | `CC ASM TCT TERCET TB TIDE BASIC DEBUG CALC` |
-| System | `PS TOP KILL MEM MUTEX BENCH CHKDSK DIAG VER VOL DATE TIME CAL AT SET PATH PROMPT` |
+| Languages and tools | `CC ASM TCT TERCET TB TIDE BASIC DEBUG CALC CHECK` |
+| System | `PS TOP KILL MEM MUTEX BENCH PERF CHKDSK DIAG VER VOL DATE TIME CAL AT SET PATH PROMPT` |
 | Network | `NET LINK PING FTP FTPD TELNET TELNETD HTTPD BROWSE WEB IPCONFIG NETSTAT NSLOOKUP TRACERT` |
 | Desktop | `WIN DESK` and in WIN: `CALENDAR TASKS CARDS CHART LOGIC MUSIC CHARMAP VIEW SHEET`, Paint, Notes, a calculator, a clock, Files, Terminal |
 | Games and toys | `TERNARY DRIFT WEAVE` and the samples |
@@ -91,6 +93,7 @@ For teachers and for people who learn alone. Each has a syllabus, a plan for eve
 | [Operating systems](../courses/operating-systems/README.md) | 10 weeks |
 | [Compilers](../courses/compilers/README.md) | 10 weeks |
 | [Networking](../courses/networking/README.md) | 8 weeks |
+| [Making programs fast](../courses/optimization/README.md) | 8 weeks |
 | [Homeschool path](../courses/homeschool/README.md), from no knowledge to understanding the whole computer | three stages |
 
 [All courses](../courses/README.md) lists every page.

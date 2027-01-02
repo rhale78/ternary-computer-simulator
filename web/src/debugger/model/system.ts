@@ -1,5 +1,8 @@
 import type { OsBlock } from '../../net/protocol';
 
+/** The owner of the code of shared libraries, which everybody may read: see os/kernel/library.c. */
+export const LIBRARY = -2;
+
 type Process = OsBlock['processes'][number];
 type Lock = OsBlock['locks'][number];
 type Mutex = OsBlock['mutexes'][number];
@@ -124,6 +127,8 @@ export function programMemory(os: OsBlock): MemoryPart[] {
     const text =
       block.owner === null
         ? 'free'
+        : block.owner === LIBRARY
+          ? 'a shared library: code that several programs use'
         : !owner
           ? `left by process ${block.owner}`
           : owner.size > 0 && owner.base >= block.address && owner.base < block.address + block.size

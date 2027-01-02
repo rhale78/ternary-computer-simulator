@@ -50,7 +50,7 @@ internal sealed class CaptureBench
 
     public CaptureBench(CpuOptions options)
     {
-        _computer = new Computer(new ComputerOptions { Disk = _disk, HostFiles = _files, Time = _clock, LargeCache = options.LargeCache });
+        _computer = new Computer(new ComputerOptions { Disk = _disk, HostFiles = _files, Time = _clock, LargeCache = options.LargeCache, LargeGuard = options.LargeGuard });
         _clock.Cycles = () => _computer.Cpu.Cycles;
         _fast = new FastEngine(_computer);
         _gates = new GateEngine(_computer, options);
@@ -72,7 +72,11 @@ internal sealed class CaptureBench
         {
             to.Disk.Insert(from.Disk.Store is null ? null : disk);
         }
+        // Somebody may have moved the switch in the meantime. The circuits here stay as they were built, so the computer does, too, and the kernel
+        // enters the pages again.
+        bool large = to.LargeGuard;
         Snapshot.Copy(from, to);
+        to.LargeGuard = large;
     }
 
     /// <summary>Must run where the source may be touched. The source is only read.</summary>

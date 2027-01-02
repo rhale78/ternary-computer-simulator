@@ -2,7 +2,7 @@
 
 **Level:** College.
 
-Six university courses and one path for homeschooling, all made with the TernarySim machine. Each university course has a syllabus, a plan for every week, slides with notes for the speaker, lab sheets, quizzes, a final exam and a project with a rubric; the two long ones also have a midterm. The texts link to the book instead of repeating it.
+Seven university courses and one path for homeschooling, all made with the TernarySim machine. Each university course has a syllabus, a plan for every week, slides with notes for the speaker, lab sheets, quizzes, a final exam and a project with a rubric; the two long ones also have a midterm. The texts link to the book instead of repeating it.
 
 ## Which course for whom
 
@@ -14,9 +14,10 @@ Six university courses and one path for homeschooling, all made with the Ternary
 | [Operating systems](operating-systems/README.md) | 10 | a first course on operating systems | second or third year | assembly up to traps; C is best |
 | [Compilers](compilers/README.md) | 10 | a first course on compilers | second or third year | C, and assembly |
 | [Networking](networking/README.md) | 8 | a first course on networks | second or third year | one programming language |
+| [Making programs fast](optimization/README.md) | 8 | a course on performance, from the first measurement down to a chip | first to third year, beginners can start | some programming; a little assembly from week 4 |
 | [Homeschool path](homeschool/README.md) | 48 units | children from 8 to 18 and the grown-up who teaches them, at home | school | no knowledge of computers |
 
-They fit together: digital logic, then computer architecture, is the way down into the machine; assembly, then operating systems, compilers or networking, is the way up. The architecture course builds on the adder, ALU and register lessons of the logic course, and its week 4 repeats what it uses. Each course can also be taught alone if the students know what the last column says.
+They fit together: digital logic, then computer architecture, is the way down into the machine; assembly, then operating systems, compilers or networking, is the way up. Making programs fast goes through all levels once, with one example. The architecture course builds on the adder, ALU and register lessons of the logic course, and its week 4 repeats what it uses. Each course can also be taught alone if the students know what the last column says.
 
 > This table is shared. A course that is added to the series adds one row here and keeps the same layout of folders: a `README.md` (the syllabus), `week-plan.md`, `slides/`, `labs/`, `quizzes/`, `exams/`, `project/` and, if the course has programs, `code/`.
 
@@ -112,6 +113,8 @@ One row for each page, so that nobody has to guess a file name. A course that is
 | [Lab 12: the page guard](computer-architecture/labs/12-the-page-guard.md) | Lab | 12 |
 | [Lab 13: floats, and time with counters](computer-architecture/labs/13-floats-and-counters.md) | Lab | 13 |
 | [Lab 14: attempts and leaks](computer-architecture/labs/14-attempts-and-leaks.md) | Lab | 14 |
+| [Extra lab: one sum, two worlds](computer-architecture/labs/15-two-worlds.md) | Lab | after 10 |
+| [Extra lab: 81 pages in memory cells](computer-architecture/labs/16-81-pages.md) | Lab | after 12 |
 | [Quiz 1: measuring and the instruction set](computer-architecture/quizzes/quiz-1.md) | Quiz (exam, no answers) | 2 |
 | [Quiz 2: control flow, compiled code and the datapath](computer-architecture/quizzes/quiz-2.md) | Quiz (exam, no answers) | 4 |
 | [Quiz 3: the switches and hazards](computer-architecture/quizzes/quiz-3.md) | Quiz (exam, no answers) | 6 |
@@ -246,6 +249,35 @@ One row for each page, so that nobody has to guess a file name. A course that is
 | [Final exam: networking](networking/exams/final-exam.md) | Final exam (no answers) | after 8 |
 | [Project: a protocol of your own](networking/project/project.md) | Project | 5 |
 | [Rubric: the networking project](networking/project/rubric.md) | Rubric | 5 |
+
+### Making programs fast
+
+| Page | Kind | Week |
+|---|---|---|
+| [Week plan: making programs fast](optimization/week-plan.md) | Week plan | 1 to 8 |
+| [Week 1: Measure first](optimization/slides/01-measure-first.md) | Slides | 1 |
+| [Week 2: The way to do it first](optimization/slides/02-the-way-to-do-it.md) | Slides | 2 |
+| [Week 3: The form of the data](optimization/slides/03-the-form-of-the-data.md) | Slides | 3 |
+| [Week 4: What the compiler does for you](optimization/slides/04-what-the-compiler-does.md) | Slides | 4 |
+| [Week 5: The way costs more than the work](optimization/slides/05-the-way-costs-more.md) | Slides | 5 |
+| [Week 6: Memory and caches](optimization/slides/06-memory-and-caches.md) | Slides | 6 |
+| [Week 7: Down to assembly, and when](optimization/slides/07-down-to-assembly.md) | Slides | 7 |
+| [Week 8: Down to the gates, and when not](optimization/slides/08-down-to-the-gates.md) | Slides | 8 |
+| [Lab 1: Measure first](optimization/labs/01-measure-first.md) | Lab | 1 |
+| [Lab 2: The way to do it first](optimization/labs/02-the-way-to-do-it.md) | Lab | 2 |
+| [Lab 3: The form of the data](optimization/labs/03-the-form-of-the-data.md) | Lab | 3 |
+| [Lab 4: What the compiler does for you](optimization/labs/04-what-the-compiler-does.md) | Lab | 4 |
+| [Lab 5: The way costs more than the work](optimization/labs/05-the-way-costs-more.md) | Lab | 5 |
+| [Lab 6: Memory and caches](optimization/labs/06-memory-and-caches.md) | Lab | 6 |
+| [Lab 7: Down to assembly](optimization/labs/07-down-to-assembly.md) | Lab | 7 |
+| [Lab 8: Down to the gates, and when not](optimization/labs/08-down-to-the-gates.md) | Lab | 8 |
+| [Extra lab: more pages](optimization/labs/09-more-pages.md) | Lab | after 6 |
+| [Quiz 1: weeks 1 and 2](optimization/quizzes/quiz-1.md) | Quiz (no answers) | 2 |
+| [Quiz 2: weeks 3 to 5](optimization/quizzes/quiz-2.md) | Quiz (no answers) | 5 |
+| [Quiz 3: weeks 6 and 7](optimization/quizzes/quiz-3.md) | Quiz (no answers) | 7 |
+| [Final exam: making programs fast](optimization/exams/final-exam.md) | Final exam (no answers) | after 8 |
+| [Project: make a slow program faster](optimization/project/project.md) | Project | 5 |
+| [Rubric: the project](optimization/project/rubric.md) | Rubric | 5 |
 
 ### Homeschool path
 

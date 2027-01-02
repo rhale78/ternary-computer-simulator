@@ -12,7 +12,7 @@ The contract is in [02-machine.md](../spec/02-machine.md), sections k=0 and k=13
 | Wires to J10 | 18: A0 to A8, B0 to B8 | 6: OUT and IN of each counter |
 | Interrupt | line 8, held while an enabled input has news | line 7, held while a counter that may ask has ended |
 | Gates / flip-flops | 396 / 126 | 804 / 190 |
-| Transistors | 10,696 | 23,063 |
+| Transistors | 10,696<!--=u18.transistors--> | 23,063<!--=u17.transistors--> |
 | After a reset | every pin is an input | every counter stands still, OUT is 0 |
 
 Counted on 2026-12-25 with `TransistorTotals.Under(design.Find("u17"))`. Bus drivers are counted as gates.

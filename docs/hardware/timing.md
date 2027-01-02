@@ -74,7 +74,7 @@ Both columns are measured the new way. ISZ needed no more devices: its network o
 
 ### The clock tree
 
-Until 2026-12-24 one amplifier (`u2/oscillator/squarer`) drove all 1,056 flip-flops, and the analysis took the edge as arriving everywhere at once. It would have needed some 350 ns, almost two whole cycles. Now the clock has a tree of 195 buffers behind `squarer` (2,788 flip-flops):
+Until 2026-12-24 one amplifier (`u2/oscillator/squarer`) drove all 1,056 flip-flops, and the analysis took the edge as arriving everywhere at once. It would have needed some 350 ns, almost two whole cycles. Now the clock has a tree of 195 buffers behind `squarer` (3,360<!--=board.flops--> flip-flops):
 
 | Level | Buffers | Drives |
 |---|---|---|
@@ -105,24 +105,24 @@ The tree is not balanced to the last nanosecond: a full group of 27 flip-flops g
 
 ## What limits TERN-1
 
-The numbers on this page for the board as it is now come from `TimingAnalysis.Run` on the elaborated board, run on 2026-12-27. The board has all 25 chips, the amplifiers of the rounds below, the clock tree and the page guard.
+The numbers on this page for the board as it is now come from `TimingAnalysis.Run` on the elaborated board, run on 2027-01-01 (`tern bench --sizes` prints them). The board has all 27 chips, the amplifiers of the rounds below, the clock tree and the page guard.
 
 | Quantity | `TERN1` (ripple adders) | `TERN1Fast` (carry-select) |
 |---|---|---|
-| gates (bus drivers included), flip-flops, macros | 13,638 / 2,788 / 24 | 14,478 / 2,788 / 24 |
-| transistors | 355,397 | 376,037 |
-| depth (longest chain of gates) | 82 | 60 |
-| **minimum period** | **183.9 ns** (5.44 MHz) | **147.4 ns** (6.78 MHz) |
-| longest path / setup at its end / lost to clock skew | 173.5 / 9.8 / 0.7 ns | 137.0 / 9.8 / 0.7 ns |
+| gates (bus drivers included), flip-flops, macros | 17,844<!--=board.drivers--> / 3,360<!--=board.flops--> / 30 | 18,684<!--=fast.drivers--> / 3,360<!--=fast.flops--> / 30 |
+| transistors | 449,615<!--=board.transistors--> | 470,255<!--=fast.transistors--> |
+| depth (longest chain of gates) | 83 | 61 |
+| **minimum period** | **189.1<!--=board.ns--> ns** (5.29<!--=board.mhz--> MHz) | **152.5<!--=fast.ns--> ns** (6.56<!--=fast.mhz--> MHz) |
+| longest path / setup at its end / lost to clock skew | 177.9 / 10.5 / 0.7 ns | 141.3 / 10.5 / 0.7 ns |
 | ends at | `u1/core/fetch/pc/high/t3.D` | `u1/core/fetch/pc/low/t12.D` |
 
 The other six of the [eight boards](board.md#size):
 
 | Board | Ripple | Carry-select |
 |---|---|---|
-| large caches | 184.2 ns | 147.7 ns |
-| video and memory in gates | 194.0 ns | 157.4 ns |
-| large caches, video and memory in gates | 194.2 ns | 157.7 ns |
+| small caches | 188.8<!--=small.ns--> ns | 152.2<!--=fastsmall.ns--> ns |
+| video and memory in gates | 198.4<!--=all.ns--> ns | 161.8<!--=fastall.ns--> ns |
+| small caches, video and memory in gates | 198.1 ns | 161.6 ns |
 
 Both kinds of adder have the same longest path up to the adder of Fetch. It goes **out of the processor, through a chip and back**, and it is worth reading, because it shows what a shared bus costs. Arrival times are from the printed path (they start at 0 at the clock edge of the first register):
 
@@ -130,21 +130,21 @@ Both kinds of adder have the same longest path up to the adder of Fetch. It goes
 |---|---|---|
 | 0 to 4.2 | `u1/core/executeMemory/address/t8` | the flip-flop with the address of Memory (CLK to Q) |
 | 4.2 to 21.0 | `u1/dcache/place` | the data cache adds 1 to the row number and picks the row |
-| 21.0 to 27.9 | `u1/dcache/bank_minus` | the tags are compared: is it a hit? |
-| 27.9 to 45.1 | `u1/dcache`, `u1/bus` | no hit for this access: the bus unit gives the bus to Memory, and the address goes out through the address pins (+7.1) |
-| 45.1 to 55.5 | `u2/register_amplifier`, `u14/register_amplifier` | the two lowest address trits, copied for the port chips |
-| 55.5 to 69.2 | `u14/sound` | U14 picks one of its registers |
-| 69.2 to 87.1 | `u14/drive_data` | the chip drives the data bus, which every chip hangs on (+18.0) |
-| 87.1 to 92.9 | `u1/icache/answer` | the data comes back through the instruction cache |
+| 21.0 to 28.2 | `u1/dcache/bank_minus` | the tags are compared: is it a hit? |
+| 28.2 to 46.3 | `u1/dcache`, `u1/bus` | no hit for this access: the bus unit gives the bus to Memory, and the address goes out through the address pins (+7.3) |
+| 46.3 to 57.0 | `u2/register_amplifier`, `u14/register_amplifier` | the two lowest address trits, copied for the port chips |
+| 57.0 to 70.7 | `u14/sound` | U14 picks one of its registers |
+| 70.7 to 89.7 | `u14/drive_data` | the chip drives the data bus, which every chip hangs on (+19.1) |
+| 89.7 to 95.5 | `u1/icache/answer` | the data comes back through the instruction cache |
 
 From here the two boards differ:
 
 | | `TERN1` | `TERN1Fast` |
 |---|---|---|
-| `u1/core/fetch/adder` adds the length of the instruction to PC | 92.9 to 171.1: the carry runs through 17 full adders, about 4.4 ns each, then the last sum | 92.9 to 134.5: three full adders, then `pick_carry` twice (+11.1, +12.7) and `pick_sum` |
-| the last selector for the next PC | to 173.5 | to 137.0 |
+| `u1/core/fetch/adder` adds the length of the instruction to PC | 95.5 to 173.7: the carry runs through 17 full adders, about 4.4 ns each, then the last sum | 95.5 to 137.1: three full adders, then `pick_carry` twice (+11.1, +12.7) and `pick_sum` |
+| the last selector for the next PC | to 177.9 | to 141.3 |
 
-173.5 ns of arrival, 9.8 ns of setup and 0.7 ns of clock skew make 183.9 ns; 137.0, 9.8 and 0.7 make 147.4 ns (rounded).
+177.9 ns of arrival, 10.5 ns of setup and 0.7 ns of clock skew make 189.1<!--=board.ns--> ns; 141.3, 10.5 and 0.7 make 152.5<!--=fast.ns--> ns (rounded).
 
 No running program takes this whole path, as far as the circuit shows. When the bus carries the answer of a port to Memory, Fetch does not take an instruction from the same wires. The analysis does not know that: it follows every wire that is there. Engineers call this a **false path** and tell their tools about it. This model has no way to say it, so its answer is on the safe side.
 
@@ -153,8 +153,8 @@ The longest path has moved before. Until 2026-12-25 the longest path of `TERN1Fa
 How to read it:
 
 1. **Cache, bus, a port chip and the instruction cache are in series in one cycle.** The page guard works beside the cache and is not on this path.
-2. **The simple adder is almost half of the path**: 78 of the 173.5 ns. That is the price of the smallest adder. Alone, an 18-trit ripple adder needs 82.1 ns and a carry-select adder 45.4 ns.
-3. **A faster part helps until another path is the longest.** The carry-select adder saves 36.7 ns by itself, and the board gains 36.6 ns.
+2. **The simple adder is almost half of the path**: 78 of the 175.6 ns. That is the price of the smallest adder. Alone, an 18-trit ripple adder needs 82.1 ns and a carry-select adder 45.4 ns.
+3. **A faster part helps until another path is the longest.** The carry-select adder saves 36.7 ns by itself, and the board gains 36.5 ns.
 
 The T18 alone (the chip without the board, so no bus to other chips):
 
@@ -165,7 +165,7 @@ The T18 alone (the chip without the board, so no bus to other chips):
 
 The board needs 8.7 and 1.0 ns more than the T18 alone. The longest path of T18Fast ends in the multiplier and divider (`MulDiv`, `datapath.md`). Alone, without the selectors in front of it, that part needs 167.01 ns (ripple) and 143.85 ns (carry-select).
 
-**Result:** the simulated clock of the machine is a 5 MHz crystal (`u2/oscillator`: "5 million times per second"), and the analysis says the ripple board could run at 5.44 MHz, the carry-select board at 6.78 MHz. The crystal is 8 % below the ripple limit and 26 % below that of the board the server starts with. With every chip in gates the room shrinks to 3 %. This is a model result: nothing in the simulator checks the crystal against the analysis, and the gate-level simulation does not model delays (it settles every net in zero time).
+**Result:** the simulated clock of the machine is a 5 MHz crystal (`u2/oscillator`: "5 million times per second"), and the analysis says the ripple board could run at 5.29<!--=board.mhz--> MHz, the carry-select board at 6.56<!--=fast.mhz--> MHz. The crystal is 5 % below the ripple limit and 26 % below that of the board the server starts with. With every chip in gates the room shrinks to 2.5 %. This is a model result: nothing in the simulator checks the crystal against the analysis, and the gate-level simulation does not model delays (it settles every net in zero time).
 
 ### Five rounds
 
@@ -186,7 +186,7 @@ The fifth round, all in the new table:
 
 | Step | What was slow | What was done | `TERN1`, ripple | `TERN1Fast`, carry-select |
 |---|---|---|---|---|
-| 5.0 | the same board, measured properly: **slower than its own crystal** | | 240.4 ns, 4.16 MHz | 193.9 ns, 5.16 MHz |
+| 5.0 | the same board, measured properly: **slower than its own crystal** | | 240.4 ns, 4.16 MHz | 193.9 ns, 5.13 MHz |
 | 5.1 | high thresholds in series in SUM, SAME, MUL | the rule above | 225.7 ns, 4.43 MHz | 182.5 ns, 5.48 MHz |
 | 5.2 | two "add 1" chains in a row, 13 and 17 trits | the carry skips blocks (`Wiring.Incrementer`) | 209.4 ns, 4.77 MHz | 180.9 ns, 5.53 MHz |
 | 5.3 | one trit of the ALU's decoder drove 54 selectors (103 ns), others drove 18 to 36; the lowest address pin had 23 readers (22 ns) | amplifiers in the ALU, at the address pins, behind `hit` and between the PC selectors | 190.1 ns, 5.26 MHz | 153.1 ns, 6.53 MHz |
@@ -203,6 +203,11 @@ The fifth round, all in the new table:
 | 15 | nothing that was looked for: U11, U12 and U14 became gates, and U12 and U16 learned to take the bus | | 190.3 ns, 5.26 MHz | 154.2 ns, 6.48 MHz |
 | 16 | the wires that every chip listens to: CLK, RW and the data bus | one clock input and one reader of RW for each chip, amplifiers behind the data pins | 185.9 ns, 5.38 MHz | 149.4 ns, 6.69 MHz |
 | 17 | nothing: the math chip U25 came, and one more chip hangs on the data wires (188.0 and 151.5 ns at first) | the same medicine again: chips and cache rows read their wires behind amplifiers | 183.9 ns, 5.44 MHz | 147.4 ns, 6.78 MHz |
+| 18 | nothing: new instructions (`MULW`, `DIVM`, `DOT`), a page guard that asks for both pages of a word, and envelopes and two sides for the sound | `DOT` adds up its products one stage later; in the ALU it had cost 5.50 MHz on the fast board | 184.9 ns, 5.41 MHz | 148.4 ns, 6.74 MHz |
+| 19 | nothing: the bus watcher U26 came and listens to all wires of the bus (187.4 and 150.9 ns at first, when one wire had to clear nine counters) | an amplifier for each counter; every wire of the bus gets one reader more, not dozens | 186.8 ns, 5.35 MHz | 150.2 ns, 6.66 MHz |
+| 20 | nothing: the caches read along what other chips write, and the processor lends the bus without emptying its pipeline | | 187.3 ns, 5.34 MHz | 150.7 ns, 6.63 MHz |
+| 21 | nothing: the large caches became the standard | | 187.6 ns, 5.33 MHz | 151.0 ns, 6.62 MHz |
+| 22 | nothing: the binary coprocessor U27 came, and one chip more listens to the data bus | | 189.1 ns, 5.29 MHz | 152.5 ns, 6.56 MHz |
 
 **Round 10.** The cells that drive a shared wire (TBUF) have no strength of their own: whoever feeds them also charges the wire behind them. With U19 on the bus the ripple board fell to 4.76 MHz. Four changes brought it back: amplifiers in front of those drivers, amplifiers behind `grant_data`, a copy of the two lowest address trits from U2 for all chips with ports, which used to hang on the address wires themselves, and an "add 1" whose carry reaches the last block after two gates (`Wiring.Incrementer`; before, it went from block to block).
 
@@ -222,9 +227,9 @@ To go much further, a path has to be cut. A register between the bus unit and th
 2. Run `TimingReport report = TimingAnalysis.Run(design);`.
 3. Print `report.MinimumPeriodNs`, `report.SetupNs`, `report.EndsAt` and every `TimingStep` of `report.CriticalPath` (`step.Node.Path`, `step.Node.Cell.Name`, `step.Input`, `step.Output`, `step.DelayNs`, `step.ArrivalNs`).
 
-The [large caches](processor.md#small-and-large-caches) change next to nothing here (184.2 and 147.7 ns), because the analysis gives every memory array 5 ns, however large it is.
+The size of the [caches](processor.md#small-and-large-caches) changes next to nothing here (188.8<!--=small.ns--> and 152.2<!--=fastsmall.ns--> ns with the small ones), because the analysis gives every memory array 5 ns, however large it is.
 
-The running web server shows the same numbers: `GET /api/design` returns the maximum clock rate and the critical path (5.44 MHz for the ripple board, 6.78 MHz for the other). The route `/api/design/module?path=` does not exist; to look at one cell use `GET /api/find?q=<text>`, `GET /api/cells?names=<list>` and `GET /api/cells/{name}/transistors`.
+The running web server shows the same numbers: `GET /api/design` returns the maximum clock rate and the critical path (5.29<!--=board.mhz--> MHz for the ripple board, 6.56<!--=fast.mhz--> MHz for the other). The route `/api/design/module?path=` does not exist; to look at one cell use `GET /api/find?q=<text>`, `GET /api/cells?names=<list>` and `GET /api/cells/{name}/transistors`.
 
 Look at three things in the printed list:
 
@@ -263,7 +268,7 @@ The section "Five rounds" above shows the same recipe on the whole board.
 2. **Predict.** In the fan-out experiment, what is the best number of buffers for 1,024 gates: 16, 32 or 64? Compute the delay of the buffer layer (the buffer's drive is 20 kΩ, its load is 1,024 / buffers gate inputs of 16 fF plus wire), then run it and compare. (Input pin capacitances are in `gates.md`.)
 3. **Find.** Print the critical path of `T18` alone. Which cell carries the largest single delay? Is it a load problem or a depth problem? What would you do about it?
 4. **Shorten.** Make the 18-trit adder faster: build the T18 with `new CpuOptions(FastAdder: true)` instead of the ripple adder. Compare `TERN1` and `TERN1Fast` at the T18 level; the improvement is 175.29 ns to 146.38 ns. What limits it now?
-5. **Trade-off.** The fast board has 14,478 gates against 13,638 and 376,037 transistors against 355,397. What does the faster clock cost in transistors? (Answer: 20,640 more transistors for 36.6 ns, 20 % of the period of the ripple board.)
+5. **Trade-off.** The fast board has 18,684 gates against 17,844 and 470,255 transistors against 449,615. What does the faster clock cost in transistors? (Answer: 20,640 more transistors for 36.6 ns, 19 % of the period of the ripple board.)
 6. **Think.** The simulation settles every net in zero time. Why can the analysis still be trusted to say whether a design is "too slow" for its clock? What does it not tell you? (Hint: it follows every structural path, including ones the real programs never switch.)
 
 9. **Argue.** The longest path reads a register of U14 and ends in the PC of Fetch. Which signals would have to be true in the same cycle for a program to use all of it? Look at `grant_data` in the bus unit and at `u1/icache/answer`. (Answer: the bus would have to carry the data of Memory and an instruction for Fetch at once. The bus unit gives it to one of the two.)

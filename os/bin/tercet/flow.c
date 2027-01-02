@@ -92,7 +92,7 @@ int always_leaves(struct node *s)
 static void now_has(struct sym *s, struct type *value)
 {
     s->now = s->type;
-    if (!s->boxed && s->type->kind == T_MAYBE && value->kind != T_MAYBE && value->kind != T_NOTHING
+    if (!s->boxed && can_learn(s) && s->type->kind == T_MAYBE && value->kind != T_MAYBE && value->kind != T_NOTHING
         && value->kind != T_ERROR) {
         s->now = real_type(s->type->a);
     }
@@ -254,7 +254,15 @@ static void check_target(struct node *n)
             check_target(n->a);
             return;
         }
-        if (s && s->kind == S_PROP) {
+        if (n->a->type->kind == T_POINTER) {
+            if (strcmp(n->name->text, "value") != 0) {
+                error(n->at, "%n is only read; p += 1 lets the pointer show to the next place", n->name);
+            }
+            return;
+        }
+        if (s && s->constant && n->a->type->kind == T_STRUCT) {
+            error(n->at, "%n is a part of the struct and gets no other value as a whole; set what is in it", n->name);
+        } else if (s && s->kind == S_PROP) {
             error(n->at, "%n is a property and is only read", n->name);
         } else if (s && s->constant && !(here->kind == F_NEW && here->class == s->class && n->a->kind == N_SELF)) {
             error(n->at, "%n was made with 'let' and gets its value only in 'new'", n->name);
@@ -308,15 +316,18 @@ static void check_assign(struct node *n)
 {
     struct type *t;
     struct type *value;
-    if (n->a->kind == N_NAME) {
-        /* What is known of the variable does not limit what it gets. */
-        struct sym *s = find(n->a->name);
-        if (s && s->kind == S_VAR && s->type) {
-            s->now = s->type;
-        }
+    struct sym *s = n->a->kind == N_NAME ? find(n->a->name) : NULL;
+    struct type *known_now = NULL;
+    if (s && s->kind == S_VAR && s->type) {
+        /* What is known of the variable does not limit what it gets, but it holds for the value: at = at.next */
+        known_now = s->now;
+        s->now = s->type;
     }
     t = check(&n->a, NULL);
     check_target(n->a);
+    if (known_now && n->op == 0) {
+        s->now = known_now;
+    }
     if (t->kind == T_ERROR) {
         check(&n->b, NULL);
         return;
@@ -573,7 +584,8 @@ struct type *check_match(struct node *n, struct type *want, int as_value)
             know_end(k, always_leaves(arm->b));
         }
         scope_end(mark);
-        if (subject && arm->a && arm->a->kind == N_NOTHING && arm->a->next == NULL && arm->c == NULL && subject->now->kind == T_MAYBE) {
+        if (subject && arm->a && arm->a->kind == N_NOTHING && arm->a->next == NULL && arm->c == NULL && subject->now->kind == T_MAYBE
+            && can_learn(subject)) {
             subject->now = real_type(subject->now->a);     /* in all other arms it is something */
             know_set(k, subject);
         }
@@ -1347,6 +1359,7 @@ void check_program(struct node *statements)
         }
     }
     check_classes();
+    check_announced();
     for (struct fun *f = funs; f; f = f->next) {
         if (f->state == 0) {
             check_alone(f);

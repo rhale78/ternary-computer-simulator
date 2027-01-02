@@ -116,6 +116,19 @@ public sealed class GateEngineEdgeTests
     }
 
     [Fact]
+    public void A_computer_with_another_page_guard_is_refused()
+    {
+        foreach (bool large in new[] { false, true })
+        {
+            Computer computer = new Computer(new ComputerOptions { Time = new FixedTime(), LargeGuard = !large });
+            GateEngine engine = new GateEngine(computer, new CpuOptions(LargeGuard: large));
+            Assert.Throws<InvalidOperationException>(engine.Load);
+            computer.LargeGuard = large;
+            engine.Load();
+        }
+    }
+
+    [Fact]
     public void Moving_the_wait_switches_does_not_read_a_port_twice()
     {
         foreach ((int before, int after) in new[] { (0, 2), (2, 0), (2, 5), (8, 1), (1, 8) })
@@ -152,13 +165,13 @@ public sealed class GateEngineEdgeTests
     [Fact]
     public void A_write_in_any_cycle_of_a_transfer_agrees_with_the_status_of_that_cycle()
     {
-        // 2026-12-26: later writes, because the processor has 162 cycles after every burst now and the transfer takes 1,630.
+        // 2026-12-26: later writes, because the processor had 162 cycles after every burst and the transfer took 1,630. 2027-01-01: 81 cycles, and it takes 982.
         bool[] seen = new bool[2];
         for (int wait = 0; wait < 60; wait++)
         {
             TestMemory image = new TestMemory();
             ProgramWriter w = new ProgramWriter(image);
-            w.Mov(Reg.A, 1).I(Op.Out, Reg.A, Reg.A, 57).I(Op.Out, Reg.A, Reg.A, 56).Mov(Reg.B, 9).I(Op.Out, Reg.A, Reg.A, 54).L(Op.Mov, Reg.FP, Reg.A, 420 + (8 * wait)).Label("wait").To("wait", Op.Djnz, Cond.AL, Form.I, Reg.FP);
+            w.Mov(Reg.A, 1).I(Op.Out, Reg.A, Reg.A, 57).I(Op.Out, Reg.A, Reg.A, 56).Mov(Reg.B, 9).I(Op.Out, Reg.A, Reg.A, 54).L(Op.Mov, Reg.FP, Reg.A, 250 + (5 * wait)).Label("wait").To("wait", Op.Djnz, Cond.AL, Form.I, Reg.FP);
             for (int i = 0; i < wait % 4; i++)
             {
                 w.R(Op.Nop);
@@ -218,7 +231,7 @@ public sealed class GateEngineEdgeTests
             int[] port = engine.Design.Find("u1").PortNets("A").ToArray();
             int[] direction = engine.Design.Find("u1").PortNets("RW").ToArray();
             int before = computer.Memory.ReadTryte(40_000);
-            int[] lent = engine.Design.Find("u1").PortNets("HLDA").ToArray();
+            int[] lent = engine.Design.Find("u1").PortNets("LENT").ToArray();
             bool isEarly = false;
             for (int i = 0; i < 2000 && (engine.Simulator.Get("HALTED") < 0 || engine.ReadDevices().Disk.Status == DiskController.Busy); i++)
             {

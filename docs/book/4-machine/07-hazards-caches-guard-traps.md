@@ -53,13 +53,13 @@ Measured costs (gate-level board, all switches on):
 
 Memory is much slower than the processor: reading it takes one bus cycle plus **W wait states**. Both Fetch and Memory want the one bus. The **bus unit** (`u1/bus`) gives Memory priority because its instruction is older, and finishes a fetch that has already begun.
 
-A **cache** keeps recent trytes in a small fast memory beside the processor. The T18 has two, one for instructions and one for data. Each has **three banks of 243 entries**, so any three consecutive trytes are in three different banks and can be read together, wherever they start:
+A **cache** keeps recent trytes in a small fast memory beside the processor. The T18 has two, one for instructions and one for data. Each has **three banks of 729 entries**, so any three consecutive trytes are in three different banks and can be read together, wherever they start:
 
 | Address trits | Used for |
 |---|---|
 | lowest (0) | which bank holds the first of the three trytes |
-| next five (1 to 5) | the row, 3⁵ = 243 |
-| upper eight (6 to 13) | the tag, to see that the entry belongs to this address |
+| next six (1 to 6) | the row, 3⁶ = 729 |
+| upper eight (7 to 14) | the tag, to see that the entry belongs to this address |
 
 On a hit the answer is there in the same cycle. On a miss the bus fetches three trytes at once and keeps all three. The data cache must ignore stores to ROM and to addresses with no memory, exactly like memory does; the top trit of the tag names the region (0 RAM, + video memory, − ROM).
 
@@ -76,17 +76,17 @@ Each wait state adds **7 cycles** to this short program. The program does not re
 
 ### Small and large caches
 
-How large should a cache be? You can try it: **Hardware**, **Large caches** builds the processor again with 729 entries in each bank instead of 243. One trit more of the address chooses the row (trits 1 to 6), and the tag moves up by one trit (7 to 14). With that trit it can also tell the **upper RAM** apart, which the small caches leave out. So a program there no longer goes over the bus for everything.
+How large should a cache be? You can try it: switch **Large caches** off in **Hardware**, and the processor is built again with 243 entries in each bank instead of 729. One trit less of the address chooses the row (trits 1 to 5), and the tag moves down by one trit (6 to 13). Without the trit it loses, it cannot tell the **upper RAM** apart any more, so the small caches leave that out, and a program there goes over the bus for everything. Until 2027-01-01 the small caches were the standard of the TERN-1.
 
 | Program | Where it lies | Hits, instructions: small, large | Hits, data: small, large | Large caches are faster by |
 |---|---|---|---|---|
-| start until the prompt | RAM | 99.2 %, 99.4 % | 78.7 %, 84.2 % | 1.01 times |
-| the compiler, `CC LIFE.C` | RAM | 58.7 %, 79.1 % | 75.9 %, 80.9 % | 1.21 times |
-| `SORT`, 500 lines | RAM | 89.4 %, 95.9 % | 86.4 %, 89.3 % | 1.08 times |
-| a sieve for primes, 900 words | RAM | 99.2 %, 99.7 % | 4.1 %, 87.5 % | 1.06 times |
-| the compiler, `CC LIFE.C` | upper RAM | 23.0 %, 79.0 % | 15.8 %, 80.9 % | 1.76 times |
-| `SORT`, 500 lines | upper RAM | 8.0 %, 96.0 % | 6.5 %, 89.5 % | 2.46 times |
-| a sieve for primes, 900 words | upper RAM | 3.8 %, 99.7 % | 19.7 %, 87.5 % | 2.69 times |
+| start until the prompt | RAM | 99.3 %, 99.6 % | 80.3 %, 86.4 % | 1.01 times |
+| the compiler, `CC LIFE.C` | RAM | 58.6 %, 78.0 % | 77.9 %, 84.4 % | 1.20 times |
+| `SORT`, 500 lines | RAM | 94.7 %, 96.9 % | 84.9 %, 89.2 % | 1.04 times |
+| a sieve for primes, 900 words | RAM | 99.3 %, 99.6 % | 4.2 %, 91.2 % | 1.06 times |
+| the compiler, `CC LIFE.C` | upper RAM | 18.5 %, 79.4 % | 11.1 %, 83.1 % | 1.82 times |
+| `SORT`, 500 lines | upper RAM | 9.3 %, 96.7 % | 8.4 %, 88.9 % | 2.50 times |
+| a sieve for primes, 900 words | upper RAM | 3.8 %, 99.6 % | 19.1 %, 91.2 % | 2.69 times |
 
 Three times the memory cells (78,732 trits instead of 26,244) make most programs in the RAM only a little faster. That is usual: the first small cache brings the most, and each enlargement brings less. There is a second price, which our simulator does not show. It gives every memory array the same 5 ns. A real one with three times as many rows has longer wires and answers later, and the cache lies on a long way through the processor. That is why real processors have a small fast cache and a larger, slower one behind it.
 
@@ -176,11 +176,11 @@ If an access is refused, the processor traps (−4: no entry; −5: store to a r
 
 Which of the three places does a new entry take? One more flip-flop, `next`, says which group has its turn. Every new entry moves it on: − to 0 to + to −. Here one trit fits exactly: three groups, three levels. (Until 2026-12-26 a page had only one place, chosen by three trits. Part 6, chapter 9 shows what the change brought.)
 
-The guard checks loads and stores, not instruction fetches, not port instructions, and only when GUARD (CFG trit 5) is on. A word belongs to the page of its first tryte. The security argument and its limits are in Part 6, chapter 9.
+The guard checks loads and stores, not instruction fetches, not port instructions, and only when GUARD (CFG trit 5) is on. A word on the last tryte of a page needs two pages, and the guard is asked for one after the other, which costs one cycle on the bus. The security argument and its limits are in Part 6, chapter 9.
 
 **One more job: virtual memory.** With CFG trit 6, **MAP**, on, the guard keeps a frame number beside every entry and replaces the page number of an address by it. A program then sees the addresses it likes, and the kernel decides where in real memory they are. Then instruction fetches are checked, too (trap −6), and an instruction that stands across the end of a page may need two entries. The price is time: a mapped program runs one instruction at a time, so a loop over a table, with nearly everything in the caches, takes 6.83 cycles an instruction instead of 1.82. Part 5, chapter 4, and the sample `PAGES.ASM` (Part 3, bare machine) show it at work.
 
-> **And in binary?** Every processor that can run a modern operating system has this, with a table that lives in memory and a small cache of it (the TLB), and it costs no cycle there because the lookup runs beside the cache. The T18 does it in a simpler and slower way, because its crystal leaves no room: 183.9 ns of the 200 are already used.
+> **And in binary?** Every processor that can run a modern operating system has this, with a table that lives in memory and a small cache of it (the TLB), and it costs no cycle there because the lookup runs beside the cache. The T18 does it in a simpler and slower way, because its crystal leaves no room: 189.1<!--=board.ns--> ns of the 200 are already used.
 
 ## Exercises
 

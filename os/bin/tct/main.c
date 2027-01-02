@@ -1,7 +1,10 @@
 /* main.c - TCT: from NAME.TCT to NAME.EXE.
 
    Three programs do that: TERCET.EXE translates into C, CC.EXE into assembly, ASM.EXE makes the program. This one starts them
-   one after the other. It is small, because it stays in memory meanwhile, and ASM needs nearly all there is. */
+   one after the other. It is small, because it stays in memory meanwhile, and ASM needs nearly all there is.
+
+   The C program begins with a line for each file that belongs to it: use "FAST.C" gives  with C:\\T\\FAST.C  in a comment. CC
+   translates each into a file of its own, and ASM gets them all. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -9,6 +12,9 @@
 #include <dos.h>
 
 #define MOST_SAID 6561
+#define MOST_FILES 20
+
+enum { LOUD, QUIET, OTHERS };             /* start(): whose mistakes the program shows - its own, those of TCT, those of a file in C */
 
 /* What CC and ASM say is only shown when something went wrong, for then the mistake is one of TCT. */
 static int start(const char *path, char **argv, int quiet)
@@ -43,7 +49,9 @@ static int start(const char *path, char **argv, int quiet)
         exit(EXIT_FAILURE);
     }
     code = dos_wait(pid);
-    if (quiet && code != 0) {
+    if (quiet == OTHERS) {
+        dos_write(1, said, length);
+    } else if (quiet && code != 0) {
         dos_write(1, said, length);
         if (length < MOST_SAID) {
             said[length] = 0;
@@ -62,13 +70,101 @@ static void ending(char *to, const char *source, const char *text)
     strcpy(path_extension(to), text);
 }
 
+static char *others[MOST_FILES];
+static int other_count;
+
+/* The first lines of the C program. */
+static void read_others(const char *c_file)
+{
+    char line[PATH_MAX + 20];
+    FILE *f = fopen(c_file, "r");
+    if (f == NULL) {
+        return;
+    }
+    while (fgets(line, sizeof(line), f) && strncmp(line, "/* with ", 8) == 0) {
+        char *end = strstr(line, " */");
+        if (end && other_count < MOST_FILES) {
+            *end = 0;
+            others[other_count++] = strdup(line + 8);
+        } else {
+            printf("TCT: a program takes no more than %d files with functions.\n", MOST_FILES);
+            exit(EXIT_FAILURE);
+        }
+    }
+    fclose(f);
+}
+
+static int is_assembly(int i)
+{
+    return stricmp(path_extension(others[i]), ".ASM") == 0;
+}
+
+/* The assembly that CC makes of the file: NAME.$$1 beside the program. */
+static void part_name(char *to, const char *source, int i)
+{
+    char text[8];
+    sprintf(text, ".$$%d", i + 1);
+    ending(to, source, text);
+}
+
+static void remove_parts(const char *source)
+{
+    char path[PATH_MAX + 12];
+    for (int i = 0; i < other_count; i++) {
+        if (!is_assembly(i)) {
+            part_name(path, source, i);
+            remove(path);
+        }
+    }
+}
+
+/* Labels of a file that others do not see get its name, so two files can have the same ones. */
+static void unit_name(char *to, const char *path)
+{
+    const char *from = path_name(path);
+    int length = 0;
+    while (*from && *from != '.' && length < 24) {
+        to[length++] = isalnum(*from) && *from < 128 ? tolower(*from) : '_';
+        from++;
+    }
+    to[length] = 0;
+}
+
+static int translate_others(const char *source)
+{
+    char part[PATH_MAX + 12];
+    char unit[30];
+    char *args[8];
+    for (int i = 0; i < other_count; i++) {
+        if (is_assembly(i)) {
+            continue;
+        }
+        part_name(part, source, i);
+        unit_name(unit, others[i]);
+        args[0] = "CC";
+        args[1] = "-S";
+        args[2] = "-N";
+        args[3] = unit;
+        args[4] = others[i];
+        args[5] = "-o";
+        args[6] = part;
+        args[7] = NULL;
+        if (start("C:\\BIN\\CC.EXE", args, OTHERS) != 0) {
+            return EXIT_FAILURE;
+        }
+    }
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     char source[PATH_MAX + 5];
     char c_file[PATH_MAX + 5];
     char exe[PATH_MAX + 12];
     char assembly[PATH_MAX + 12];
-    char *args[6];
+    char *args[MOST_FILES + 8];
+    char *parts[MOST_FILES];
+    int count = 0;
     int tests = 0;
     int debug = 0;
     int only_check = 0;
@@ -119,25 +215,47 @@ int main(int argc, char **argv)
     if (code != 0 || only_check) {
         return code;
     }
-    args[0] = "CC";
-    args[1] = "-S";
-    args[2] = c_file;
-    args[3] = "-o";
-    args[4] = assembly;
-    args[5] = NULL;
-    code = start("C:\\BIN\\CC.EXE", args, 1);
+    read_others(c_file);
+    code = translate_others(source);
+    if (code == 0) {
+        args[count++] = "CC";
+        args[count++] = "-S";
+        if (other_count) {
+            args[count++] = "-N";
+            args[count++] = "tercet__";
+        }
+        args[count++] = c_file;
+        args[count++] = "-o";
+        args[count++] = assembly;
+        args[count] = NULL;
+        code = start("C:\\BIN\\CC.EXE", args, QUIET);
+    }
     if (!keep_text) {
         remove(c_file);
     }
     if (code == 0) {
-        args[0] = "ASM";
-        args[1] = assembly;
-        args[2] = "-o";
-        args[3] = exe;
-        args[4] = NULL;
-        code = start("C:\\BIN\\ASM.EXE", args, 1);
+        count = 0;
+        args[count++] = "ASM";
+        args[count++] = assembly;
+        for (int k = 0; k < other_count; k++) {
+            if (is_assembly(k)) {
+                args[count++] = others[k];
+            } else {
+                parts[k] = malloc(PATH_MAX + 12);
+                part_name(parts[k], source, k);
+                args[count++] = parts[k];
+            }
+        }
+        args[count++] = "-o";
+        args[count++] = exe;
+        if (other_count) {
+            args[count++] = "-q";      /* only mistakes: two files may have the same name in them */
+        }
+        args[count] = NULL;
+        code = start("C:\\BIN\\ASM.EXE", args, other_count ? OTHERS : QUIET);
     }
     remove(assembly);
+    remove_parts(source);
     if (code != 0) {
         return EXIT_FAILURE;
     }

@@ -48,7 +48,7 @@ internal sealed class DeviceReader
             Disk(board.Disk),
             Host(board.HostRequest),
             Clock(board.Clock, running),
-            Sound(),
+            Sound(board.Sound),
             new SystemRegisters(
                 _computer.System.PostCode, _computer.System.LastRandom, (int)_computer.System.PowerRequest, _computer.System.ClockKilohertz),
             new SerialRegisters(board.Serial.Count, board.Serial.Rate, (board.Serial.InterruptOn ? 1 : 0) + (board.Serial.Loopback ? 3 : 0)),
@@ -157,11 +157,11 @@ internal sealed class DeviceReader
         return string.Create(CultureInfo.InvariantCulture, $"{time.Year:D4}-{time.Month:D2}-{time.Day:D2} {time.Hour:D2}:{time.Minute:D2}:{time.Second:D2}");
     }
 
-    private SoundRegisters Sound()
+    private static SoundRegisters Sound(SoundState state)
     {
-        VoiceInfo[] voices = _computer.Sound.Voices
-            .Select((VoiceState v) => new VoiceInfo { Frequency = v.Frequency, Volume = v.Volume, Wave = v.Wave }).ToArray();
-        return new SoundRegisters(_computer.Sound.Voice, voices);
+        VoiceInfo[] voices = new[] { state.Minus, state.Zero, state.Plus }
+            .Select((VoiceState v) => new VoiceInfo { Frequency = v.Frequency, Volume = v.Volume, Wave = v.Wave, Side = v.Side, Envelope = v.Envelope }).ToArray();
+        return new SoundRegisters(state.Voice, voices);
     }
 
     private NetworkRegisters Network(NetworkState state)

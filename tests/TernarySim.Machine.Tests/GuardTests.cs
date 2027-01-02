@@ -94,6 +94,64 @@ public sealed class GuardTests
         Assert.Equal(vector, T3.Mask(computer.Cpu.Cause, 40));
     }
 
+    /// <summary>
+    /// A word on the last tryte of a page lies in two pages and needs both. They are asked for in the order of the addresses, and nothing happens
+    /// before both have said yes. Until 2026-12-31 the second page was not asked for, and a program could read and write one tryte behind its last page.
+    /// </summary>
+    [Theory]
+    [InlineData(Op.Ld, 1, 1, 0, 0)]
+    [InlineData(Op.Ld, 0, 0, 0, 0)]
+    [InlineData(Op.Ld, 0, null, -4, 1)]
+    [InlineData(Op.Ld, null, 1, -4, 0)]
+    [InlineData(Op.St, 1, 1, 0, 0)]
+    [InlineData(Op.St, 1, 0, -5, 1)]
+    [InlineData(Op.St, 1, null, -4, 1)]
+    [InlineData(Op.St, 0, null, -5, 0)]
+    [InlineData(Op.St, null, null, -4, 0)]
+    [InlineData(Op.Swp, 1, 1, 0, 0)]
+    [InlineData(Op.Swp, 1, 0, -5, 1)]
+    public void AWordOnTheBorderNeedsBothPages(Op op, int? first, int? second, int vector, int culprit)
+    {
+        foreach (bool exact in new[] { true, false })
+        {
+            (Computer computer, FastEngine engine) = Program(1, (Asm a) => a.I(op, Asm.A, Asm.X, 364));
+            engine.ExactTiming = exact;
+            computer.Memory.WriteTryte(Page + 364, 11);
+            computer.Memory.WriteTryte(Page + 365, 22);
+            if (first is int one)
+            {
+                Enter(computer, engine, Page + one);
+            }
+            if (second is int two)
+            {
+                Enter(computer, engine, Page + 729 + two);
+            }
+            long before = computer.Cpu.Instructions;
+            engine.Step();
+            Assert.Equal(vector == 0 ? 0 : Page + (729 * culprit) + vector, computer.Cpu.Cause);
+            bool stored = vector == 0 && op != Op.Ld;
+            Assert.Equal(stored ? (77, 0) : (11, 22), (computer.Memory.ReadTryte(Page + 364), computer.Memory.ReadTryte(Page + 365)));
+            Assert.Equal(vector == 0 && op != Op.St ? 11 + (22 * 19683) : 77, computer.Cpu.Registers[4]);
+            Assert.Equal(before + 1, computer.Cpu.Instructions);
+        }
+    }
+
+    /// <summary>The pointer of a push does not move when the second page says no, a CALL does not jump, and a tryte needs only its own page.</summary>
+    [Fact]
+    public void ARefusalOfTheSecondPageChangesNothing()
+    {
+        (Computer computer, FastEngine engine) = Program(1, (Asm a) => a.I(Op.Call, 0, 0, 100));
+        Enter(computer, engine, Page + 1);
+        computer.Cpu.Registers[0] = Page + 366;
+        engine.Step();
+        Assert.Equal((-4 + Page + 729, Page + 366, 1000), (computer.Cpu.Cause, computer.Cpu.Registers[0], computer.Cpu.Epc));
+
+        (computer, engine) = Program(1, (Asm a) => a.I(Op.Ldt, Asm.B, Asm.X, 364));
+        Enter(computer, engine, Page);
+        engine.Step();
+        Assert.Equal(0, computer.Cpu.Cause);
+    }
+
     [Fact]
     public void AnEntryWithRight0IsForReadingOnly()
     {
@@ -249,6 +307,122 @@ public sealed class GuardTests
     {
         const int turn = (18 * 4) + 1 + (2 * 8) + (4 * CpuState.GuardEntries);
         return [.. data.AsSpan(0, turn), .. data.AsSpan(turn + 4)];
+    }
+
+    /// <summary>81 entries: pages that shared one of nine sets have 27 to choose from, and only those a multiple of 27 apart are still in each other's way.</summary>
+    [Fact]
+    public void TheLargeGuardHasRoomForThreeTimesAsMany()
+    {
+        // In this order the three pages of each large set go into different groups.
+        int[] neighbours = [40, 49, 58, 31, 67, 22, 76, 85, 13];
+        foreach (bool large in new[] { false, true })
+        {
+            (Computer computer, FastEngine engine) = Program(1, (Asm a) => a.R(Op.Stp, Asm.A, Asm.X));
+            computer.LargeGuard = large;
+            foreach (int page in neighbours)
+            {
+                Enter(computer, engine, (729 * page) + 1);
+            }
+            Assert.Equal(large ? 9 : 3, neighbours.Count((int page) => VectorOfAStore(computer, engine, 729 * page) == 0));
+            Enter(computer, engine, (729 * (40 + 54)) + 1);
+            Enter(computer, engine, (729 * (40 - 54)) + 1);
+            Enter(computer, engine, (729 * (40 + 81)) + 1);
+            Assert.Equal([-4, 0, 0, 0], new[] { 40, 94, -14, 121 }.Select((int page) => VectorOfAStore(computer, engine, 729 * page)));
+        }
+    }
+
+    [Fact]
+    public void AResetDoesNotChangeTheKindOfGuard()
+    {
+        Computer computer = new(new ComputerOptions { LargeGuard = true });
+        Assert.True(computer.LargeGuard);
+        computer.Reset();
+        Assert.True(computer.LargeGuard);
+    }
+
+    /// <summary>Whoever steps back or changes the chip must not find entries where another page belongs.</summary>
+    [Fact]
+    public void AnotherGuardIsEmpty()
+    {
+        (Computer computer, FastEngine engine) = Program(1, (Asm a) => a.R(Op.Stp, Asm.A, Asm.X));
+        foreach (bool large in new[] { true, false, true })
+        {
+            Enter(computer, engine, Page + 1);
+            Assert.Equal(0, VectorOfAStore(computer, engine, Page));
+            computer.LargeGuard = large;
+            Assert.All(computer.Cpu.Guard, (int entry) => Assert.Equal(CpuState.NoPage, entry));
+            Assert.Equal(-4, VectorOfAStore(computer, engine, Page));
+        }
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void ASnapshotKeepsTheEntriesForAMachineWithTheSameGuard(bool saved, bool restored)
+    {
+        (Computer computer, FastEngine engine) = Program(1, (Asm a) => a.R(Op.Stp, Asm.A, Asm.X));
+        computer.LargeGuard = saved;
+        computer.Cpu.Frame = -77;
+        for (int page = 0; page < 100; page++)
+        {
+            Enter(computer, engine, (729 * page) + (page % 2));
+        }
+        byte[] snapshot = Snapshot.Save(computer);
+        Computer other = Asm.NewComputer();
+        other.LargeGuard = restored;
+        Enter(other, new FastEngine(other), Page);
+        Snapshot.Restore(other, snapshot);
+        Assert.Equal(restored, other.LargeGuard);
+        Assert.Equal(computer.Cpu.GuardNext, other.Cpu.GuardNext);
+        Assert.Equal(saved == restored ? computer.Cpu.Guard : Enumerable.Repeat(CpuState.NoPage, CpuState.MostGuardEntries), other.Cpu.Guard);
+        Assert.Equal(saved == restored ? computer.Cpu.Frames : new int[CpuState.MostGuardEntries], other.Cpu.Frames);
+
+        Snapshot.Copy(computer, other);
+        Assert.Equal(saved, other.LargeGuard);
+        Assert.Equal(computer.Cpu.Guard, other.Cpu.Guard);
+        Assert.Equal(computer.Cpu.Frames, other.Cpu.Frames);
+    }
+
+    [Fact]
+    public void StepsBackBringTheLargeGuardBack()
+    {
+        (Computer computer, FastEngine engine) = Program(1, (Asm a) => a.R(Op.Stp, Asm.A, Asm.X));
+        computer.LargeGuard = true;
+        engine.Recording = true;
+        for (int i = 0; i < CpuState.MostGuardEntries; i++)
+        {
+            // Every set once in each group.
+            Enter(computer, engine, (729 * ((27 * (i / 27)) + ((i + (i / 27)) % 27))) + 1);
+        }
+        int[] before = [.. computer.Cpu.Guard];
+        Assert.DoesNotContain(CpuState.NoPage, before);
+        Enter(computer, engine, -1);
+        Assert.All(computer.Cpu.Guard, (int entry) => Assert.Equal(CpuState.NoPage, entry));
+        Assert.True(engine.StepBack());
+        Assert.Equal(before, computer.Cpu.Guard);
+    }
+
+    /// <summary>In the other guard the same place means another set: page 1 would come back as page -8. So nobody can step back into the time of another processor.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NobodyStepsBackIntoAnotherGuard(bool large)
+    {
+        (Computer computer, FastEngine engine) = Program(1, (Asm a) => a.R(Op.Stp, Asm.A, Asm.X));
+        computer.LargeGuard = large;
+        engine.Recording = true;
+        Enter(computer, engine, 729 + 1);
+        Enter(computer, engine, Page + 1);
+        computer.LargeGuard = !large;
+        Assert.False(engine.StepBack());
+        Assert.Equal(0, engine.RecordedSteps);
+        Assert.All(computer.Cpu.Guard, (int entry) => Assert.Equal(CpuState.NoPage, entry));
+        Enter(computer, engine, Page + 1);
+        Enter(computer, engine, -1);
+        Assert.True(engine.StepBack());
+        Assert.Equal(0, VectorOfAStore(computer, engine, Page));
     }
 
     /// <summary>What the kernel does: one MTS CAUSE in kernel mode, somewhere else.</summary>

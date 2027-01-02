@@ -1,0 +1,35 @@
+title The one in the middle
+task Read three numbers, one in each line. Write the one that is neither the
+task smallest nor the largest. When two are equal, it is that one.
+
+test
+give 1
+give 2
+give 3
+want 2
+
+test
+give 9
+give 1
+give 5
+want 5
+why The middle one need not stand in the middle.
+
+test
+give 5
+give 9
+give 1
+want 5
+
+test
+give 4
+give 4
+give 8
+want 4
+why Two are equal: that one.
+
+test
+give -1
+give 0
+give -1
+want -1

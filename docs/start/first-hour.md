@@ -92,7 +92,7 @@ Press **Alt+2**. The **Code** view shows the line that runs now. Very often the 
 
 ## 7. Go down to the circuits
 
-Press **Alt+6**: the circuits open at the part of the processor that does the main work of this instruction (**Alt+5** shows the board with its 25 chips). **Alt+7** goes to one gate of it, **Alt+8** to the transistors of that gate. Point at any wire and you see its name and value. The line at the bottom of the page says what was computed for real and what was only worked out. [Why that is honest](limits.md).
+Press **Alt+6**: the circuits open at the part of the processor that does the main work of this instruction (**Alt+5** shows the board with its 27 chips). **Alt+7** goes to one gate of it, **Alt+8** to the transistors of that gate. Point at any wire and you see its name and value. The line at the bottom of the page says what was computed for real and what was only worked out. [Why that is honest](limits.md).
 
 Then click **Processor** in the top bar and **Follow this instruction**. Each click on **Next cycle** moves it one stage along the pipeline.
 

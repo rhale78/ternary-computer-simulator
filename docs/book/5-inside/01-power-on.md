@@ -78,7 +78,7 @@ $ tern run artifacts/out/disk.tfs --seconds 1.2
 [4,534,795 instructions, 6,000,000 cycles, 0.52 s]
 ```
 
-The BIOS shows the disk size, waits half a second so that you can read the screen, and reads sector 0.
+The BIOS shows the disk size, waits half a second so that you can read the screen, and reads sector 0. Who presses Esc or F2 in that time gets its start menu or its settings instead ([the BIOS](../../os/bios.md)).
 
 ## 4. The boot sector
 

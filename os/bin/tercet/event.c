@@ -27,6 +27,8 @@ static const struct {
     { E_ACCESS, "how", 3, &t_text, 0 }, { E_ACCESS, "line", 11, &t_int, 0 }, { E_ACCESS, "value", 2, NULL, 0 }, { E_ACCESS, "old", 6, NULL, 0 },
     { E_STATE, "how", 3, &t_text, 0 }, { E_STATE, "line", 11, &t_int, 0 }, { E_STATE, "value", 2, NULL, 0 }, { E_STATE, "old", 6, NULL, 0 },
     { E_ITEM, "how", 3, &t_text, 0 }, { E_ITEM, "line", 11, &t_int, 0 }, { E_ITEM, "value", 2, NULL, 0 }, { E_ITEM, "place", 4, NULL, 0 },
+    { E_REGION, "how", 3, &t_text, 0 }, { E_REGION, "line", 11, &t_int, 0 }, { E_REGION, "value", 2, NULL, 0 }, { E_REGION, "place", 4, &t_int, 0 },
+    { E_REGION, "by", 5, &t_text, 0 }, { E_REGION, "more", 6, &t_truth, 0 },
     { E_ERROR, "text", 2, &t_text, 0 }, { E_ERROR, "line", 6, &t_int, 0 }, { E_ERROR, "kind", 3, &t_text, 0 },
     { E_ERROR, "code", 7, &t_int, 0 },
     { E_INPUT, "text", 2, &t_text, 0, "kifnr" }, { E_INPUT, "device", 3, &t_text, 0 }, { E_INPUT, "station", 4, &t_int, 0, "n" },
@@ -87,7 +89,7 @@ void put_event_part(struct node *n)
         out("%r(%v)", "t_event_name", n->a);
     } else if (t->event == E_DATA && place >= 6 && place < 11 && takes_all(t->a)) {
         out("%r(%v, %d)", "t_event_text", n->a, place - 6);
-    } else if (t->event >= E_ACCESS && place == 6) {
+    } else if (t->event >= E_ACCESS && t->event != E_REGION && place == 6) {
         struct type *old = real_type(t->a)->kind == T_MAYBE ? real_type(t->a) : maybe_of(t->a);
         out("%r(%v, %d, %d)", "t_event_old", n->a, nothing_of(old), real_type(t->a)->kind != T_MAYBE && is_boxed(old));
     } else {
@@ -103,7 +105,7 @@ int takes_all(struct type *t)
 }
 
 /* Can an object of one class be one of the other, too? */
-static int related(struct class *a, struct class *b)
+int related(struct class *a, struct class *b)
 {
     if (is_child(a, b) || is_child(b, a)) {
         return 1;
@@ -410,7 +412,7 @@ static void check_control(struct node *d, struct type *t)
 /* The variable, or the field of an object, in which something changes: a.b[3].c[1] is a.b when the rest is not an object. */
 struct node *base_of(struct node *n)
 {
-    while (n->kind == N_INDEX || n->kind == N_MEMBER && real_type(n->a->type)->kind == T_PACKED) {
+    while (n->kind == N_INDEX && real_type(n->a->type)->kind != T_POINTER || n->kind == N_MEMBER && real_type(n->a->type)->kind == T_PACKED) {
         n = n->a;
     }
     return n;
@@ -446,6 +448,11 @@ static struct node *string_of(struct name *name)
     n->text = name->text;
     n->value = strlen(name->text);
     return n;
+}
+
+void put_text_value(struct name *name)
+{
+    out("%v", string_of(name));
 }
 
 /* What an assignment has to tell. */
@@ -651,7 +658,7 @@ void data_after(void)
             if (direct && base->kind == N_NAME) {
                 name = string_of(base->sym->name);
                 out("%v, 0, ", name);
-            } else if (direct) {
+            } else if (direct && base->sym) {
                 name = string_of(base->sym->name);
                 out("0, %v, ", name);
             } else {

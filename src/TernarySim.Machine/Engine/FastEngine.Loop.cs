@@ -467,6 +467,18 @@ public sealed unsafe partial class FastEngine
                         ip += at->Length;
                         break;
                     }
+                    case Handler.DotReg:
+                    {
+                        r[at->Rd] = T3.Dot(r[at->Rd], r[at->Rs]);
+                        ip++;
+                        break;
+                    }
+                    case Handler.DotImm:
+                    {
+                        r[at->Rd] = T3.Dot(r[at->Rs], at->Value);
+                        ip += at->Length;
+                        break;
+                    }
                     case Handler.ShlReg:
                     {
                         sign = T3.Shl(r[at->Rd], r[at->Rs]);
@@ -570,6 +582,32 @@ public sealed unsafe partial class FastEngine
                         carry = 0;
                         r[at->Rd] = sign;
                         ip += at->Length;
+                        break;
+                    }
+                    case Handler.Mulw:
+                    {
+                        int first = r[at->Rs];
+                        int second = r[at->Rd];
+                        sign = MultiplyHigh(first, second);
+                        carry = 0;
+                        r[at->Rs] = sign;
+                        r[at->Rd] = Multiply(first, second, out int _);
+                        ip++;
+                        break;
+                    }
+                    case Handler.Divm:
+                    {
+                        int divisor = r[at->Rd];
+                        if (divisor == 0)
+                        {
+                            special = true;
+                            goto Leave;
+                        }
+                        int quotient = Math.DivRem(r[at->Rs], divisor, out sign);
+                        carry = 0;
+                        r[at->Rs] = sign;
+                        r[at->Rd] = quotient;
+                        ip++;
                         break;
                     }
                     case Handler.DivReg:
@@ -829,7 +867,7 @@ public sealed unsafe partial class FastEngine
                     case Handler.Call:
                     {
                         address = Wrap(r[0] - 2);
-                        if (guarded && (rights[PageOf(address)] & MayWrite) == 0)
+                        if (guarded && !IsOpen(rights, address, MayWrite))
                         {
                             goto Refused;
                         }
@@ -858,7 +896,7 @@ public sealed unsafe partial class FastEngine
                         if (Holds(at->Rs, sign, carry))
                         {
                             address = Wrap(r[0] - 2);
-                            if (guarded && (rights[PageOf(address)] & MayWrite) == 0)
+                            if (guarded && !IsOpen(rights, address, MayWrite))
                             {
                                 goto Refused;
                             }
@@ -895,7 +933,7 @@ public sealed unsafe partial class FastEngine
                         {
                             int target = r[at->Rd];
                             address = Wrap(r[0] - 2);
-                            if (guarded && (rights[PageOf(address)] & MayWrite) == 0)
+                            if (guarded && !IsOpen(rights, address, MayWrite))
                             {
                                 goto Refused;
                             }
@@ -930,7 +968,7 @@ public sealed unsafe partial class FastEngine
                         if (at->Rs == 4 || Holds(at->Rs, sign, carry))
                         {
                             address = r[0];
-                            if (guarded && (rights[PageOf(address)] & MayRead) == 0)
+                            if (guarded && !IsOpen(rights, address, MayRead))
                             {
                                 goto Refused;
                             }
@@ -997,7 +1035,7 @@ public sealed unsafe partial class FastEngine
                     case Handler.Ld:
                     {
                         address = Wrap(r[at->Rs] + at->Value);
-                        if (guarded && (rights[PageOf(address)] & MayRead) == 0)
+                        if (guarded && !IsOpen(rights, address, MayRead))
                         {
                             goto Refused;
                         }
@@ -1016,7 +1054,7 @@ public sealed unsafe partial class FastEngine
                     case Handler.St:
                     {
                         address = Wrap(r[at->Rs] + at->Value);
-                        if (guarded && (rights[PageOf(address)] & MayWrite) == 0)
+                        if (guarded && !IsOpen(rights, address, MayWrite))
                         {
                             goto Refused;
                         }
@@ -1073,7 +1111,7 @@ public sealed unsafe partial class FastEngine
                     case Handler.Lda:
                     {
                         address = at->Value;
-                        if (guarded && (rights[PageOf(address)] & MayRead) == 0)
+                        if (guarded && !IsOpen(rights, address, MayRead))
                         {
                             goto Refused;
                         }
@@ -1092,7 +1130,7 @@ public sealed unsafe partial class FastEngine
                     case Handler.Sta:
                     {
                         address = at->Value;
-                        if (guarded && (rights[PageOf(address)] & MayWrite) == 0)
+                        if (guarded && !IsOpen(rights, address, MayWrite))
                         {
                             goto Refused;
                         }
@@ -1149,7 +1187,7 @@ public sealed unsafe partial class FastEngine
                     case Handler.Ldp:
                     {
                         address = r[at->Rs];
-                        if (guarded && (rights[PageOf(address)] & MayRead) == 0)
+                        if (guarded && !IsOpen(rights, address, MayRead))
                         {
                             goto Refused;
                         }
@@ -1170,7 +1208,7 @@ public sealed unsafe partial class FastEngine
                     case Handler.Stp:
                     {
                         address = r[at->Rs];
-                        if (guarded && (rights[PageOf(address)] & MayWrite) == 0)
+                        if (guarded && !IsOpen(rights, address, MayWrite))
                         {
                             goto Refused;
                         }
@@ -1190,7 +1228,7 @@ public sealed unsafe partial class FastEngine
                     case Handler.Ldm:
                     {
                         address = Wrap(r[at->Rs] - 2);
-                        if (guarded && (rights[PageOf(address)] & MayRead) == 0)
+                        if (guarded && !IsOpen(rights, address, MayRead))
                         {
                             goto Refused;
                         }
@@ -1211,7 +1249,7 @@ public sealed unsafe partial class FastEngine
                     case Handler.Stm:
                     {
                         address = Wrap(r[at->Rs] - 2);
-                        if (guarded && (rights[PageOf(address)] & MayWrite) == 0)
+                        if (guarded && !IsOpen(rights, address, MayWrite))
                         {
                             goto Refused;
                         }
@@ -1369,10 +1407,10 @@ public sealed unsafe partial class FastEngine
                                 }
                             }
                         }
-                        else if (handler is >= Handler.MulReg and <= Handler.ModImm)
+                        else if (handler is >= Handler.MulReg and <= Handler.Divm)
                         {
                             simple = false;
-                            _timing.TakeBack(cycles, waiting1 != 0, waiting2 != 0, redirect1, multiplies: true);
+                            _timing.TakeBack(cycles, waiting1 != 0, waiting2 != 0, redirect1, multiplies: true, handler >= Handler.Mulw ? 1u << at->Rd : 0);
                         }
                     }
                     else if (TMode.Cached

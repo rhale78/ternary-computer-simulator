@@ -43,7 +43,7 @@ Every cell the circuits are built from is listed here. The numbers come from a t
 | NOR2 | A,B | 4 | 2 / 2 / 0 | 20 | 0.970 (A) | 4 | Binary NOR (memory stage, pipeline control). |
 | XOR2 | A,B | 12 | 6 / 6 / 0 | 20 | 1.175 (A) | 1 | Binary XOR (execute stage). |
 | XNOR2 | A,B | 12 | 6 / 6 / 0 | 20 | 1.175 (A) | 0 | Binary XNOR (synthesised logic only; not used on the board). |
-| TBUF | EN,A | 4 | 2 / 2 / 0 | 20 | 0.692 (EN) | 459 | Drives the shared data bus. Every bus driver is 27 of these (`u1/bus/drivers`, one per trit) with the output left floating when EN is not +. |
+| TBUF | EN,A | 4 | 2 / 2 / 0 | 20 | 0.692 (EN) | 477 | Drives the shared data bus. Every bus driver is 27 of these (`u1/bus/drivers`, one per trit) with the output left floating when EN is not +. |
 | DFF | D,CLK | 48 | 24 / 24 / 18 | 20 | 2.095 (CLK) | 0 | Flip-flop, see below. |
 | DFFE | D,EN,CLK | 58 | 29 / 29 / 20 | 20 | 2.187 (CLK) | 670 | Flip-flop, see below. |
 | DFFRN | D,RST,CLK | 53 | 26 / 27 / 18 | 20 | 2.095 (CLK) | 59 | Flip-flop, see below. |

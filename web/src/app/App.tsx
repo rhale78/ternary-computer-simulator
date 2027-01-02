@@ -3,7 +3,10 @@ import { ToastLayer, TooltipLayer, toast } from '../design';
 import { BareBar, BareMachine } from '../debugger/bare/BareBar';
 import { connection } from '../net/client';
 import { cells } from '../net/api';
+import { ArrivalBand } from '../local/ArrivalBand';
+import { IN_PAGE } from '../local/mode';
 import { useMachine } from '../net/stores';
+import { useGamepad } from '../pins/gamepad';
 import { SavedMoments } from '../snapshots/SavedMoments';
 import { ConsentBar, Footer } from './Footer';
 import { HelpDialog } from './HelpDialog';
@@ -22,6 +25,7 @@ export function App() {
   const bare = useMachine((state) => Boolean(state.status?.bare));
 
   useEffect(rememberPlace, []);
+  useGamepad();
   useEffect(() => connection.onEvent((event) => (event.t === 'notice' ? toast({ text: event.text, level: event.level }) : undefined)), []);
   // Definitions of circuits are valid for one design only.
   useEffect(() => () => cells.clear(), [design]);
@@ -53,7 +57,7 @@ export function App() {
       <TopBar onSettings={() => setDialog('settings')} onHelp={() => setDialog('help')} />
       <DepthRail />
       <main className="work">
-        <LostConnection />
+        {IN_PAGE ? <ArrivalBand /> : <LostConnection />}
         <BareBar />
         {!bare && <Welcome />}
         <div className="work-panes">

@@ -32,22 +32,22 @@ static int is_separator(int c)
     return c == '\\' || c == '/';
 }
 
-/* Appends one part of a path. "." changes nothing and ".." takes the last part away. */
-static int add_part(char *out, char *part, int n)
+/* Appends one part to a path that is `end` long, and returns its new length. "." changes nothing and ".." takes the last
+   part away. */
+static int add_part(char *out, int end, char *part, int n)
 {
-    if (n == 1 && part[0] == '.') return 0;
-    int end = slen(out);
+    if (n == 1 && part[0] == '.') return end;
     if (n == 2 && part[0] == '.' && part[1] == '.') {
         while (end > 3 && out[end - 1] != '\\') end--;
         if (end > 3) end--;
         out[end] = 0;
-        return 0;
+        return end;
     }
     if (end + n + 2 > PATHMAX) return E_INVALID;
     if (end > 3) out[end++] = '\\';
-    for (int i = 0; i < n; i++) out[end + i] = part[i];
+    for (char *to = out + end, *last = part + n; part < last; ) *to++ = *part++;
     out[end + n] = 0;
-    return 0;
+    return end + n;
 }
 
 int make_path(char *out, char *path)
@@ -70,16 +70,16 @@ int make_path(char *out, char *path)
         out[3] = 0;
     }
     else scopy(out, this_program->cwd, PATHMAX);
+    int end = slen(out);
     while (*path) {
         if (is_separator(*path)) {
             path++;
             continue;
         }
-        int n = 0;
-        while (path[n] && !is_separator(path[n])) n++;
-        int result = add_part(out, path, n);
-        if (result < 0) return result;
-        path += n;
+        char *part = path;
+        while (*path && *path != '\\' && *path != '/') path++;
+        end = add_part(out, end, part, path - part);
+        if (end < 0) return end;
     }
     return drive == 'H';
 }

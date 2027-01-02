@@ -201,7 +201,7 @@ Because `X` was pushed first, everything that was at `[SP+2]` is now at `[SP+4]`
 | `WRITE` | 15 | `B` = handle (1 is the screen), `C` = address, `D` = length in trytes |
 | `READKEY` | 35 | `B` = 0 for an answer at once |
 
-The whole list, with 108 calls and their errors, is [the system calls page](../../os/system-calls.md). A C program with `INT 33` hidden behind `dos_write` is the same machine, and `CC -S` shows you how.
+The whole list, with 114 calls and their errors, is [the system calls page](../../os/system-calls.md). A C program with `INT 33` hidden behind `dos_write` is the same machine, and `CC -S` shows you how.
 
 ## Exercises
 

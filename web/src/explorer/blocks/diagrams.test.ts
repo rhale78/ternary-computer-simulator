@@ -39,7 +39,7 @@ describe.each([...DIAGRAMS.values(), ...VIEWS.values()].map((diagram) => [diagra
 });
 
 // These lie inside the processor, where the note takes the lowest 40 pixels of the drawing and not a strip below it.
-it.each(['CacheSram', 'CacheSramLarge', 'RegisterFile', 'PageGuard'])('keeps the note of %s clear of its blocks in a window 1000 pixels wide', (name) => {
+it.each(['CacheSram', 'CacheSramSmall', 'RegisterFile', 'PageGuard'])('keeps the note of %s clear of its blocks in a window 1000 pixels wide', (name) => {
   const diagram = DIAGRAMS.get(name) ?? VIEWS.get(name)!;
   const [scale, letter] = [0.66, 5];
   const left = diagram.noteAt ?? 0;

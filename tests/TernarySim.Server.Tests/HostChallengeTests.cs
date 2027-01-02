@@ -161,6 +161,28 @@ public sealed class HostChallengeTests
         Assert.InRange(bench.Clock.Milliseconds - start, 0, 20);
     }
 
+    /// <summary>A browser that is closed while a key is down never says that it came up again. A game would run on for ever.</summary>
+    [Fact]
+    public void ABrowserThatGoesLetsItsKeysGo()
+    {
+        using HostBench bench = new HostBench();
+        ClientSession client = bench.Connect("cpu");
+        bench.Run(Busy);
+        bench.Send(client, new ClientMessage { T = "key", Code = 37, Down = true });
+        bench.Send(client, new ClientMessage { T = "key", Code = 38, Down = true });
+        bench.Send(client, new ClientMessage { T = "key", Code = 38, Down = false });
+        bench.Pass(20);
+        int before = bench.Computer.Keyboard.Count;
+        bench.Host.Disconnect(client);
+        bench.Pass(20);
+        Assert.Equal((3, 4), (before, bench.Computer.Keyboard.Count));
+        for (int i = 0; i < 3; i++)
+        {
+            bench.Computer.Keyboard.Read(0);
+        }
+        Assert.Equal((6561 + 37) * 19683, bench.Computer.Keyboard.Read(0));
+    }
+
     /// <summary>Keys must not push the frame rate over the promised 60 per second.</summary>
     [Fact]
     public void ManyKeysDoNotMakeManyFrames()

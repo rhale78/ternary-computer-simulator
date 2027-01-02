@@ -1,0 +1,32 @@
+# SHEEP.TCT - Tercet and C work together. The structs and functions come from SHEEP.C and SHEEP.H. C calls back when a sheep
+# jumps over the fence, and the bus watcher finds out where C writes to a place that it should leave alone.
+use "SHEEP.C"
+
+fun wind(hour: int) -> int = hour % 3 - 1       # C calls this one by its name
+
+add_sheep(sheep(name: "Dolly", speed: 3))
+add_sheep(sheep(name: "Shaun", speed: 2))
+add_sheep(sheep(name: "Wolfgang", place: 4, speed: 4))
+
+var jumped = 0
+on change(jumped) do say "  so far", jumped
+for hour in 1..6
+    one_hour(hour, fn(s, h) do
+        say "{h} o'clock: {s.name} jumps, and lands at {s.place}"
+        jumped += 1
+    end fn)
+end for
+
+var at = first_sheep()
+while at is not nothing                         # a chain that C has made
+    say (at.name ?? "").pad(10), at.place
+    at = at.next
+end while
+
+# How many sheep are at 0 to 2, 3 to 5 ...? The table has nine places, and right behind it something precious lies.
+let memory = list(10, 0)
+memory[9] = 1000
+let table = @memory[0]
+on write(table[9]) do say "somebody has written to place {event.place}: {event.value} (line {event.line})"
+count_places(table, 9)
+say memory[0..8]

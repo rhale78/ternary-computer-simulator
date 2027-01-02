@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OsBlock } from '../../net/protocol';
-import { cpuShares, deadlocksInWords, deadlockStory, mutexStory, inWords, lockQueue, lockStory, osEvents, programMemory, programsOf } from './system';
+import { cpuShares, deadlocksInWords, deadlockStory, mutexStory, inWords, LIBRARY, lockQueue, lockStory, osEvents, programMemory, programsOf } from './system';
 
 type Process = OsBlock['processes'][number];
 const process = (pid: number, name: string, more: Partial<Process> = {}): Process => ({ pid, parent: 1, name, state: 'ready', waitingFor: null, console: 0, base: 0, size: 0, ticks: 0, program: null, ...more });
@@ -54,6 +54,11 @@ it('describes program memory from the first to the last tryte, with gaps left ou
     [1000, 5, 'SORT: code, variables and stack'],
     [1100, 9, 'left by process 9'],
   ]);
+});
+
+it('knows the code of a shared library', () => {
+  const state = os([process(5, 'SORT')], { memory: { total: 9, free: 0, blocks: [{ address: 729, size: 19683, owner: LIBRARY }] } });
+  expect(programMemory(state)[0]?.text).toBe('a shared library: code that several programs use');
 });
 
 describe('events', () => {

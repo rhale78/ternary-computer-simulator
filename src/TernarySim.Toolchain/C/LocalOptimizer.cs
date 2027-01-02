@@ -460,6 +460,7 @@ internal sealed class LocalOptimizer
             IrOp.Xor => T3.Sum(a, b),
             IrOp.Mask => T3.Mask(a, b),
             IrOp.Consensus => T3.Consensus(a, b),
+            IrOp.Dot => T3.Dot(a, b),
             IrOp.Shl => T3.Shl(a, b),
             IrOp.Shr => T3.Shr(a, b),
             IrOp.Compare3 => Math.Sign((long)a - b),
@@ -641,6 +642,8 @@ internal sealed class LocalOptimizer
                 return a == b ? a : null;
             case IrOp.Xor:
                 return b.Is(0) ? a : null;
+            case IrOp.Dot:
+                return b.Is(0) ? Operand.Zero : null;
             case IrOp.Mask:
                 if (b.Is(0))
                 {

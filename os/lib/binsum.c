@@ -83,6 +83,10 @@ int bin_crc32(int *crc, const char *bytes, int count)
 {
     int low;
     int high;
+    int done = __checksum(crc, bytes, count);              /* 2027-01-01: by the binary coprocessor, if there is somebody to ask */
+    if (done >= 0) {
+        return done;
+    }
     if (table[255][1] == 0) {             /* the last one to be written */
         make_table();
     }
@@ -125,10 +129,12 @@ static const int beginning[16] = {
 };
 
 /* For binsha.asm, which explains them. */
+#ifndef __SHARED__
 char __sha_sums[6561];
 char __sha_code[SUMS];
 char __sha_low[SUMS];
 char __sha_carry[SUMS];                /* not static: the assembler parts use these */
+#endif
 int  __sha_words[64 * 6];
 int  __sha_regs[68 * 8];
 void __sha256_rounds(void);
@@ -147,6 +153,7 @@ void __sha_tables(void)
         return;
     }
     __bits_ready();
+#ifndef __SHARED__
     for (int bit = 1; bit < 256; bit += bit) {             /* with every trit the table grows to three times its size */
         for (int i = 0; i < size; i++) {
             __sha_sums[size + i] = __sha_sums[i] + bit;
@@ -159,6 +166,7 @@ void __sha_tables(void)
         __sha_carry[i] = i < 256 ? 0 : __sha_carry[i - 256] + 1;
         __sha_code[i] = __coded[__sha_low[i]];
     }
+#endif
     for (int i = 0; i < 64; i++) {
         __sha_words[6 * i + 4] = lanes(constants[2 * i]);
         __sha_words[6 * i + 5] = lanes(constants[2 * i + 1]);

@@ -7,7 +7,7 @@ Contents: [Vectors](#vectors) · [Error codes](#error-codes) · [System calls](#
 
 ## Vectors
 
-The vector table starts at `IVEC` = -729,000 (set by `_start`); slot *n* is at `IVEC + 9n`; all slots jump to `trap_entry` except -4 (`page_missing`) and 34 (`math_order`) ([chapter 3](03-traps-and-system-calls.md#2-the-door-81-slots)).
+The vector table starts at `IVEC` = -729,000 (set by `_start`); slot *n* is at `IVEC + 9n`; all slots jump to `trap_entry` except -4 (`page_missing`), 34 (`math_order`) and 35 (`binary_order`) ([chapter 3](03-traps-and-system-calls.md#2-the-door-81-slots)).
 
 | Vector | Cause | Message when an ordinary program causes it |
 |---|---|---|
@@ -30,7 +30,7 @@ The vector table starts at `IVEC` = -729,000 (set by `_start`); slot *n* is at `
 | -20 | line 10, block mover has finished (U24) | |
 | -21 | line 11, math chip has finished (U24) | |
 | -22 to -27 | lines 12 to 17 (U24, nobody) | |
-| 1 to 40 | `INT n` | 33 is the system call, 34 is one calculation on the math chip (`math_order`); any other ends in `unknown trap` (read from `irq.c`) |
+| 1 to 40 | `INT n` | 33 is the system call, 34 is one calculation on the math chip (`math_order`), 35 one on the binary coprocessor (`binary_order`); any other ends in `unknown trap` (read from `irq.c`) |
 
 ## Error codes
 
@@ -57,7 +57,7 @@ Every system call returns a negative number on failure ([chapter 3](03-traps-and
 
 ## System calls
 
-The service number goes in `A` and the arguments in `B` to `E`; the result comes back in `A`. 108 calls, numbers 1 to 108, no gaps (`calls[]` in `os/kernel/syscall.c` is the table). The reference page with arguments and results is [docs/os/system-calls.md](../../os/system-calls.md); programs should call the C functions of `<dos.h>`, `<thread.h>`, `<pins.h>` and `<net.h>`, not `INT 33`. The threads group has no C function of its own in `dos.h`: use `<thread.h>`.
+The service number goes in `A` and the arguments in `B` to `E`; the result comes back in `A`. 113 calls, numbers 1 to 113, no gaps (`calls[]` in `os/kernel/syscall.c` is the table). The reference page with arguments and results is [docs/os/system-calls.md](../../os/system-calls.md); programs should call the C functions of `<dos.h>`, `<thread.h>`, `<pins.h>` and `<net.h>`, not `INT 33`. The threads group has no C function of its own in `dos.h`: use `<thread.h>`.
 
 | # | Constant | C function | Group |
 |---|---|---|---|
@@ -169,10 +169,12 @@ The service number goes in `A` and the arguments in `B` to `E`; the result comes
 | 106 | `SYS_WAITUNTIL` | `dos_wait_until` | Time, sound, and the rest |
 | 107 | `SYS_FENCE` | (none: `__syscall` in `heap.h`) | Memory |
 | 108 | `SYS_FILECOPY` | `dos_filecopy` | Files and directories |
+| 109 | `SYS_HELD` | `dos_held` | Console |
+| 110 | `SYS_VOICE` | `dos_side`, `dos_envelope` | Time, sound, and the rest |
 
 ## Ports
 
-A port is a number in the range -13 to 148. `IN A, port` and `OUT port, A`; ordinary programs may do only the reads and the palette writes that `use_port` allows ([chapter 3](03-traps-and-system-calls.md#the-harmless-forbidden-instruction)). Devices have a **base** and sit in slots of 9: 0 pins, 9 interrupt controller, 18 timer, 27 keyboard, 36 mouse, 45 video, 54 disk, 63 host bridge, 72 clock, 81 sound, 90 serial, 99 system port, 108 network, 117 counters, 126 the second interrupt controller, 144 the math chip; the block mover is at -9. Where a device has registers *below* its base (the mouse at 34 and 35, the video at 42 to 44, the disk at 53, the system port at 98), they are listed under it.
+A port is a number in the range -13 to 156. `IN A, port` and `OUT port, A`; ordinary programs may do only the reads and the palette writes that `use_port` allows ([chapter 3](03-traps-and-system-calls.md#the-harmless-forbidden-instruction)). Devices have a **base** and sit in slots of 9: 0 pins, 9 interrupt controller, 18 timer, 27 keyboard, 36 mouse, 45 video, 54 disk, 63 host bridge, 72 clock, 81 sound, 90 serial, 99 system port, 108 network, 117 counters, 126 the second interrupt controller, 144 the math chip; the block mover is at -9. Where a device has registers *below* its base (the mouse at 34 and 35, the video at 42 to 44, the disk at 53, the system port at 98), they are listed under it.
 
 ### Interrupt lines
 
@@ -250,10 +252,12 @@ A *pulse* line stays pending until the program acknowledges it; a *level* line f
 | 74 | MINUTE | Clock | minute |
 | 75 | HOUR | Clock | hour |
 | 76 | DAY | Clock | day of the month |
+| 80 | ENVELOPE | Sound | course of the volume, 16 trits |
 | 81 | VOICE | Sound | selected voice |
 | 82 | FREQ | Sound | frequency in hertz |
 | 83 | VOL | Sound | volume, 0 to 13 |
 | 84 | WAVE | Sound | waveform |
+| 85 | SIDE | Sound | - left, 0 both, + right |
 | 90 | DATA | Serial port | oldest received tryte |
 | 91 | STATUS | Serial port | trytes waiting, transmit and sense state |
 | 92 | RATE | Serial port | clock cycles per trit (default 81) |
@@ -282,11 +286,25 @@ A *pulse* line stays pending until the program acknowledges it; a *level* line f
 | 126 | PENDING | Second interrupt controller (U24) | trit i is line 9 + i, as port 9 for the lines 0 to 8 |
 | 127 | ENABLE | Second interrupt controller (U24) | as port 10 |
 | 128 | CURRENT | Second interrupt controller (U24) | as port 11 |
+| 131 | | Binary coprocessor (U27) | always 32 |
+| 132, 133 | UPPER, LOW | Binary coprocessor (U27) | the bits of A, 16 in a word |
+| 134 | BYTES | Binary coprocessor (U27) | two bytes for the checksum in A |
+| 135 | ORDER, STATUS | Binary coprocessor (U27) | write an order, read how far it is |
+| 136, 137 | NUMBER, SECOND | Binary coprocessor (U27) | a whole number becomes the 32 bits of A or B; 136 gives the result back |
+| 138, 139 | HALF, SECOND HALF | Binary coprocessor (U27) | 16 bits of A or B, as a number from 0 to 65535 |
 | 144 | COMMAND, STATUS | Math chip (U25) | write an order, read how far it is |
 | 145 | A | Math chip (U25) | the first number |
 | 146 | B | Math chip (U25) | the second number |
 | 147 | RESULT | Math chip (U25) | read only |
 | 148 | | Math chip (U25) | always 14; an empty socket gives 0, so a program can ask whether the chip is there |
+| 149 | CONTROL | Bus watcher (U26) | run, ask for an interrupt, clear the counters |
+| 150 | SELECT | Bus watcher (U26) | which place, which counter |
+| 151 | FROM | Bus watcher (U26) | first address of the place |
+| 152 | TO | Bus watcher (U26) | last address of the place |
+| 153 | KIND | Bus watcher (U26) | reads, writes or both; is it watched |
+| 154 | HIT | Bus watcher (U26) | what touched a place; any write acknowledges |
+| 155 | ADDRESS | Bus watcher (U26) | read only: where |
+| 156 | COUNT | Bus watcher (U26) | read only: the chosen counter |
 
 (The six network registers were taken from the `#define` lines of `os/kernel/net.c`; the meanings of 106, 111 and 112 are in [network.md](../../hardware/network.md#registers), which this index does not repeat. Ports 95 to 97, 104, 105 and 113 to 115 are not listed anywhere that I read.)
 
@@ -321,7 +339,7 @@ All five board switches on is 121. With the guard as the kernel sets it, 364.
 | Area | Addresses |
 |---|---|
 | RAM | -797,161 to 797,161 (1,594,323 trytes) |
-| Upper RAM | 2,391,485 to 7,174,453 (4,782,969 trytes), pages 3281 to 9841; kept only by the large caches |
+| Upper RAM | 2,391,485 to 7,174,453 (4,782,969 trytes), pages 3281 to 9841; the small caches do not keep it |
 | ROM (BIOS) | centre -1,594,323, range ±9,841; reset starts at the centre |
 | VRAM | centre 1,594,323, range ±88,573 |
 | BIOS stack | -780,000; boot sector at -790,000 |

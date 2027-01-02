@@ -1,0 +1,115 @@
+# matrix.tct - use matrix: tables of real numbers to calculate with. Rows and columns are counted from 0.
+
+class Matrix
+    let cells: list of list of real
+    new(cells) do
+        if cells.length = 0 or cells[0].length = 0 then fail "a matrix has at least one row and one column"
+        for row in cells
+            if row.length <> cells[0].length then fail "the rows of a matrix are equally long"
+        end for
+    end new
+
+    prop rows = cells.length
+    prop columns = cells[0].length
+
+    fun at(row: int, column: int) -> real
+        if row < 0 or row >= rows or column < 0 or column >= columns then fail "there is no place {row}, {column} in a matrix of {size__()}"
+        return cells[row][column]
+    end fun
+
+    fun +(other: Matrix) -> Matrix = joined__(other, 1.0)
+    fun -(other: Matrix) -> Matrix = joined__(other, -1.0)
+
+    fun *(other: Matrix) -> Matrix
+        if columns <> other.rows then fail "a matrix of {size__()} times one of {other.size__()} does not fit"
+        let turned = other.turned().cells
+        return Matrix([[along__(row, column) for column in turned] for row in cells])
+    end fun
+
+    fun times(factor: real) -> Matrix = Matrix([[x * factor for x in row] for row in cells])
+
+    # The matrix times a column of numbers
+    fun on(numbers: list of real) -> list of real
+        want__(numbers, columns)
+        return [along__(row, numbers) for row in cells]
+    end fun
+
+    fun turned() -> Matrix = Matrix([[row[i] for row in cells] for i in 0..columns - 1])
+
+    fun det() -> real
+        square__()
+        return eliminate__([row.copy() for row in cells], rows)
+    end fun
+
+    fun inverse() -> Matrix
+        square__()
+        let both = beside__(unit_matrix(rows).cells)
+        if eliminate__(both, rows) = 0.0 then fail "this matrix has no inverse"
+        return Matrix([row[rows..2 * rows - 1] for row in both])
+    end fun
+
+    # The x for which this matrix times x gives the numbers
+    fun solve(numbers: list of real) -> list of real
+        square__()
+        want__(numbers, rows)
+        let both = beside__([[x] for x in numbers])
+        if eliminate__(both, rows) = 0.0 then fail "these equations have no single answer"
+        return [row[rows] for row in both]
+    end fun
+
+    fun <=>(other: Matrix) -> trit = trit(if cells = other.cells then 0 else 1)
+
+    fun text() -> text = "[" + [["{x}" for x in row].join(", ") for row in cells].join("; ") + "]"
+
+    fun size__() -> text = "{rows} x {columns}"
+
+    fun joined__(other: Matrix, factor: real) -> Matrix
+        if rows <> other.rows or columns <> other.columns then fail "matrices of {size__()} and {other.size__()} do not fit"
+        return Matrix([[cells[r][c] + factor * other.cells[r][c] for c in 0..columns - 1] for r in 0..rows - 1])
+    end fun
+
+    fun beside__(right: list of list of real) -> list of list of real = [cells[r] + right[r] for r in 0..rows - 1]
+
+    fun square__()
+        if rows <> columns then fail "only a square matrix has that"
+    end fun
+end class
+
+fun unit_matrix(size: int) -> Matrix = Matrix([[if r = c then 1.0 else 0.0 for c in 0..size - 1] for r in 0..size - 1])
+
+fun want__(numbers: list of real, count: int)
+    if numbers.length <> count then fail "{count} numbers are wanted here, not {numbers.length}"
+end fun
+
+fun along__(a: list of real, b: list of real) -> real
+    var total = 0.0
+    for i in 0..a.length - 1
+        total += a[i] * b[i]
+    end for
+    return total
+end fun
+
+# Makes the left part of the rows the unit matrix, and returns the determinant that it had. 0 when a row has nothing left to divide by.
+# The largest number of a column goes to the top each time, because dividing by a small one makes the errors large.
+fun eliminate__(both: list of list of real, size: int) -> real
+    var det = 1.0
+    for step in 0..size - 1
+        var top = step
+        for r in step..size - 1
+            if abs(both[r][step]) > abs(both[top][step]) then top = r
+        end for
+        let pivot = both[top][step]
+        if pivot = 0.0 then return 0.0
+        if top <> step
+            (both[top], both[step]) = (both[step], both[top])
+            det = -det
+        end if
+        det *= pivot
+        both[step] = [x / pivot for x in both[step]]
+        for r in 0..size - 1
+            let factor = both[r][step]
+            if r <> step and factor <> 0.0 then both[r] = [both[r][c] - factor * both[step][c] for c in 0..both[r].length - 1]
+        end for
+    end for
+    return det
+end fun

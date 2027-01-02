@@ -16,7 +16,7 @@ Every statement comes from the source: `src/TernarySim.Machine/Devices/NetworkPo
 | Received frames that may wait in the chip | 3 |
 | Interrupt | line 6, vector -16 |
 | Stations | 1 to 13; 0 means everybody |
-| Size | 593 gates and 104 flip-flops, 12,742 transistors |
+| Size | 593 gates and 104 flip-flops, 12,742<!--=u16.transistors--> transistors |
 | Not made of gates | the frame memory, and the socket J7 |
 
 ## Four layers
@@ -83,7 +83,7 @@ A frame is *damaged* when its check is wrong or it does not consist of whole try
 
 **What is simplified.** A real wire has no common clock: each computer would need a circuit that recovers it from the signal. Here one trit comes with every cycle of the own board.
 
-Every write of a fetch raises FLUSH, because it changes RAM behind the back of the processor's caches; U2 passes it on as `CFLUSH`.
+DROP is + with every write of a fetch, because it changes RAM behind the back of the processor's caches; U2 passes it on as `CDROP`, and the caches drop these trytes.
 
 ### Two engines
 
@@ -142,7 +142,7 @@ int main(void)
 
 The other side opens port 100 with `dos_netopen` and waits in `stream_accept`.
 
-A stream sends blocks of at most 243 trytes. Every block has a number, and the receiver takes them only in order. Three blocks may be under way before the first one is confirmed: the **window**. An ACK confirms everything up to its number.
+A stream sends blocks of at most 354 trytes, which fills a datagram. Until 2026-12-31 it was 243, and a computer from before still gets such blocks: in OPEN the client says what it can take, and OPENED tells what both can. Every block has a number, and the receiver takes them only in order. Three blocks may be under way before the first one is confirmed: the **window**. An ACK confirms everything up to its number.
 
 ```mermaid
 sequenceDiagram
@@ -194,7 +194,34 @@ sequenceDiagram
 | 20,000 cycles, question and answer of 40 trytes | 1,508 | 1,508 | 1,508 |
 | `NET COPY` of `CC.EXE`, 68,649 trytes, with both disks | 259 | 150 | 148 |
 
-Who asks and then waits for the answer gains nothing: only one block is under way anyway. At about 175 cycles the processors are the limit, no longer the wire. Nine blocks would help only over slow connections, and would fill the whole queue of a port, so that nobody else could knock.
+**What was done on 2027-01-01.** A profile of `NET COPY` showed the wire busy for 7 % of the time and both processors for 97 %. So the work of the programs was made smaller, not the wire faster:
+
+| Step | `NET COPY` of a text, 60,000 trytes | of `CC.EXE`, 71,654 trytes |
+|---|---|---|
+| before | 184 cycles for each tryte | 152 |
+| files go as they are and no longer as `stream_write_bytes` packs them; the check of a block is in assembly | 109 | 106 |
+| blocks of 354 trytes, and a shorter pause of the disk | 93 | 90 |
+| a check over words; a received block is not copied any more; an ACK for every second block; fewer questions for the time; whole sectors from and to the disk; small characters are packed | 57 | 69 |
+
+**Small characters.** The packing `bytes` puts 7 bytes into 4 trytes. It cuts a stream of bits into pieces of 14, and for a machine that counts in trits that means a dozen divisions by powers of two, at 20 cycles each. But a number from -364 to 364 has only six trits that are not 0. That is every byte, and every letter of most languages of Europe. So three of them fit into the 18 trits of a word exactly as they are, with two shifts and two additions:
+
+```
+word = first + second * 729 + third * 531441        (shifted by 6 and by 12 trits)
+```
+
+That is 1.5 characters in a tryte and not 1.75, but it takes 5.7 cycles for a character, and 4.7 to take it apart again. A stream looks at every block by itself: when all of it is small and it is longer than one block anyway, it is packed. Programs, pictures and everything else that uses whole trytes goes as it is, tryte by tryte.
+
+The kind of a block says what was done. Its lowest three trits are the kind (`OPEN` ... `MISSING`), and above them stand
+
+| Added to the kind | Meaning |
+|---|---|
+| 27 | the check is the sum of words |
+| 81 · n, n = 1 to 6 | the data is packed, and n - 1 characters at the end are none |
+| 729 | no ACK for this block, the next one follows at once |
+
+Only two computers that both say 355 in OPEN and OPENED use them: it means blocks of 354 trytes and all of this.
+
+Who asks and then waits for the answer gains nothing: only one block is under way anyway. At about 175 cycles (120 since 2027-01-01) the processors are the limit, no longer the wire. Nine blocks would help only over slow connections, and would fill the whole queue of a port, so that nobody else could knock.
 
 **Computers from before** 2026-12-26 know one block at a time and no MISSING. Both ways still work, without asking who is who. As a sender such a computer is simply a window of one. As a receiver it takes the blocks one after the other from the queue of its port and confirms each; when one gets lost the clock repeats all.
 
@@ -309,7 +336,7 @@ The switches are part of `IPCONFIG` because `/SERIAL` is there and because its p
 | Limit | Value |
 |---|---|
 | Computers on one network | 13, all on this computer |
-| Data in a frame, a datagram, a block of a stream | 361, 359, 243 trytes |
+| Data in a frame, a datagram, a block of a stream | 361, 359, 354 trytes |
 | Received frames in the chip | 3 |
 | Ports open at once in one computer, datagrams waiting at each | 9, 9 |
 | Error counters of the chip | 13 each; the kernel adds them up |

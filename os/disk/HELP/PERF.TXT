@@ -1,0 +1,20 @@
+PERF program [arguments]
+
+Runs a program and shows where its time went.
+
+  Cycles              all cycles of the clock
+  Instructions        how many finished, and the cycles that one took
+  Asleep              cycles in which nobody had anything to do
+  Waiting for memory  cycles in which the processor waited for a chip
+  Bus lent            cycles in which the disk controller, the network or the
+                      block mover had the bus
+  Fetches, Loads      what the caches did not have and the memory had to give
+  Stores, Ports       writes to memory; IN and OUT
+
+  PERF CC C:\SAMPLES\HELLO.C
+
+The chip U26 counts for the whole machine, so the system and other programs
+are in the numbers, too. Many cycles of waiting: HELP BENCH shows what the
+caches do about it.
+
+The exit code is that of the program.

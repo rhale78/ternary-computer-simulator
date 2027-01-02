@@ -29,8 +29,19 @@ function book(): Plugin {
   };
 }
 
+/** The ordinary page has a server and needs nothing of the machine in web/src/local. Without this the build would still write those files. */
+function withoutMachine(): Plugin {
+  return {
+    name: 'tern-without-machine',
+    apply: () => process.env['VITE_IN_PAGE'] !== '1' && !process.env['VITEST'],
+    enforce: 'pre',
+    resolveId: (source) => (/\/local\/(machine|reports|ArrivalBand)$/.test(source) ? '\0tern-nothing' : null),
+    load: (id) => (id === '\0tern-nothing' ? 'export const openMachine = null, askMachine = null, forgetReports = null, ArrivalBand = () => null;' : null),
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), book()],
+  plugins: [withoutMachine(), react(), book()],
   server: {
     port: 5173,
     strictPort: true,
@@ -41,5 +52,8 @@ export default defineConfig({
     },
   },
   build: { target: 'es2024', chunkSizeWarningLimit: 1600 },
+  // The page without a server (tools/page.mjs) lies in any folder. A worker that is a module finds its files from its own address; one that is
+  // none would ask for a document, which workers do not have.
+  worker: { format: process.env['VITE_IN_PAGE'] === '1' ? 'es' : 'iife', plugins: () => [withoutMachine()] },
   test: { environment: 'node', include: ['src/**/*.test.ts', 'src/**/*.test.tsx'], css: { include: [/[?&]raw/] } },
 });

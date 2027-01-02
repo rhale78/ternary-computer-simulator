@@ -44,4 +44,4 @@ The reference, to look things up in, is [the Tercet page of the toolchain](../..
 
 ## Not in this edition
 
-Tercet has no threads (events instead) and no inline assembly. Classes can take types (`class Memory of T`, see the sample `GRAINS`), and whole numbers of any size are there (`big`), and so is the calendar (`use dates`). The lists of [the reference](../../../toolchain/tercet.md) and [the contract](../../../spec/10-tercet.md#limits-of-version-1) are complete.
+Tercet has no threads (events instead) and no inline assembly. [Pointers](../../../toolchain/tercet.md#pointers) and [functions in C and assembly](../../../toolchain/tercet.md#functions-in-c-and-assembly) came after this book was written; the sample `RELAY` shows both. Classes can take types (`class Memory of T`, see the sample `GRAINS`), and whole numbers of any size are there (`big`), and so is the calendar (`use dates`). The lists of [the reference](../../../toolchain/tercet.md) and [the contract](../../../spec/10-tercet.md#limits-of-version-1) are complete.

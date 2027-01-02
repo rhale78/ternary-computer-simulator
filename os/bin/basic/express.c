@@ -247,7 +247,11 @@ static const struct function *find_function(const struct function *f, const char
 /* Functions that came later than the first programs: without brackets they are the variables that these may have. */
 int is_late(const char *name)
 {
-    return strcmp(name, "PLAY") == 0 || strcmp(name, "FRE") == 0 || strcmp(name, "SHELL") == 0;
+    /* 2026-12-31: a list, since there are more of them now.
+       return strcmp(name, "PLAY") == 0 || strcmp(name, "FRE") == 0 || strcmp(name, "SHELL") == 0; */
+    static const char late[] = " PLAY FRE SHELL CBRT LOG2 LOG3 HELD STICK STRIG LIKE PARTS PART$ REPLACE$ TRIM$ ";
+    const char *found = strstr(late, name);
+    return found && found[-1] == ' ' && found[strlen(name)] == ' ';
 }
 
 int is_function(const char *name)

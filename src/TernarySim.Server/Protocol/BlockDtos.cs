@@ -92,6 +92,7 @@ public sealed record WhereInfo
     public string Stage { get; init; } = "";
 }
 
+/// <summary>In the status: what a program asked for, and the page lets the envelope run by itself. In the devices block: what the registers hold now.</summary>
 public sealed class VoiceInfo
 {
     public int Frequency { get; set; }
@@ -99,6 +100,15 @@ public sealed class VoiceInfo
     public int Volume { get; set; }
 
     public int Wave { get; set; }
+
+    /// <summary>-1 left, 0 both, 1 right.</summary>
+    public int Side { get; set; }
+
+    /// <summary>Port 80: 16 steps of the volume, the lowest trit first, and the speed in the upper two trits.</summary>
+    public int Envelope { get; set; }
+
+    /// <summary>Another number is another note, even if everything else is the same.</summary>
+    public int Note { get; set; }
 }
 
 public sealed class CpuBlock

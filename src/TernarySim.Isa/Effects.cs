@@ -65,6 +65,7 @@ public static class Effects
         switch (info.Shape)
         {
             case Shape.Alu:
+            case Shape.Pair:
             case Shape.Compare:
             {
                 Place[] operands = registerForm && i.Rd != i.Rs ? [rd, rs] : [rs];
@@ -139,9 +140,13 @@ public static class Effects
         Place rs = Register(i.Rs);
         switch (info.Shape)
         {
+            case Shape.Alu when !info.SetsFlags:
+                return [rd];
             case Shape.Alu:
             case Shape.Unary:
                 return [rd, Of(Flag.S), Of(Flag.C)];
+            case Shape.Pair:
+                return i.Rd == i.Rs ? [rd, Of(Flag.S), Of(Flag.C)] : [rd, rs, Of(Flag.S), Of(Flag.C)];
             case Shape.Compare:
                 return [Of(Flag.S), Of(Flag.C)];
             case Shape.Move:

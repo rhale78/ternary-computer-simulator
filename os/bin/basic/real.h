@@ -51,6 +51,9 @@ int  real_is_whole(const struct real *r);
 void real_sqrt(struct real *r);
 void real_exp(struct real *r);
 void real_log(struct real *r);
+void real_log2(struct real *r);                                  /* exact for powers of 2 */
+void real_log3(struct real *r);                                  /* exact for powers of 3 */
+void real_cbrt(struct real *r);                                  /* the cube root, exact for cubes of whole numbers */
 void real_sin(struct real *r);
 void real_cos(struct real *r);
 void real_tan(struct real *r);

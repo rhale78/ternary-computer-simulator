@@ -78,6 +78,7 @@ Wildcards: `*` for any run of characters, `?` for one. The shell does not expand
 | `CC` | `CC SUM.C` | translates Tern C into `SUM.EXE`; `/B` adds checks of indexes and memory |
 | `ASM` | `ASM SUM.ASM` | translates assembly |
 | `TCT` | `TCT /R SUM.TCT` | translates a Tercet program; `/R` also runs it |
+| `CHECK` | `CHECK DIGITS MY.BAS` | tests your answer to an exercise; `CHECK` alone lists the exercises |
 | `TERCET` ‡ | `TERCET SUM.TCT SUM.C` | the first step of `TCT` alone: Tercet to Tern C |
 | `BASIC` | `BASIC SUM.BAS` | runs a BASIC program; alone: a prompt |
 | `TB` ‡ | `TB SUM.BAS` | BASIC with windows: edits, runs step by step, explains. `TB /RUN SUM.BAS` runs at once |
@@ -105,6 +106,7 @@ Wildcards: `*` for any run of characters, `?` for one. The shell does not expand
 | `MEM` | `MEM` | memory for programs: used, free, who has it |
 | `MUTEX` | `MUTEX` | the locks that programs hold |
 | `BENCH` | `BENCH CPU` | clock cycles for nine kinds of instruction, with and without caches and pipeline |
+| `PERF` | `PERF CALC 2+3` | where the time of a program goes: instructions, sleep, waiting for memory, transfers |
 | `CHKDSK` | `CHKDSK` | checks the file system |
 | `DIAG` | `DIAG 1` | tests the whole machine: 40 tests, every chip |
 | `EXIT` | `EXIT` | ends the shell (a new one starts at once) |
@@ -189,4 +191,4 @@ Nothing like these is in TernDOS: `FORMAT FDISK SYS LABEL DISKCOPY DISKCOMP BACK
 
 ### Extra
 
-TernDOS has these, and DOS 5 has not: `CALC CC ASM TCT TERCET TB TIDE BASIC` (languages), `WIN DESK`, `GREP HEAD TAIL WC TEE TOUCH DU WHICH HASH PACK CONVERT DUMP IMAGE VIEW`, `PS TOP KILL MUTEX DIAG BENCH AT CAL`, the network programs, the programs of the Extras group, and the boot of three screens at once. The reason is not that DOS 5 was lacking, but that this computer is made for looking inside.
+TernDOS has these, and DOS 5 has not: `CALC CC ASM TCT TERCET TB TIDE BASIC` (languages), `WIN DESK`, `GREP HEAD TAIL WC TEE TOUCH DU WHICH HASH PACK CONVERT DUMP IMAGE VIEW`, `PS TOP KILL PERF MUTEX DIAG BENCH AT CAL`, the network programs, the programs of the Extras group, and the boot of three screens at once. The reason is not that DOS 5 was lacking, but that this computer is made for looking inside.

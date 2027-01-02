@@ -1,3 +1,4 @@
+using TernarySim.Core;
 using TernarySim.Machine;
 
 namespace TernarySim.SystemImage.Tests.Shell;
@@ -80,6 +81,26 @@ public sealed class PinLibraryTests
         Assert.Equal(-9, counters.State.Plus.Source * 9);
         system.Session.Type(" ");
         Assert.True(system.Session.RunUntil((HeadlessSession _) => counters.State.Zero.Mode == 0 && counters.State.Plus.Mode == 0, 100_000_000), system.Screen);
+    }
+
+    /// <summary>The half adder of the lab, which the page joins with the pins: here the test is the circuit.</summary>
+    [Fact]
+    public void Truth_prints_the_table_of_a_circuit_at_the_pins()
+    {
+        ShellSystem system = ShellSystem.Boot();
+        Computer computer = system.Session.Computer;
+        system.Session.Type("cls\nsamples\\truth 2 2\n");
+        Assert.True(system.Session.RunUntil((HeadlessSession _) =>
+        {
+            int levels = computer.Pins.Levels;
+            int a = T3.GetTrit(levels, 0);
+            int b = T3.GetTrit(levels, 1);
+            int carry = (a + b) / 2;
+            computer.Header[9] = a + b - (3 * carry);
+            computer.Header[10] = carry;
+            return system.Screen.TrimEnd().EndsWith(@"C:\>", StringComparison.Ordinal) && system.Screen.Contains("A1", StringComparison.Ordinal);
+        }, 200_000_000), system.Screen);
+        Assert.Contains(" A1  A0 | B1  B0\n  -   - |  -   +\n  -   0 |  0   -\n  -   + |  0   0\n  0   - |  0   -\n  0   0 |  0   0\n  0   + |  0   +\n  +   - |  0   0\n  +   0 |  0   +\n  +   + |  +   -\n", system.Screen);
     }
 
     /// <summary>Which of the lamps A0 to A8 shows +.</summary>

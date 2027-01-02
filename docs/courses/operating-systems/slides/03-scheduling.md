@@ -58,11 +58,11 @@ The timer can take the processor from a **program** at any time. It does **not**
 
 ## The cost of a switch
 
-A system call that gives the processor up, `yield`, costs about 1,168 cycles (the kernel has a test with the limit 1,250). A slice is 9 × 10 ms × 5 MHz = **450,000 cycles**. So a switch costs about 0.3 % of a slice.
+A system call that gives the processor up, `yield`, costs about 460<!--=kernel.yield--> cycles (the kernel has a test with the limit 650). A slice is 9 × 10 ms × 5 MHz = **450,000 cycles**. So a switch costs about 0.1 % of a slice.
 
-If the slice were 1 tick, a switch would cost about 2.3 % of its slice. A shorter slice feels faster for the person who types, and wastes more on the switching.
+If the slice were 1 tick, a switch would cost about 0.9 % of its slice. A shorter slice feels faster for the person who types, and wastes more on the switching.
 
-> **Notes.** The 1,168 and 1,250 are from the kernel's own speed test (the speed tests of the kernel in the repository). The arithmetic is the students' job: 450,000 divided by 1,168.
+> **Notes.** The 460 and 650 are from the kernel's own speed test (the speed tests of the kernel in the repository). The arithmetic is the students' job: 450,000 divided by 460.
 
 ## The kernel's choice
 

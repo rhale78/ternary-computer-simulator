@@ -286,10 +286,12 @@ Put the cursor on a name and press Ctrl+F1 to see how a function is declared.
 # stdlib.h, string.h, ctype.h
    malloc, free, exit, atoi, rand, qsort, system, getenv
    strlen, strcpy, strcat, strcmp, stricmp, strchr, strstr, memcpy, memset
+   strtrim, strreplace, strlike(s, "*.TXT")
    isalpha, isdigit, isspace, toupper, tolower
 
 # math.h, for float
-   sqrt, sin, cos, tan, atan2, exp, log, pow, fabs, floor, fmod; PI
+   sqrt, cbrt, sin, cos, tan, atan2, exp, log, log2, log3, pow, fabs,
+   floor, fmod; PI
    printf("%f %g", x, x)         %e with an exponent; atof(text)
 
 # conio.h, for the whole screen

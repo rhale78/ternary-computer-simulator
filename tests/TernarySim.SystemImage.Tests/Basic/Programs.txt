@@ -31,6 +31,25 @@ PRINT 7 / 7; 1E3; 2.50
  1E+15  1.5E-07 -2.5E+20 
  0.001  0.5  1E+12 
  1  1000  2.5 
+### roots and logarithms
+PRINT CBRT(27); CBRT(-8); CBRT(0); LOG2(1024); LOG3(81); LOG3(1 / 9)
+LOG2 = 5: CBRT = 6
+PRINT LOG2; CBRT
+---
+ 3 -2  0  10  4 -2 
+ 5  6 
+### text functions
+A$ = "one;two;three"
+PRINT TRIM$("  a b  "); "|"; REPLACE$(A$, ";", ", "); "|"; REPLACE$("abc", "", "x"); "|"; REPLACE$("aaa", "a", "")
+PRINT PARTS(A$, ";"); PART$(A$, ";", 2); "|"; PART$(A$, ";", 4); "|"; PARTS("", ";"); PARTS("x", ";")
+PRINT LIKE("LETTER.TXT", "*.TXT"); LIKE("k7", "[a-z]#"); LIKE("k77", "[a-z]#")
+PARTS = 3: LIKE = 4
+PRINT PARTS; LIKE
+---
+a b|one, two, three|abc|
+ 3 two|| 1  1 
+ 1  1 -1 
+ 3  4 
 ### precedence
 PRINT 2 + 3 * 4; (2 + 3) * 4; -2 ^ 2; 2 ^ -1
 PRINT 17 \ 5; 17 MOD 5; -17 \ 5; -17 MOD 5

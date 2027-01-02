@@ -106,7 +106,7 @@ internal sealed class ShellSystem
     }
 
     private static ShellSystem Start(IHostFiles? host, string? programPath, AssemblyOutput? program, (string Path, string Text)[] files, Action<TfsVolume>? prepare = null, Func<MemoryDisk, ISectorStore>? watch = null,
-        MachineTime? time = null, bool upperRam = true, bool largeCache = false)
+        MachineTime? time = null, bool upperRam = true, bool largeCache = true)
     {
         SystemBuildResult image = Image.Value;
         MemoryDisk disk = Copy(image.Disk);
@@ -134,7 +134,7 @@ internal sealed class ShellSystem
         {
             time.Computer = system.Session.Computer;
         }
-        system.Session.Computer.LargeCache = largeCache;
+        system.Session.Computer.LargeCache = largeCache && upperRam;
         system.Expect(@"C:\>");
         return system;
     }

@@ -8,7 +8,7 @@ namespace TernarySim.SystemImage.Tests.Tercet;
 
 /// <summary>
 /// Runs a program behind the real prompt, with time, pins, keys and files. Between its source and "----" may stand "~~~~" and lines
-/// that say what happens outside: "see text" waits for that text, "pin 9 -1" sets a level, "type abc\n" and "key 38" press keys,
+/// that say what happens outside: "see text" waits for that text, "pin 9 -1" sets a level, "type abc\n" and "key 38" press keys, "down 38" and "up 38" do one half of that,
 /// "mouse 10 5 1 0" is column, row, buttons and wheel, "pixel 50 100 1" the mouse in a picture, "run 500" lets that many milliseconds pass, "break" is Ctrl+C, "plug Loopback" is about the serial port, where "serial abc\n" and "noise" come in. "start echo x| A" as the first line starts it in another way.
 /// </summary>
 internal static class TercetSystem
@@ -73,6 +73,14 @@ internal static class TercetSystem
                     session.Press(int.Parse(words[1].Split(' ')[0], CultureInfo.InvariantCulture), alt: words[1].EndsWith(" alt", StringComparison.Ordinal),
                         ctrl: words[1].EndsWith(" ctrl", StringComparison.Ordinal));
                     break;
+                case "down":
+                    session.Computer.Keyboard.Press(int.Parse(words[1], CultureInfo.InvariantCulture));
+                    session.RunFor(500_000);
+                    break;
+                case "up":
+                    session.Computer.Keyboard.Release(int.Parse(words[1], CultureInfo.InvariantCulture));
+                    session.RunFor(500_000);
+                    break;
                 case "mouse":
                     int[] at = [.. words[1].Split(' ').Select(int.Parse)];
                     session.Computer.Mouse.Update(at[0], at[1], at[0] * 8, at[1] * 16, at[2], at[3]);
@@ -86,6 +94,13 @@ internal static class TercetSystem
                     break;
                 case "plug":        /* into the serial port: Loopback, Cable, None */
                     session.Computer.Serial.Cable.Plug = Enum.Parse<SerialPlug>(words[1]);
+                    break;
+                case "hear":        /* the voice in the middle: hertz, side, volume */
+                    int[] tone = [.. words[1].Split(' ').Select(int.Parse)];
+                    if (!session.RunUntil(s => s.Computer.Sound.Voices[1] is VoiceState v && v.Frequency == tone[0] && v.Side == tone[1] && v.Volume == tone[2], Limit))
+                    {
+                        return $"'{words[1]}' was not to be heard: {session.Computer.Sound.Voices[1]}\n" + session.Screen.TrimEnd();
+                    }
                     break;
                 case "serial":      /* something comes in there */
                     foreach (char c in words[1].Replace("\\n", "\n", StringComparison.Ordinal).Replace("\\r", "\r", StringComparison.Ordinal).Replace("\\e", "\u001b", StringComparison.Ordinal))

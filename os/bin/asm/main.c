@@ -12,7 +12,7 @@ static int quiet;
 
 static void show_usage(void)
 {
-    puts("ASM file.asm [more.asm ...] [-o name.exe] [-l name.lst] [-q]");
+    puts("ASM file.asm [more.asm ...] [/SHARED] [-o name.exe] [-l name.lst] [-q]");
     puts("ASM /? explains it.");
     exit(EXIT_FAILURE);
 }
@@ -43,7 +43,9 @@ static char *read_options(int argc, char **argv)
     char *list = NULL;
     for (int i = 1; i < argc; i++) {
         char *a = argv[i];
-        if (a[0] != '-' || a[1] == 0) {
+        if (stricmp(a, "/SHARED") == 0 || stricmp(a, "/COMPLETE") == 0) {
+            sharing = toupper(a[1]) == 'S';
+        } else if (a[0] != '-' || a[1] == 0) {
             if (count == MOST_SOURCES) {
                 fatal("More than %d files.", MOST_SOURCES);
             }
@@ -117,6 +119,7 @@ int main(int argc, char **argv)
     if (getenv("LIB")) {
         strlcpy(library_path, getenv("LIB"), sizeof(library_path));
     }
+    sharing = getenv("SHARED") && stricmp(getenv("SHARED"), "ON") == 0;
     start_reading();
     names_start();
     list = read_options(argc, argv);
@@ -130,10 +133,14 @@ int main(int argc, char **argv)
     }
     /* A program that has main and no start of its own gets the C start code. */
     if (!defined("_start") && defined("main")) {
-        path_join(path, library_path, "CRT0.ASM");
+        path_join(path, library_path, sharing ? "SHARED.ASM" : "CRT0.ASM");
         read_source(path);
     }
     library_open();
+    if (sharing) {
+        shared_open();
+        shared_check();
+    }
     if (!includes_failed) {
         find_used();
     }

@@ -71,6 +71,10 @@ export function codeHtml({ lang: named, info, text }, { fileOf = () => null, com
   });
   // Frames and arrows are not in the font of the book; one font for all of them keeps the lines straight.
   const art = /[\u2190-\u2bff]/.test(text) ? ' art' : '';
+  // For the printer only, see the end of book.css: about 70 characters fit beside each other on a page, and about 40 lines below each other.
+  const lines = text.split('\n');
+  const columns = Math.max(...lines.map((line) => [...line].length));
+  const paper = `${columns <= 70 ? '' : columns <= 84 ? ' c84' : columns <= 100 ? ' c100' : ' c120'}${lines.length > 40 ? ' long' : ''}`;
   const title = NAMES[lang];
   const oneCommand = lang === 'text' && /^[A-Z][A-Z0-9]*( [^\n]*)?$/.test(text);
   const copies = title !== undefined || typed.length > 0 || oneCommand;
@@ -78,7 +82,7 @@ export function codeHtml({ lang: named, info, text }, { fileOf = () => null, com
     tag('span', {}, typed.length ? 'At the prompt' : (title ?? 'Type this'), file && [' ', tag('b', {}, file)]),
     tag('button', { type: 'button', class: 'copy needs-js', 'data-copy': typed.length ? typed.join('\n') : null }, 'Copy', tag('span', { class: 'unseen' }, typed.length ? ' the commands' : ' this text')));
   const name = file && commandsFor(file) ? file : isWhole[lang]?.(text) ? TRIAL[lang] : null;
-  return tag('div', { class: 'code' }, head, tag('pre', { class: `${lang}${art}` }, tag('code', {}, inside)), name && tryIt(name));
+  return tag('div', { class: 'code' }, head, tag('pre', { class: `${lang}${art}${paper}` }, tag('code', {}, inside)), name && tryIt(name));
 }
 
 function tryIt(name) {

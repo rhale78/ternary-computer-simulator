@@ -1,0 +1,31 @@
+title In balanced ternary
+task Read a whole number and write it in balanced ternary, with + for 1 and - for
+task -1. 8 is +0-, because 9 - 1 is 8. Zero is 0. There are no zeros in front.
+
+test
+give 8
+want +0-
+why 9 + 0 - 1.
+
+test
+give 1
+want +
+
+test
+give 2
+want +-
+why 3 - 1. A digit 2 does not exist: write - and carry one.
+
+test
+give 0
+want 0
+why Zero has one digit as well.
+
+test
+give -8
+want -0+
+why The number below zero has every sign turned round.
+
+test
+give 100
+want ++-0+

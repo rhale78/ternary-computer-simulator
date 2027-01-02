@@ -38,10 +38,10 @@ function fetch(moment: Moment, write: Write, is: Is, show: Show): string {
   }
   if (!is('core/fetch.READ')) {
     const alone = ([1, 2, 3, 4] as Stage[]).filter((stage) => occupied(moment, stage));
-    if (is('core/control.HOLD') && alone.length === 1) {
+    if (is('core/control.STOP') && alone.length === 1) {
       return `Fetch reads nothing yet: the processor is held, so that ${textIn(moment, alone[0]!) || 'one instruction'} can be seen alone. The next step lets go, and Fetch then still reads in this cycle.`;
     }
-    const why = is('core/control.HOLD')
+    const why = is('core/control.STOP')
       ? 'the processor is held'
       : is('core/special.ASLEEP')
         ? 'the processor sleeps until an interrupt'
@@ -53,7 +53,11 @@ function fetch(moment: Moment, write: Write, is: Is, show: Show): string {
     return `Fetch reads nothing: ${why}.${turn ? ` ${capital(turn)}.` : ''}`;
   }
   if (!is('core/fetch.READY')) {
-    const late = is('bus/grant_data.Y') ? 'The bus is busy with the data of an older instruction' : 'They have to come over the bus and are not there yet';
+    const late = is('bus.LENT')
+      ? 'Another chip has the bus, and they have to wait for it'
+      : is('bus/grant_data.Y')
+        ? 'The bus is busy with the data of an older instruction'
+        : 'They have to come over the bus and are not there yet';
     return `Fetch wants 3 trytes at ${address}${is('icache.MISS') ? ', which the instruction cache does not have' : ''}. ${late}.${turn ? ` Meanwhile ${turn}.` : ''}`;
   }
   const where = is('icache.HIT') ? 'the instruction cache has them' : is('icache.MISS') ? 'they come over the bus, and the instruction cache keeps them' : 'they come over the bus';
@@ -205,6 +209,10 @@ function work(moment: Moment, write: Write, is: Is, show: Show): string {
       const multiplies = operation?.sign.startsWith('×');
       return is('core/execute/muldiv/control.LOAD') ? `Starts to ${multiplies ? 'multiply' : 'divide'} ${left} ${operation?.sign} ${right}, one trit per cycle.` : `Still ${multiplies ? 'multiplying' : 'dividing'}, one trit per cycle. The stages behind it wait.`;
     }
+    if (is('core/decodeExecute.WRITES_BASE')) {
+      const [first, second] = operation?.sign.startsWith('×') ? ['The low word', 'the high word'] : ['The quotient', 'the remainder'];
+      return `${first} is ${show('core/execute.STORE')}, ${second} ${show('core/execute.RESULT_WORD')}.`;
+    }
     return `${multiplierName(operation?.sign)} is ready: ${show('core/execute.RESULT_WORD')}.`;
   }
   if (is('core/decodeExecute.WRITES_RD')) {
@@ -224,9 +232,15 @@ function memory(moment: Moment, write: Write, is: Is, show: Show): string {
   }
   const access = trit(moment, 'core/executeMemory.ACCESS');
   if (access === '0') {
+    if (is('core/memory.IS_LOAD')) {
+      return trit(moment, 'core/executeMemory.SIZE') === '+'
+        ? `No access needed. The 18 trits of the result are added up: ${show('core/memory.LOADED')}.`
+        : `No access needed; both results pass through, ${show('core/executeMemory.STORE')} and ${show('core/executeMemory.RESULT')}.`;
+    }
     return is('core/executeMemory.WRITES_RD') ? `No access needed; ${show('core/executeMemory.RESULT')} passes through.` : 'No access needed, and nothing to pass on.';
   }
   const memoryAccess = is('core/executeMemory.MEMORY');
+  const waits = is('bus.LENT') ? 'Another chip has the bus, so this and everything behind it waits.' : null;
   const thing = !memoryAccess ? 'port' : trit(moment, 'core/executeMemory.SIZE') === '-' ? 'the tryte at' : 'the word at';
   const place = memoryAccess ? 'address' : 'port';
   const address = show('core/executeMemory.ADDRESS');
@@ -236,10 +250,10 @@ function memory(moment: Moment, write: Write, is: Is, show: Show): string {
   if (access === '-') {
     const tryte = memoryAccess && trit(moment, 'core/executeMemory.SIZE') === '-';
     const stores = `Writes ${tryte ? lowTryte(moment, 'core/executeMemory.STORE', write) : show('core/executeMemory.STORE')} to ${thing} ${address}.`;
-    return is('core/memory.WAITS') ? `${stores} The bus is not done yet, so everything behind it waits.` : stores;
+    return is('core/memory.WAITS') ? `${stores} ${waits ?? 'The bus is not done yet, so everything behind it waits.'}` : stores;
   }
   if (is('core/memory.WAITS')) {
-    return `Wants ${thing} ${address}${is('dcache.MISS') ? ', which the data cache does not have' : ''}. The bus has not answered yet, so everything behind it waits.`;
+    return `Wants ${thing} ${address}${is('dcache.MISS') ? ', which the data cache does not have' : ''}. ${waits ?? 'The bus has not answered yet, so everything behind it waits.'}`;
   }
   const from = !memoryAccess ? '' : is('dcache.HIT') ? '; the data cache has it' : ', over the bus';
   const loaded = `Reads ${show('core/memory.LOADED')} from ${place} ${address}${from}.`;
@@ -251,12 +265,13 @@ function writeback(moment: Moment, _: Write, is: Is, show: Show): string {
     return 'Empty: nothing to write.';
   }
   // If both ports name the same register, the first one wins.
+  const isPair = OPERATIONS[valueOf(field(moment, 'core/memoryWriteback.INSTR', 4, 4)) ?? 0]?.sign.includes(' ') ?? false;
   const same = is('core/registers.WE1') && is('core/registers.WE2') && registerName(moment, 'core/registers.WA1') === registerName(moment, 'core/registers.WA2');
   const writes = [
     is('core/registers.WE1') ? `${rdOf(moment, 'core/memoryWriteback.INSTR')} becomes ${show('core/registers.WD1')}` : '',
     is('core/registers.WE2') && !same ? `${registerName(moment, 'core/registers.WA2')} becomes ${show('core/registers.WD2')}` : '',
   ].filter(Boolean);
-  const text = `${writes.length > 0 ? `${list(writes)}.` : 'No register changes.'}${same ? ` The stepped address ${show('core/registers.WD2')} is dropped, because the loaded value goes into the same register.` : ''}`;
+  const text = `${writes.length > 0 ? `${list(writes)}.` : 'No register changes.'}${same ? (isPair ? ` The other result, ${show('core/registers.WD2')}, is dropped, because both go into the same register.` : ` The stepped address ${show('core/registers.WD2')} is dropped, because the loaded value goes into the same register.`) : ''}`;
   return is('core/writeback.RETIRE') ? `${text} The instruction is finished.` : `${text} It is kept here until Memory is done, so that others still find the value.`;
 }
 

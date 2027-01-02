@@ -8,7 +8,6 @@ public static class Map
 {
     private const int PageSize = 729;
     private const int Ways = 3;
-    private const int Sets = 9;
 
     /// <summary>The running program uses virtual addresses.</summary>
     public static bool IsOn(CpuState cpu)
@@ -36,12 +35,12 @@ public static class Map
     public static bool TryFind(CpuState cpu, int address, out int physical, out int right)
     {
         int page = PageOf(address);
-        int set = T3.Mask(page, 4) + 4;
+        int set = cpu.GuardSetOf(page);
         physical = 0;
         right = -1;
         for (int way = 0; way < Ways; way++)
         {
-            int place = (Sets * way) + set;
+            int place = (cpu.GuardSets * way) + set;
             int entry = cpu.Guard[place];
             if (entry != CpuState.NoPage && PageOf(entry) == page)
             {

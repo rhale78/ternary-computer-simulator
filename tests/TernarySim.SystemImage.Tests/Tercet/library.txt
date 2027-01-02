@@ -8,6 +8,33 @@ say f(4)
 3.14159 3.14159 -1.5708
 5
 
+#### cube roots and other logarithms
+say cbrt(27.0), cbrt(-8), log2(1024.0), log3(81), log3(1.0 / 9.0)
+let log10 = 5             # an old program may have such a name
+fun like(a: int) = a + 1
+say log10, like(3)
+----
+3 -2 10 4 -2
+5 4
+
+#### patterns
+say "LETTER.TXT".like("*.TXT"), "k7".like("[a-z]#"), "k77".like("[a-z]#"), "".like("*")
+let names = ["A.TXT", "B.BAS", "C.TXT"]
+say [n for n in names where n.like("*.TXT")]
+----
+yes yes no yes
+["A.TXT", "C.TXT"]
+
+#### fields of a form
+use web
+let all: map of text to text = {}
+take_fields__("name=Zo%C3%AB+K.&x=1%262&empty=&alone&&bad=%zz%4&euro=%E2%82%AC&cut=%C3", all)
+say all
+say html("<b>\"A&B\"</b>"), posted(), fields()
+----
+{"name": "Zoë K.", "x": "1&2", "empty": "", "alone": "", "bad": "%zz%4", "euro": "€", "cut": ""}
+&lt;b&gt;&quot;A&amp;B&quot;&lt;/b&gt; no {}
+
 #### padding
 say "[" + "ab".pad(5) + "][" + "ab".pad_left(5) + "][" + "7".pad_left(3, "0") + "][" + "abc".pad(2) + "]"
 say "a".pad(4, ".")
@@ -586,3 +613,56 @@ Sat Saturday 26.12.%y 13:45:10 Dec December 360 V52 %
 there is no 29.2.2026
 so many seconds do not fit into an int; there is days_since
 1924-09-24 00:51:50
+
+#### matrices
+use matrix
+let a = Matrix([[3, 1], [3, 2]])
+let b = Matrix([[1, 0, 2], [0, -1, 1]])
+say a.rows, a.columns, b.columns, a.at(1, 0)
+say a * b
+say b.turned()
+say a + a, a - unit_matrix(2), a.times(0.5)
+say a.det(), a.inverse()
+say a.solve([5.0, 7.0])
+say a.on([1.0, 2.0])
+say a = Matrix([[3, 1], [3, 2]]), a = b
+say Matrix([[0, 1], [1, 0]]).inverse()
+----
+2 2 3 3
+[3, -1, 7; 3, -2, 8]
+[1, 0; 0, -1; 2, 1]
+[6, 2; 6, 4] [2, 1; 3, 1] [1.5, 0.5; 1.5, 1]
+3 [0.666667, -0.333333; -1, 1]
+[1, 2]
+[5, 7]
+yes no
+[0, 1; 1, 0]
+
+#### matrices that do not fit
+use matrix
+fun attempt(what: int)
+    try
+        match what
+            1 say Matrix([[1, 2], [3]])
+            2 say unit_matrix(2) * unit_matrix(3)
+            3 say unit_matrix(2) + unit_matrix(3)
+            4 say Matrix([[1, 2], [2, 4]]).inverse()
+            5 say Matrix([[1, 2, 3]]).det()
+            6 say unit_matrix(2).solve([1.0])
+            else say unit_matrix(2).at(2, 0)
+        end match
+    catch e
+        say e
+    end try
+end fun
+for i in 1..7
+    attempt(i)
+end for
+----
+the rows of a matrix are equally long
+a matrix of 2 x 2 times one of 3 x 3 does not fit
+matrices of 2 x 2 and 3 x 3 do not fit
+this matrix has no inverse
+only a square matrix has that
+2 numbers are wanted here, not 1
+there is no place 2, 0 in a matrix of 2 x 2

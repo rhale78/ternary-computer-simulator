@@ -12,11 +12,16 @@ int (*__unlock)(int *word);
 static void (*exit_functions[9])(void);
 static int exit_count;
 
+#ifdef __SHARED__                       /* part of a shared library: the program passes the address on, see os/store/start.asm */
+#define MAIN_GIVEN , int (*main)()
+#else
+#define MAIN_GIVEN
 int main();
+#endif
 
 /* The kernel copies a flat list of strings to the new program and knows nothing about environments.
    The parent puts a marker string after the real arguments and the environment after that (see spawn_with). */
-void __libc_start(int argc, char **argv)
+void __libc_start(int argc, char **argv MAIN_GIVEN)
 {
     int i;
     for (i = 0; i < argc; i++) {

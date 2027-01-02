@@ -221,7 +221,7 @@ internal sealed class Peephole
 
     private static bool KeepsFlags(Op op)
     {
-        return op is Op.Mov or Op.Ld or Op.Lda or Op.Ldp or Op.Ldm or Op.Ldt or Op.Ldta or Op.Ldtp or Op.Ldtm
+        return op is Op.Mov or Op.Dot or Op.Ld or Op.Lda or Op.Ldp or Op.Ldm or Op.Ldt or Op.Ldta or Op.Ldtp or Op.Ldtm
             or Op.St or Op.Sta or Op.Stp or Op.Stm or Op.Stt or Op.Stta or Op.Sttp or Op.Sttm or Op.Swp;
     }
 
@@ -283,7 +283,7 @@ internal sealed class Peephole
     {
         return line.Op switch
         {
-            Op.Ldp or Op.Ldm or Op.Ldtp or Op.Ldtm => new Reg[] { line.Rd, line.Rs },
+            Op.Ldp or Op.Ldm or Op.Ldtp or Op.Ldtm or Op.Mulw or Op.Divm => new Reg[] { line.Rd, line.Rs },
             Op.Stp or Op.Stm or Op.Sttp or Op.Sttm => new Reg[] { line.Rs },
             // TST: a register combined with itself stays what it is.
             Op.And when !line.HasImm && line.Rd == line.Rs => [],
@@ -294,7 +294,7 @@ internal sealed class Peephole
         };
     }
 
-    private static bool Reads(CodeLine line, Reg register)
+    internal static bool Reads(CodeLine line, Reg register)
     {
         switch (line.Op)
         {

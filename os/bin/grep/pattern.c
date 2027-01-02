@@ -30,6 +30,10 @@ static int list[2][MOST];
 static int list_count[2];
 static int mark[MOST];                     /* the position for which an item is in the list already, + 1 */
 static int found;
+static int first_upper = -1;               /* what every match begins with, when that is one character; -1 when it is not */
+static int first_lower;
+static char word[MOST];                    /* the whole pattern when it is only characters, as most are; large ones with /I */
+static int word_length;
 
 static void add_item(int kind, int value)
 {
@@ -124,6 +128,17 @@ char *pattern_read(const char *text, int any_case)
         }
     }
     add_item(FOUND, 0);
+    if (start_count == 1 && items[0].kind == ONE && (items[0].repeat == 0 || items[0].repeat == '+')) {
+        first_upper = items[0].value;
+        first_lower = fold ? tolower(first_upper) : first_upper;
+        while (items[word_length].kind == ONE && items[word_length].repeat == 0) {
+            word[word_length] = items[word_length].value;
+            word_length++;
+        }
+        if (word_length < item_count - 1) {
+            word_length = 0;
+        }
+    }
     return NULL;
 }
 
@@ -179,14 +194,44 @@ static void enter(int side, int i, int place, int length)
     }
 }
 
+/* Where the next character is that the pattern can begin with, or end. */
+static const char *first_in(const char *p, const char *end)
+{
+    if (first_upper == first_lower) {
+        p = memchr(p, first_upper, end - p);
+        return p ? p : end;
+    }
+    while (p < end && *p != first_upper && *p != first_lower) {
+        p++;
+    }
+    return p;
+}
+
+static int word_found(const char *line, int length)
+{
+    const char *end = line + length - word_length + 1;     /* it cannot begin here any more */
+    for (const char *p = line; p < end && (p = first_in(p, end)) < end; p++) {
+        if (fold ? strnicmp(p, word, word_length) == 0 : memcmp(p, word, word_length) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 int pattern_found(const char *line, int length)
 {
     int side = 0;
-    memset(mark, 0, sizeof(mark));
+    if (word_length) {
+        return word_found(line, length);
+    }
+    memset(mark, 0, item_count * sizeof(int));
     list_count[0] = 0;
     found = 0;
     for (int place = 0; ; place++) {
         int c;
+        if (first_upper >= 0 && list_count[side] == 0) {       /* nothing has begun: on to where something can */
+            place = first_in(line + place, line + length) - line;
+        }
         for (int i = 0; i < start_count; i++) {
             enter(side, starts[i], place, length);
         }

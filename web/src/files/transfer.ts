@@ -1,6 +1,7 @@
 import { useNavigation } from '../app/navigation';
 import { toast } from '../design';
 import { api, ApiError } from '../net/api';
+import { ask } from '../net/ask';
 import { connection } from '../net/client';
 import type { FileContent, FileEntry, FileForm } from '../net/protocol';
 import { useMachine } from '../net/stores';
@@ -14,7 +15,7 @@ export const readFile = (path: string): Promise<FileContent> => api.get<FileCont
 export const writeText = (path: string, text: string): Promise<void> => api.put<void>(`/file${at(path)}`, { text });
 export const makeFolder = (path: string): Promise<void> => api.post<void>(`/folder${at(path)}`);
 export const deleteFile = (path: string): Promise<void> => api.delete<void>(`/file${at(path)}`);
-export const downloadUrl = (path: string, form?: FileForm): string => `/api/file${at(path, form)}&download=1`;
+const downloadUrl = (path: string, form?: FileForm): string => `/api/file${at(path, form)}&download=1`;
 
 export const complain = (error: unknown, what: string): void =>
   toast({ text: error instanceof ApiError ? error.message : `${what} Is the server running?`, level: 'error' });
@@ -28,7 +29,7 @@ async function answered(response: Response): Promise<Response> {
 }
 
 const putBytes = async (url: string, bytes: Blob): Promise<Response> =>
-  answered(await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: bytes }));
+  answered(await ask(url, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: bytes }));
 
 export async function writeBytes(path: string, bytes: Blob, form?: FileForm): Promise<void> {
   if (bytes.size > MOST_BYTES) {
@@ -44,13 +45,18 @@ export const restoreDrive = async (image: Blob): Promise<{ kept: string }> => (a
 
 /** A file for the real computer, and its name there. */
 export async function fetchFile(entry: Pick<FileEntry, 'name' | 'path'>, form?: FileForm): Promise<{ name: string; content: Blob }> {
-  const response = await answered(await fetch(downloadUrl(entry.path, form)));
+  const response = await answered(await ask(downloadUrl(entry.path, form)));
   return { name: keptAs(entry.name, response.headers.get('X-File-Form')), content: await response.blob() };
 }
 
 /** Not a plain link, because the server can refuse a form, and a link could not tell why. */
-export async function download(entry: FileEntry, form: FileForm): Promise<void> {
+export async function download(entry: FileEntry, form?: FileForm): Promise<void> {
   const { name, content } = await fetchFile(entry, form);
+  keepAsFile(name, content);
+}
+
+/** Hands something to the browser as a download. */
+export function keepAsFile(name: string, content: Blob): void {
   const url = URL.createObjectURL(content);
   const link = document.createElement('a');
   link.href = url;

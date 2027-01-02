@@ -107,6 +107,9 @@ internal enum SymbolKind : byte
     Undefined,
     Label,
     Constant,
+
+    /// <summary>It lives in a shared library: see <see cref="Symbol.Space"/> and <see cref="Symbol.KnownValue"/>.</summary>
+    Imported,
 }
 
 internal sealed class Symbol(string name)
@@ -133,6 +136,9 @@ internal sealed class Symbol(string name)
     public ExprRange Expression { get; set; }
 
     public int? KnownValue { get; set; }
+
+    /// <summary>For an imported name: whose addresses it counts in, see <see cref="Spaces"/>.</summary>
+    public int Space { get; set; }
 
     /// <summary>A constant with a point: its value is a float.</summary>
     public bool IsReal { get; set; }

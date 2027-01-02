@@ -69,6 +69,7 @@ public sealed class T3Tests
             Assert.Equal(Naive(a, b, (int x, int y) => Math.Min(x, y)), T3.Min(a, b));
             Assert.Equal(Naive(a, b, (int x, int y) => Math.Max(x, y)), T3.Max(a, b));
             Assert.Equal(Naive(a, b, (int x, int y) => x * y), T3.Mask(a, b));
+            Assert.Equal(Enumerable.Range(0, 18).Sum((int i) => T3.GetTrit(a, i) * T3.GetTrit(b, i)), T3.Dot(a, b));
             Assert.Equal(Naive(a, b, (int x, int y) => x == y ? x : 0), T3.Consensus(a, b));
             Assert.Equal(Naive(a, b, (int x, int y) => (x + y + 4) % 3 - 1), T3.Sum(a, b));
             Assert.Equal(Naive(a, 0, (int x, int _) => x == -1 ? 1 : -1), T3.Nti(a));

@@ -267,6 +267,68 @@ public sealed class ProtectionTests
         Assert.DoesNotContain("was stopped", system.Screen);
     }
 
+    /// <summary>
+    /// A trusted program has the pages of another one in the page guard and goes to sleep. The guard keeps them for it, but the next program must not
+    /// find them there.
+    /// </summary>
+    [Fact]
+    public void Nobody_uses_the_pages_that_a_trusted_program_has_left_in_the_guard()
+    {
+        string look = "int work(void) { char *p = (char *)other('V'); if (p == NULL) return 3; for (int i = 0; i < ROUNDS; i++) { int sum = 0; for (int k = 800; k < 4000; k += 700) sum += p[k]; WAIT; } return 0; }";
+        TestSystem system = TestSystem.Boot(("TRUSTY", Calls + look.Replace("ROUNDS", "500").Replace("WAIT", "sleep(1)") + Trust),
+            ("WILD", Calls + look.Replace("ROUNDS", "50").Replace("WAIT", "sleep(1)") + "int main(void) { sleep(30); return work(); }"), ("VICTIM", Victim));
+        system.Session.Type("victim &\n");
+        system.Session.RunFor(5_000_000);
+        system.Session.Type("trusty &\n");
+        system.Session.RunFor(5_000_000);
+        system.Run("wild", -1);
+        Assert.Contains("WILD was stopped: memory that is not its own", system.Screen);
+        Assert.DoesNotContain("TRUSTY was stopped", system.Screen);
+    }
+
+    /// <summary>
+    /// While a program is loaded, its memory must not be open to others. WILD knows from the first time where VAULT will lie. With a system call that only
+    /// looks it finds the moment in which the memory there can be used, and then it writes into the program that is just being read from the disk.
+    /// </summary>
+    [Fact]
+    public void Nobody_writes_into_a_program_that_is_being_loaded()
+    {
+        // So large that it does not fit into the disk cache: the loader has to sleep.
+        string vault = "int treasure[30000] = { " + string.Join(", ", Enumerable.Range(1, 30000)) + " }; int main(void) { for (;;) {"
+            + " for (int i = 0; i < 30000; i++) if (treasure[i] != i + 1) { print(\"robbed\\n\"); return 1; } __syscall(SYS_SLEEP, 100, 0, 0, 0); } }";
+        TestSystem system = TestSystem.Boot(("VAULT", vault), ("WILD", Calls + """
+            int main(void) {
+                char *p;
+                int nothing = __syscall(SYS_OPEN, "NUL", O_CREATE, 0, 0);
+                while ((p = (char *)other('V')) == NULL) sleep(10);
+                struct procinfo info;
+                for (int i = 0; __syscall(SYS_PROCINFO, i, &info, 0, 0) > 0; i++) if (info.name[0] == 'V') __syscall(SYS_KILL, info.pid, 0, 0, 0);
+                while (other('V')) sleep(10);
+                print("gone ");
+                for (int i = 0; i < 20000; i++) {
+                    if (__syscall(SYS_WRITE, nothing, p + 30000, 1, 0) == 1) {
+                        print("open ");
+                        for (int k = 0; k < 300; k++) p[30000 + k] = 7;
+                        return 0;
+                    }
+                    __syscall(SYS_YIELD, 0, 0, 0, 0);
+                }
+                print("closed ");
+                return 0;
+            }
+            """));
+        system.Session.Type("wild &\n");
+        system.Session.RunFor(3_000_000);
+        system.Session.Type("vault &\n");
+        system.Session.RunFor(5_000_000);
+        Assert.Contains("gone", system.Screen);
+        system.Session.Type("vault &\n");
+        system.Session.RunFor(40_000_000);
+        Assert.True(system.Screen.Contains("closed", StringComparison.Ordinal), system.Screen);
+        Assert.DoesNotContain("robbed", system.Screen);
+        Assert.DoesNotContain("VAULT was stopped", system.Screen);
+    }
+
     [Fact]
     public void The_kernel_switches_the_guard_on()
     {

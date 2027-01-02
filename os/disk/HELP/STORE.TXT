@@ -1,0 +1,24 @@
+STORE   STORE GET program [/Q]   STORE ADD file.LIB   STORE CLEAN [/Y]
+STORE FROM [computer | /D]
+
+Looks after the shared libraries. Most programs of TernDOS do not carry the C
+library with them. They share the one in C:\STORE, and each gets exactly the
+version it was built with. Several versions stand side by side.
+
+  STORE                 what is there, and how many programs on drive C use it
+  STORE GET CALC        fetches what CALC needs
+  STORE ADD STDC.LIB    puts a library into the store
+  STORE CLEAN           removes what no program on drive C uses, after asking
+
+You need not type GET: when a library is missing, it runs by itself. It looks
+  1. beside the program, for STDC.LIB or for folders as in C:\STORE
+  2. in H:\STORE
+  3. on the computer that STORE FROM has named
+
+  STORE FROM ANNA       asks the computer ANNA. HTTPD C:\STORE has to run there
+  STORE FROM /D         asks nobody any more
+
+  /Q  says only what is new or wrong        /Y  does not ask
+
+Only computers of your own network are asked, never the Internet. And only the
+very library that the program was built with is taken.

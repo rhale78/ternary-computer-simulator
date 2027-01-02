@@ -1,6 +1,7 @@
 /* function.c - the functions of BASIC that work with texts and with the machine, and the table of them.
    Each takes its values from the stack and leaves the result there. */
 #include "basic.h"
+#include <pins.h>
 
 static union cell *f_len(union cell *sp)
 {
@@ -171,6 +172,93 @@ static union cell *f_rtrim(union cell *sp)
         length--;
     }
     cut(sp, 0, length);
+    return sp;
+}
+
+static union cell *f_trim(union cell *sp)
+{
+    return f_ltrim(f_rtrim(sp));
+}
+
+/* REPLACE$(text, old, new). A length of 0 only counts. */
+static union cell *f_replace(union cell *sp)
+{
+    struct text *t = sp[-2].text;
+    int length = strreplace(NULL, text_at(t), text_at(sp[-1].text), text_at(sp->text), 0);
+    struct text *new = length ? text_make(length) : NULL;
+    if (new) {
+        strreplace(new->at, text_at(t), text_at(sp[-1].text), text_at(sp->text), length + 1);
+    }
+    text_drop(sp->text);
+    text_drop(sp[-1].text);
+    text_drop(t);
+    sp -= 2;
+    sp->text = new;
+    return sp;
+}
+
+/* Where part n of a text begins, counted from 1, and its length in *count; NULL when there are not so many. */
+static char *find_part(char *from, const char *by, int n, int *count)
+{
+    int skip = strlen(by);
+    while (1) {
+        char *end = skip ? strstr(from, by) : NULL;
+        *count = end ? end - from : strlen(from);
+        if (--n == 0) {
+            return from;
+        }
+        if (end == NULL) {
+            return NULL;
+        }
+        from = end + skip;
+    }
+}
+
+/* PART$(text, separator, n) */
+static union cell *f_part(union cell *sp)
+{
+    int count;
+    char *from;
+    if (sp->whole < 1) {
+        fail("The first part has the number 1");
+    }
+    sp -= 2;
+    from = find_part(text_at(sp->text), text_at(sp[1].text), sp[2].whole, &count);
+    if (from) {
+        cut(sp, from - text_at(sp->text), count);
+    } else {
+        text_drop(sp->text);
+        sp->text = NULL;
+    }
+    text_drop(sp[1].text);
+    return sp;
+}
+
+/* PARTS(text, separator): how many there are */
+static union cell *f_parts(union cell *sp)
+{
+    struct text *t = sp[-1].text;
+    char *from = text_at(t);
+    char *by = text_at(sp->text);
+    int count = 1;
+    while (*by && (from = strstr(from, by)) != NULL) {
+        from += strlen(by);
+        count++;
+    }
+    text_drop(sp->text);
+    text_drop(t);
+    (--sp)->whole = count;
+    return sp;
+}
+
+/* LIKE(text, pattern): 1 or -1 */
+static union cell *f_like(union cell *sp)
+{
+    struct text *t = sp[-1].text;
+    int fits = strlike(text_at(t), text_at(sp->text)) ? 1 : -1;
+    text_drop(sp->text);
+    text_drop(t);
+    (--sp)->whole = fits;
     return sp;
 }
 
@@ -349,6 +437,40 @@ static union cell *f_mouse(union cell *sp)
     return sp;
 }
 
+/* HELD(37): 1 while the key with this code is down, otherwise -1 */
+static union cell *f_held(union cell *sp)
+{
+    int held = dos_held(sp->whole);
+    if (held < 0) {
+        fail("Keys have the codes 0 to 242");
+    }
+    out_flush();
+    sp->whole = held ? 1 : -1;
+    return sp;
+}
+
+/* STICK(0 to 3) and STRIG(0 to 4): a gamepad on bank B of the header J10, -1, 0 or 1 */
+static union cell *read_pad(union cell *sp, int first, int last)
+{
+    if (sp->whole < 0 || sp->whole > last) {
+        fail(last == 3 ? "STICK takes 0 to 3" : "STRIG takes 0 to 4");
+    }
+    sp->whole = pin_read(PIN_B(first + sp->whole));
+    return sp;
+}
+
+static union cell *f_stick(union cell *sp)
+{
+    out_flush();
+    return read_pad(sp, 0, 3);
+}
+
+static union cell *f_strig(union cell *sp)
+{
+    out_flush();
+    return read_pad(sp, 4, 4);
+}
+
 /* POS or POS(0); the value means nothing */
 static union cell *f_pos(union cell *sp)
 {
@@ -361,7 +483,7 @@ static union cell *f_csrlin(union cell *sp)
 {
     struct coninfo info;
     out_flush();
-    dos_coninfo(&info);
+    dos_consize(&info);
     (++sp)->whole = graphics ? picture_row() : info.row + 1;
     return sp;
 }
@@ -466,6 +588,7 @@ const struct function functions[] = {
     { "ERR", "", WHOLE, f_err, NULL },
     { "FRE", "x", WHOLE, do_free_text, do_free },
     { "FREEFILE", "", WHOLE, do_freefile, NULL },
+    { "HELD", "w", WHOLE, f_held, NULL },
     { "HEX$", "w", TEXT, f_hex, NULL },
     { "INKEY$", "", TEXT, f_inkey, NULL },
     { "INP", "w", WHOLE, f_inp, NULL },
@@ -475,24 +598,31 @@ const struct function functions[] = {
     { "LCASE$", "t", TEXT, f_lcase, NULL },
     { "LEFT$", "tw", TEXT, f_left, NULL },
     { "LEN", "t", WHOLE, f_len, NULL },
+    { "LIKE", "tt", WHOLE, f_like, NULL },
     { "LOC", "w", WHOLE, do_loc, NULL },
     { "LOF", "w", WHOLE, do_lof, NULL },
     { "LTRIM$", "t", TEXT, f_ltrim, NULL },
     { "MID$", "tw?w", TEXT, f_mid, NULL },
     { "MOUSE", "w", WHOLE, f_mouse, NULL },
     { "OCT$", "w", TEXT, f_oct, NULL },
+    { "PART$", "ttw", TEXT, f_part, NULL },
+    { "PARTS", "tt", WHOLE, f_parts, NULL },
     { "PEEK", "w", WHOLE, f_peek, NULL },
     { "PLAY", "w", WHOLE, do_play_count, NULL },
     { "POINT", "ww", WHOLE, do_point, NULL },
     { "POS", "?w", WHOLE, f_pos, NULL },
+    { "REPLACE$", "ttt", TEXT, f_replace, NULL },
     { "RIGHT$", "tw", TEXT, f_right, NULL },
     { "RTRIM$", "t", TEXT, f_rtrim, NULL },
     { "SEEK", "w", WHOLE, do_place, NULL },
     { "SHELL", "t", WHOLE, do_shell_value, NULL },
     { "SPACE$", "w", TEXT, f_space, NULL },
+    { "STICK", "w", WHOLE, f_stick, NULL },
     { "STR$", "n", TEXT, do_text_of_real, do_text_of_whole },
+    { "STRIG", "w", WHOLE, f_strig, NULL },
     { "STRING$", "wc", TEXT, f_string, NULL },
     { "TIME$", "", TEXT, f_time, NULL },
+    { "TRIM$", "t", TEXT, f_trim, NULL },
     { "TRIT", "ww", WHOLE, f_trit, NULL },
     { "TRIT$", "w?w", TEXT, f_trits, NULL },
     { "UBOUND", "", WHOLE, f_ubound, NULL },

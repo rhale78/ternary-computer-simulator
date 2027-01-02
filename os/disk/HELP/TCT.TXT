@@ -10,7 +10,6 @@ something changes.
   /S   keeps the C program that it makes, NAME.C
 
   TIDE GREET.TCT          the editor for it: F5 there translates and runs
-  TCT /R C:\SAMPLES\GREET.TCT
 
 A small program needs a second, one with windows 20 to 30 seconds.
 Mistakes are listed as NAME.TCT(line): error: ... and the exit code is 1.
@@ -18,7 +17,8 @@ Mistakes are listed as NAME.TCT(line): error: ... and the exit code is 1.
 The samples are only texts until TCT translates them. In C:\SAMPLES:
   GREET HILO SHAPES PLANETS LIARS    first steps, classes, tables, maybe
   BANK DIARY LAMPS JAR               programs that wait for changes
-  TALK                               a chat over the serial cable
+  TALK WEBCLOCK                      a chat over a cable, a page for HTTPD
   BIRTHDAY GRAINS                    dates and tables, numbers of any size
   SUMS SUNSET MOTHS                  windows, a drawing, a game
-  STAIRS LANTERNS                    a series of values, the whole screen
+  STAIRS LANTERNS ICICLES            a series, the whole screen
+  RELAY SHEEP                        pointers, C and assembly

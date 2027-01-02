@@ -13,4 +13,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\TernarySim.Server\TernarySim.Server.csproj" />
   </ItemGroup>
+  <!-- The page without a server. Its project is for the browser, but this part of it runs anywhere. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\TernarySim.Web\PageHost.cs;..\..\src\TernarySim.Web\PageRequests.cs" LinkBase="Page" />
+  </ItemGroup>
 </Project>

@@ -90,6 +90,7 @@ void kmain(void)
     mem_init();
     sched_init();
     con_init();
+    kbd_init();
     post(31, "TernDOS kernel\n");
     disk_init();
     net_init();

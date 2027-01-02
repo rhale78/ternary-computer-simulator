@@ -70,7 +70,7 @@ Instructions that need more than the loop wants to handle go to `ExecuteSpecial`
 
 ### Modes and the page guard
 
-The circuit compares an address with three of 27 entries. The fast engine does not: it keeps one byte for every page of the address space (`_rightsOfPages` in `FastEngine.Guard.cs`; 0 no right, 1 read, 3 read and write as bit flags `MayRead` and `MayWrite`), and the inner loop looks up one byte for each load and store. `MTS CAUSE` writes an entry into `CpuState.Guard`, and `WriteGuard` (or `ReadGuard`, when somebody else has changed `CpuState`) updates the bytes. The guard is on (`IsGuarded`) when the mode is not - and the GUARD trit of CFG is +. The inner loop reads that once before it starts, because whatever changes it, an `MTS`, a trap or a `RETI`, ends the loop.
+The circuit compares an address with three of 27 entries (of 81 in the large guard). The fast engine does not: it keeps one byte for every page of the address space (`_rightsOfPages` in `FastEngine.Guard.cs`; 0 no right, 1 read, 3 read and write as bit flags `MayRead` and `MayWrite`), and the inner loop looks up one byte for each load and store. `MTS CAUSE` writes an entry into `CpuState.Guard`, and `WriteGuard` (or `ReadGuard`, when somebody else has changed `CpuState`) updates the bytes. The guard is on (`IsGuarded`) when the mode is not - and the GUARD trit of CFG is +. The inner loop reads that once before it starts, because whatever changes it, an `MTS`, a trap or a `RETI`, ends the loop.
 
 When a load or store is not allowed, the loop jumps to `Refused` and leaves, with nothing changed. `ExecuteSpecial` then raises the trap: vector -5 if the page has a right (so it is read only), else -4. It puts the page into CAUSE next to the vector number. A push, pop or postincrement does not move its pointer. A call whose return address may not be stored, or a RET whose address may not be read, is refused in the same way.
 
@@ -197,7 +197,7 @@ Every cycle has exactly one cause (`CycleCause`), so the causes always add up to
 
 ### An OUT that empties the caches
 
-A write to the network port, the host bridge or the block mover can empty the caches. That happens in the last cycle of the `OUT` in Memory, when Fetch is already one or two instructions further. So the engine does not empty the instruction cache at once. `TimingModel.FlushAt` notes the cycle, and until the pipeline is past it, every instruction goes through the full calculation (`AccountFully`), which knows three cases:
+A write to the host bridge empties the caches. That happens in the last cycle of the `OUT` in Memory, when Fetch is already one or two instructions further. So the engine does not empty the instruction cache at once. `TimingModel.FlushAt` notes the cycle, and until the pipeline is past it, every instruction goes through the full calculation (`AccountFully`), which knows three cases:
 
 | Fetch at that moment | What happens |
 |---|---|
@@ -205,7 +205,7 @@ A write to the network port, the host bridge or the block mover can empty the ca
 | is reading it from memory | the transaction ends, and what it brings stays in the cache |
 | has it, but Decode is still occupied | Fetch has no other place for it than the cache, so it is read once more (`IsLostInFetch`) |
 
-The third case needs an instruction that waits long in Decode, as one does behind an `OUT` while an interrupt request is pending. A look ahead (`LeavesDecode`, `LookAhead`, `LetsIn`) that passes the moment puts the cache back afterwards.
+The third case needs an instruction that waits long in Decode, as one does behind an `OUT` while an interrupt request is pending. A look ahead (`LeavesDecode`, `LookAhead`) that passes the moment puts the cache back afterwards.
 
 A `CALL` that the page guard refuses is similar: Fetch has gone to its target before Memory notices, and what it read there is in the cache (`RefusedCall`).
 
@@ -221,19 +221,27 @@ This costs about 2 microseconds of real time for each interrupt and nothing in b
 
 ### Other chips take the bus
 
-The block mover U19 ([block-mover.md](../hardware/block-mover.md)), the disk controller U12 and the network controller U16 ask for the bus with HOLD. Then Fetch may begin nothing new, the instructions in the pipeline end, and the processor stands still for one burst. The engine has to know beforehand which instruction is the last one before the pause:
+The block mover U19 ([block-mover.md](../hardware/block-mover.md)), the disk controller U12 and the network controller U16 ask for the bus with HOLD. They get it as soon as no transaction is under way, and the processor goes on until it needs the bus itself. So for the engine a **loan** is one more transaction on the bus, only a long one, and the only question is in which order the transactions come:
 
-1. `Computer.CyclesUntilHold` gives the cycle of the request. Up to `TimingModel.Window` cycles before it the inner loop runs as always.
-2. From there on `MustLetGo` asks before every instruction whether Fetch still begins it before the request (`TimingModel.LetsIn`).
-3. When it does not, `LendBus` lets the pipeline run empty (`TimingModel.Drain`), gives the bus away for as long as the burst takes, and goes on. These cycles have the cause `Lent`.
+1. `Computer.CyclesUntilHold` gives the cycle of the request, `TimingModel.Hold`. Up to `TimingModel.Window` cycles before it, the inner loop runs as always. Near a loan every instruction goes through the full calculation (`NearLoan`).
+2. Before each transaction of its own, the timing model looks whether it would begin at Hold or later. Then the chip goes first: `TakeLoan` asks the engine, and the engine lets the devices run on to the end of the loan (`Lend`, `LendDevices`). Two chips can come one after the other.
+3. If nothing needs the bus, the loan lies behind the program sooner or later, and `SettleLoans` books it.
 
-An interrupt that comes during a burst waits until it is over, as on the board. A processor that sleeps in `HLT` goes on sleeping while U19 has the bus. `BlockMoverTests` compares memory, registers and cycles with the gates over random programs. While no transfer runs, all this is a few comparisons per batch.
+So the devices are ahead of the program during a loan, as they are for a port access. The memory they move is changed at the beginning of the loan already. A program could notice that only by looking at memory that is just being moved, and the specification says that what it sees there is not defined ([02-machine.md](../spec/02-machine.md#sharing-the-bus)).
 
-One limit remains in stepping back. A step ends with an instruction, not with a burst. With simple timing, going back can therefore end just behind a burst, up to 230 cycles from where the step forward began. Memory and registers are right then, too.
+A loan can end with an interrupt, and that one takes the place of the instruction that is in Decode at that moment. So before every instruction near a request `MeetRequest` looks ahead: if a loan begins before the instruction leaves Decode, the devices have their turn first, and the loan is kept in a list (`_planned`) until the timing model comes to it.
+
+The cause `Lent` counts only cycles in which an instruction, a load or a store waited for the chip. `BlockMoverTests` and `VirtualMemoryBoardTests` compare memory, registers, cycles and causes with the gates over random programs. While no transfer runs, all this is a few comparisons per batch.
+
+Three limits remain, and none of them changes what a program computes:
+
+- **Stepping back.** A step ends with an instruction, not with a burst. With simple timing, going back can therefore end just behind a burst, up to 230 cycles from where the step forward began, or a sector of the disk when the processor sleeps.
+- **Leaving the engine during a loan.** The devices may be a whole burst ahead of the program when a run ends, 217 cycles at two wait states, or up to the end of a sector (about 870 cycles) when the processor sleeps and the disk keeps the bus. A snapshot, or the gates when they take over at that moment, get the devices as they are: the burst is done, and the processor does not wait for it any more. So a transfer can end that much too early after a hand-over.
+- **Awake for a moment.** An interrupt wakes the processor during a burst of the disk, and its handler lies in the cache and executes `HLT` again before the burst is over, without one access to the bus. On the gates the disk then finds a sleeping processor and stays. The fast engine has decided "awake" already, and makes the pause.
 
 ## Caches
 
-`CacheModel` models the instruction cache and the data cache. Each holds 729 trytes in three banks of 243. Trit 0 of the address chooses the bank and trits 1 to 5 the entry within it. With `Computer.LargeCache` it is 2,187 trytes, 729 in a bank, and trits 1 to 6 (`IsLarge`). A flag array answers "is it there?" in one lookup, and a fill stores three consecutive trytes per bus transaction. `Holds(address, length)` asks whether a range is present. Addresses whose trits 17 to 14 are not all zero are never cached, except that the large caches keep the upper RAM (trit 14 = +); the model keeps this rule because the circuit does. A disk transfer or a host-bridge request changes RAM without the CPU knowing, so the devices bump `Computer.CacheFlushes`, and the timing model empties both caches the next time it sees the changed number, or in the right cycle when an `OUT` did it (see above). `FastEngine.CachedAddresses` lists what the caches hold at present, which is what the Caches view shows.
+`CacheModel` models the instruction cache and the data cache. Each holds 2,187 trytes in three banks of 729. Trit 0 of the address chooses the bank and trits 1 to 6 the entry within it. With `Computer.LargeCache` false it is 729 trytes, 243 in a bank, and trits 1 to 5 (`IsLarge`). A flag array answers "is it there?" in one lookup, and a fill stores three consecutive trytes per bus transaction. `Holds(address, length)` asks whether a range is present. Addresses whose trits 17 to 14 are not all zero are never cached, except the upper RAM (trit 14 = +), which only the small caches leave out; the model keeps this rule because the circuit does. A disk transfer or a host-bridge request changes RAM without the CPU knowing, so the devices bump `Computer.CacheFlushes`, and the timing model empties both caches the next time it sees the changed number, or in the right cycle when an `OUT` did it (see above). `FastEngine.CachedAddresses` lists what the caches hold at present, which is what the Caches view shows.
 
 ## Statistics
 

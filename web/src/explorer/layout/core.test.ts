@@ -92,7 +92,8 @@ describe('the floor plan of the processor core', () => {
   it('has far fewer crossings than a drawing that has to be ready in a moment', () => {
     const quick = crossings(frame(cell, arrangeCore(cell, outlines)!).inside);
     // 2026-12-26: was 1650. The address translation added a part with more than thirty pins and eight gates around it.
-    expect(crossings(inside)).toBeLessThan(2500);
+    // 2027-01-01: was 2500. One more gate and three more pins, because the bus is lent while the pipeline works: 2536.
+    expect(crossings(inside)).toBeLessThan(2600);
     expect(crossings(inside)).toBeLessThan(quick * 0.9);
   }, 30_000);
 

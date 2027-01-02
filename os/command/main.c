@@ -162,7 +162,7 @@ static void finish_line(void)
 {
     struct coninfo info;
     fflush(stdout);
-    dos_coninfo(&info);
+    dos_consize(&info);
     if (info.col > 0) {
         putchar('\n');
     }
@@ -190,7 +190,7 @@ static void type_and_run(void)
 static void first_shell(int autoexec)
 {
     struct coninfo info;
-    dos_coninfo(&info);
+    dos_consize(&info);
     setenv("COMSPEC", "C:\\COMMAND.EXE");
     setenv("PATH", "C:\\BIN;C:\\SAMPLES;C:\\");
     setenv("PROMPT", "$P$G");

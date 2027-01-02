@@ -7,16 +7,17 @@ namespace TernarySim.Hardware.Cpu;
 /// <summary>The five stages wired together.</summary>
 internal static class PipelineCore
 {
-    private static readonly ConcurrentDictionary<bool, ModuleDef> Cache = new();
+    private static readonly ConcurrentDictionary<(bool Fast, bool LargeGuard), ModuleDef> Cache = new();
 
-    public static ModuleDef Build(bool fast)
+    public static ModuleDef Build(bool fast, bool largeGuard = false)
     {
-        return Cache.GetOrAdd(fast, Create);
+        return Cache.GetOrAdd((fast, largeGuard), Create);
     }
 
-    private static ModuleDef Create(bool fast)
+    private static ModuleDef Create((bool Fast, bool LargeGuard) kind)
     {
-        ModuleBuilder b = new ModuleBuilder(fast ? "CoreFast" : "Core")
+        (bool fast, bool largeGuard) = kind;
+        ModuleBuilder b = new ModuleBuilder("Core" + (fast ? "Fast" : "") + (largeGuard ? "Guard" : ""))
         {
             PinDocs = PinTexts.Of("Core"),
             Title = "Processor core",
@@ -34,7 +35,8 @@ internal static class PipelineCore
         Sig dataReady = b.Input("DATA_READY", 1, NetRole.Control, true);
         Sig interruptRequest = b.Input("IRQ", 1, NetRole.Control, true);
         Sig interruptVector = b.Input("VEC", 4);
-        Sig hold = b.Input("HOLD", 1, NetRole.Control, true);
+        Sig stop = b.Input("STOP", 1, NetRole.Control, true);
+        Sig lent = b.Input("LENT", 1, NetRole.Control, true);
         Sig switches = b.Input("SWITCHES", 5, NetRole.Control);
 
         // Signals that run against the direction of the pipeline.
@@ -108,7 +110,7 @@ internal static class PipelineCore
         ModuleInstance hazards = b.Add(Hazards.Module.Value, "hazards",
             ("FORWARDING", forwardingOn),
             ("SOURCE1", decode["SOURCE1"]), ("USES1", decode["USES1"]), ("SOURCE2", decode["SOURCE2"]), ("USES2", decode["USES2"]),
-            ("X_LOADS", loads),
+            ("X_LOADS", loads), ("X_SIZE", dx["SIZE"]),
             ("X_WRITES_RD", b.And("x_writes_rd", dx["VALID"], dx["WRITES_RD"])), ("X_RD", dx["INSTR"][2..4]),
             ("X_WRITES_BASE", b.And("x_writes_base", dx["VALID"], dx["WRITES_BASE"])), ("X_BASE", dx["SOURCE1"]),
             ("X_SOURCE1", dx["SOURCE1"]), ("X_USES1", dx["USES1"]), ("X_SOURCE2", dx["SOURCE2"]), ("X_USES2", dx["USES2"]),
@@ -163,14 +165,14 @@ internal static class PipelineCore
         b.Drive(mapOn, system["MAP"]);
         b.Drive(ordinary, system["ORDINARY"]);
 
-        ModuleInstance guard = b.Add(PageGuard.Module.Value, "guard",
+        ModuleInstance guard = b.Add(PageGuard.Module(largeGuard), "guard",
             ("CHECK", b.And("check_now", xm["CHECK"], translation["LOOKS"])), ("CHECK_FETCH", translation["LOOKS_FOR_FETCH"]), ("ACCESS", b.Pick("access_to_judge", b.And("swaps", xm["SWAP"], xm["CHECK"]), xm["ACCESS"], b.Const(-1, 1))), ("PAGE", translation["PAGE"]),
             ("WRITE_FRAME", system["WRITE_FRAME"]), ("NEW_FRAME", execute["SECOND"][0..12]), ("WRITE", system["WRITE_GUARD"]), ("NEW_RIGHT", execute["SECOND"][0]), ("NEW_PAGE", execute["SECOND"][6..18]));
         b.Drive(refused, guard["REFUSED_ANY"]);
         b.Drive(pageKnown, guard["KNOWN"]);
 
         ModuleInstance memory = b.Add(MemoryStage.Module.Value, "memory",
-            ("ACCESS", xm["ACCESS"]), ("SWAP", xm["SWAP"]), ("SIZE", xm["SIZE"]), ("RET", xm["RET"]), ("REFUSED", guard["REFUSED"]), ("LOOKS", translation["LOOKS_FOR_DATA"]), ("READY", translation["DATA_READY_OUT"]), ("DATA", translation["LOAD_OUT"]));
+            ("ACCESS", xm["ACCESS"]), ("SWAP", xm["SWAP"]), ("WRITES_BASE", xm["WRITES_BASE"]), ("STORE", xm["STORE"]), ("RESULT", xm["RESULT"]), ("SIZE", xm["SIZE"]), ("RET", xm["RET"]), ("REFUSED", guard["REFUSED"]), ("LOOKS", translation["LOOKS_FOR_DATA"]), ("READY", translation["DATA_READY_OUT"]), ("DATA", translation["LOAD_OUT"]));
         b.Drive(loaded, memory["LOADED"]);
         b.Drive(memoryWaits, memory["WAITS"]);
         b.Drive(returning, memory["RETURN"]);
@@ -189,12 +191,12 @@ internal static class PipelineCore
             ("MAPPED", mapped), ("STARTED", translation["STARTED"]), ("MAY_READ", translation["MAY_READ"]),
             ("D_VALID", fd["VALID"]), ("X_VALID", dx["VALID"]), ("M_VALID", xm["VALID"]), ("W_VALID", mw["VALID"]),
             ("HAZARD", hazards["STALL"]), ("X_BUSY", execute["BUSY"]), ("M_WAITS", memoryWaits), ("X_LEAVES", execute["LEAVES"]), ("M_RET", xm["RET"]),
-            ("GUESS", predictor["TAKE"]), ("IN_FLIGHT", inFlight), ("PIPE", system["PIPE"]), ("ASLEEP", system["ASLEEP"]), ("HOLD", hold), ("D_HALT", decode["HALT"]),
+            ("GUESS", predictor["TAKE"]), ("IN_FLIGHT", inFlight), ("PIPE", system["PIPE"]), ("ASLEEP", system["ASLEEP"]), ("STOP", stop), ("LENT", lent), ("D_HALT", decode["HALT"]),
             ("IRQ", interruptRequest), ("I", flags[2]), ("X_LIVE", execute["LIVE"]), ("X_SEI", dx["SEI"]), ("X_MTS", dx["MTS"]),
             ("X_ACCESS", dx["ACCESS"]), ("X_MEMORY", dx["MEMORY"]), ("M_ACCESS", xm["ACCESS"]), ("M_MEMORY", xm["MEMORY"]));
         translation.Connect(
             ("MAPPED", mapped), ("CHECK", xm["CHECK"]), ("ADDRESS", xm["ADDRESS"]), ("SIZE", xm["SIZE"]), ("STORE", xm["STORE"]), ("PC", fetch["PC"]), ("QUIET", control["QUIET"]),
-            ("REFUSED", refused), ("FRAME", guard["FRAME"]), ("MEMORY_WAITS", memoryWaits), ("INSTR_READY", instructionReady), ("INSTR", instruction), ("DATA_READY", dataReady), ("LOAD", loadedData));
+            ("REFUSED", refused), ("FRAME", guard["FRAME"]), ("MEMORY_WAITS", memoryWaits), ("INSTR_READY", instructionReady), ("INSTR", instruction), ("DATA_READY", dataReady), ("LOAD", loadedData), ("IN_FLIGHT", b.Or("bus_is_taken", inFlight, lent)));
         b.Drive(accept, control["ACCEPT"]);
         b.Drive(loadDecode, control["LOAD_DECODE"]);
         b.Drive(run, control["RUN"]);
@@ -208,17 +210,19 @@ internal static class PipelineCore
         b.Output("FETCH", fetch["READ"]);
         b.Output("FETCH_ADDRESS", fetch["ADDRESS"]);
         b.Output("ACCESS", memory["REQUEST"], NetRole.Control);
-        b.Output("ALLOWED", memory["ALLOWED"], NetRole.Control, true);
+        // 2026-12-31: a word across two pages goes out only when the second page has been asked for.
+        b.Output("ALLOWED", b.Gate(Gates.Nor2, "may_go_out", guard["REFUSED"], translation["ASKS_FIRST"]), NetRole.Control, true);
         b.Output("SIZE", translation["SIZE_OUT"]);
         b.Output("MEMORY", xm["MEMORY"]);
         b.Output("ADDRESS", xm["ADDRESS"]);
         b.Output("STORE", translation["STORE_OUT"]);
         b.Output("ICACHE", system["ICACHE"]);
-        // SWP reads past the cache. What it writes changes a cached copy, as every store does.
-        b.Output("DCACHE", b.And("cache_answers", system["DCACHE"], b.Not("no_swap", xm["SWAP"])));
+        // SWP and a word across two pages go past the cache. What they write changes a cached copy, as every store does.
+        b.Output("DCACHE", b.And("cache_answers", system["DCACHE"], b.Gate(Gates.Nor2, "ordinary_access", xm["SWAP"], translation["ACROSS"])));
         b.Output("CLEAR", system["CLEAR_CACHES"]);
-        b.Output("HLDA", control["HLDA"]);
+        b.Output("STOPPED", control["STOPPED"]);
         b.Output("HALTED", system["ASLEEP"]);
+        b.Output("MEMORY_WAITS", memoryWaits);
         b.Output("RETIRE", writeback["RETIRE"]);
         return b.Build();
     }

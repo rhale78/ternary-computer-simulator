@@ -2,11 +2,11 @@
 
 **Level:** College (the first part is School).
 **You need:** chapters 6 and 7.
-**You will have:** a map of the whole computer: twenty-five chips, what each one is for, how they are wired, which ones are made of gates and which are simulated by behaviour, and where to look for each pin.
+**You will have:** a map of the whole computer: twenty-seven chips, what each one is for, how they are wired, which ones are made of gates and which are simulated by behaviour, and where to look for each pin.
 
 ## The simple story
 
-The processor is only one chip. A computer needs memory to remember, a clock to keep time, a way to read the keyboard and show a picture, and something to talk to the outside. The TERN-1 puts all of this on one **board**, with twenty-five chips called U1 to U25 (U for "unit") and a few passive parts.
+The processor is only one chip. A computer needs memory to remember, a clock to keep time, a way to read the keyboard and show a picture, and something to talk to the outside. The TERN-1 puts all of this on one **board**, with twenty-seven chips called U1 to U27 (U for "unit") and a few passive parts.
 
 Look at the drawing first. It is made from the design (the boxes are placed by hand, the taps are read from the netlist):
 
@@ -14,37 +14,39 @@ Look at the drawing first. It is made from the design (the boxes are placed by h
 
 Six **buses** (shared wires) run across it. A bus is a road that every chip can drive onto; at any moment only one chip speaks, the others listen. Chapter 11 shows how they take turns.
 
-## The twenty-five chips
+## The twenty-seven chips
 
 | Ref | What it is | Made of | Job in one line |
 |---|---|---|---|
-| U1 | **T18 processor** | gates (4,821; 5,661 with carry-select adders) | runs the program |
-| U2 | system controller | gates (81) | turns the crystal into the clock, makes the reset, picks which device is addressed |
-| U3 | memory controller | gates (308) | one bus transaction becomes three trytes in three RAM banks |
+| U1 | **T18 processor** | gates (5,251<!--=u1.bare-->; 6,091<!--=u1.fast.bare--> with carry-select adders) | runs the program |
+| U2 | system controller | gates (84<!--=u2.bare-->) | turns the crystal into the clock, makes the reset, picks which device is addressed |
+| U3 | memory controller | gates (308<!--=u3.bare-->) | one bus transaction becomes three trytes in three RAM banks |
 | U4, U5, U6 | RAM banks | macro, or gates | 531,441 trytes each: 1,594,323 trytes of RAM in all |
 | U7 | ROM | macro, or gates | 19,683 trytes of fixed program: the BIOS |
 | U8 | video controller | macro, or gates | 177,147 trytes of picture memory and 9 ports |
-| U9 | interrupt controller | gates (152) | nine lines in, one request and a vector number out |
-| U10 | interval timer | gates (211) | an 18-trit counter that ticks at an exact period |
-| U11 | keyboard and mouse | gates (502) | key and pointer events; your real keyboard is the one macro in it |
-| U12 | disk controller | gates (1,323) | sectors of a disk, moved over the bus by the chip itself, and copied on the disk |
-| U13 | host bridge | gates (59) | files on the real computer under the simulator |
-| U14 | sound, system port | gates (1,177) | sound, debug port, random numbers |
-| U15 | serial port | gates (343) | one wire out, one wire in |
-| U16 | network controller | gates (540) | whole frames between RAM and a network |
-| U17 | counters | gates (786) | three counters that measure and make pulses |
-| U18 | pins | gates (369) | 18 pins that a program can set and read |
-| U19 | block mover | gates (763) | copies, fills and searches memory without the processor (DMA) |
+| U9 | interrupt controller | gates (152<!--=u9.bare-->) | nine lines in, one request and a vector number out |
+| U10 | interval timer | gates (211<!--=u10.bare-->) | an 18-trit counter that ticks at an exact period |
+| U11 | keyboard and mouse | gates (502<!--=u11.bare-->) | key and pointer events; your real keyboard is the one macro in it |
+| U12 | disk controller | gates (1,320<!--=u12.bare-->) | sectors of a disk, moved over the bus by the chip itself, and copied on the disk |
+| U13 | host bridge | gates (59<!--=u13.bare-->) | files on the real computer under the simulator |
+| U14 | sound, system port | gates (1,831<!--=u14.bare-->) | sound, debug port, random numbers |
+| U15 | serial port | gates (343<!--=u15.bare-->) | one wire out, one wire in |
+| U16 | network controller | gates (540<!--=u16.bare-->) | whole frames between RAM and a network |
+| U17 | counters | gates (786<!--=u17.bare-->) | three counters that measure and make pulses |
+| U18 | pins | gates (369<!--=u18.bare-->) | 18 pins that a program can set and read |
+| U19 | block mover | gates (763<!--=u19.bare-->) | copies, fills and searches memory without the processor (DMA) |
 | U20, U21, U22 | upper RAM banks | macro, or gates | 1,594,323 trytes each: 4,782,969 trytes of upper RAM in all |
-| U23 | clock and calendar | gates (607) | date, time and an alarm |
-| U24 | second interrupt controller | gates (152) | nine more lines, 9 to 17: the clock alarm, the end of a block move, the math chip |
-| U25 | math chip | gates (949) | numbers with a point: add, subtract, multiply, divide |
+| U23 | clock and calendar | gates (607<!--=u23.bare-->) | date, time and an alarm |
+| U24 | second interrupt controller | gates (152<!--=u24.bare-->) | nine more lines, 9 to 17: the clock alarm, the end of a block move, the math chip |
+| U25 | math chip | gates (949<!--=u25.bare-->) | numbers with a point: add, subtract, multiply, divide |
+| U27 | binary coprocessor | gates (1,662<!--=u27.bare-->) | calculates with 32 bits, as other computers do, and makes checksums |
+| U26 | bus watcher | gates (1,424<!--=u26.bare-->) | reads along on the bus: counts transfers, and calls when somebody touches a certain place in memory |
 
-The gate counts are the ones that the design reports for the board with carry-select adders (the board the web page starts with); bus drivers are not counted in them. Only U1 is different with ripple adders, and the number given first is that one: the whole board has 13,179 gates, 2,788 flip-flops and 355,397 transistors, and 14,019 gates and 376,037 transistors with carry-select adders.
+The gate counts are the ones that the design reports for the board with carry-select adders (the board the web page starts with); bus drivers are not counted in them. Only U1 is different with ripple adders, and the number given first is that one: the whole board has 17,349<!--=board.gates--> gates, 3,360<!--=board.flops--> flip-flops and 449,615<!--=board.transistors--> transistors, and 18,189<!--=fast.gates--> gates and 470,255<!--=fast.transistors--> transistors with carry-select adders.
 
 A **macro** is a part that the simulator runs as ordinary code instead of gate by gate; it is the only way to simulate 6.4 million trytes of RAM without 57 million cells. The board has 24 macros: the six cache banks inside U1, the three RAM chips, the three upper RAM chips, the ROM, the video controller, and then the parts that are really the outside world: your keyboard and mouse (and the queue of their keys) in U11, the disk (`platter`) in U12, the folder on the real computer in U13, the random numbers and the log in U14, the frame memory of U16, the clock of the real computer in U23, the two sockets of the serial and network cables and the pin header J10. Everything else is made of the gate cells of chapters 2 and 3, and drawn at gate level by `tern export verilog`.
 
-Until 2026-12-26 the keyboard, disk and system chips were macros as a whole, and so were the memory chips and the video controller in every build. Now only the outside is a macro there. With the switch **Video: every gate** on the Hardware page the RAM, the ROM and the video controller become circuits, too, and only the arrays of their cells stay numbers. The price is time: the board then needs 194.0 ns, and the crystal of 200 ns leaves only 3 % ([video.md](../../hardware/video.md)).
+Until 2026-12-26 the keyboard, disk and system chips were macros as a whole, and so were the memory chips and the video controller in every build. Now only the outside is a macro there. With the switch **Video: every gate** on the Hardware page the RAM, the ROM and the video controller become circuits, too, and only the arrays of their cells stay numbers. The price is time: the board then needs 195.0 ns, and the crystal of 200 ns leaves only 2.5 % ([video.md](../../hardware/video.md)).
 
 > **And in binary?** A real board has the same split. The processor, the controllers and the glue are logic; the RAM is a separate chip of billions of cells that nobody draws gate by gate. The simulator also keeps the outside world as code, because a keyboard, a disk file and a network cable are not circuits. Binary has nothing that makes this part easier: one RAM chip of 531,441 trytes has 4.8 million cells whichever base a cell uses.
 
@@ -56,7 +58,7 @@ For every chip there is a picture made from the netlist (inputs on the left, out
 
 ![U1, block level](schematics/chip-u1-t18.svg)
 
-The processor of chapters 6 and 7. Its pins: the address bus A (18 trits out), the data bus D (27 trits, in and out), RW, SIZE, SPACE (the three transaction trits), READY (in), the interrupt request IRQ and its vector VEC (4 trits), HOLD and HLDA (the DMA handshake), CFG (5 trits from the switches), CFLUSH, RST, CLK and the outputs HALTED and RETIRE (for the lamps and the instruction counter).
+The processor of chapters 6 and 7. Its pins: the address bus A (18 trits out), the data bus D (27 trits, in and out), RW, SIZE, SPACE (the three transaction trits), READY (in), the interrupt request IRQ and its vector VEC (4 trits), HOLD and HLDA (the DMA handshake), STOP and STOPPED (the same for a debugger), LENT (somebody else has the bus), CFG (5 trits from the switches), CFLUSH, RST, CLK and the outputs HALTED and RETIRE (for the lamps and the instruction counter).
 
 ### U2: the system controller
 
@@ -64,7 +66,7 @@ The processor of chapters 6 and 7. Its pins: the address bus A (18 trits out), t
 
 Three jobs. **Clock:** the 5.000 MHz crystal x1 and one STI inverter make a sine wave at XI; a ternary buffer with two thresholds cuts it into −, 0, +, 0 (chapter 4). **Reset:** the button sw3 drives RST to +; two flip-flops in a row make RESET stay + for two more cycles after the release, so every chip sees it end in the same cycle. **Port decoding:** a port number is 9k + r; the decoder checks that the upper trits are 0 (one more trit, trit 5, tells the chips from k = 14 on from the others) and wakes the chip whose k matches with one of the `SEL_*` lines (see the table in chapter 11).
 
-The measured limit of the clock is 183.9 ns (5.44 MHz) with ripple adders and 147.4 ns (6.78 MHz) with carry-select adders, so the 5 MHz crystal leaves a margin of 8 % even for the slower board ([timing.md](../../hardware/timing.md)). U2 also puts out the signal that tells the processor to forget its caches, when another chip has written into memory.
+The measured limit of the clock is 189.1<!--=board.ns--> ns (5.29<!--=board.mhz--> MHz) with ripple adders and 152.5<!--=fast.ns--> ns (6.56<!--=fast.mhz--> MHz) with carry-select adders, so the 5 MHz crystal leaves a margin of 7 % even for the slower board ([timing.md](../../hardware/timing.md)). U2 also puts out the signal that tells the processor to forget its caches, when another chip has written into memory.
 
 ### U3: the memory controller
 
@@ -91,7 +93,7 @@ Three identical chips: bank − (U4), 0 (U5), + (U6). In the quick build each is
 
 ![One bank of the upper RAM](schematics/chip-u20-u22-upper-ram-bank.svg)
 
-The same three times more: one more trit of row address, so three times as many trytes in each chip. The chips came on 2026-12-26, for programs that do not fit into the RAM. In the wiring only two things were new: U3 looks at trit 14 of the address before it looks at trit 13, and a 13th wire goes to the rows. The small caches of the processor, which are built in at the start, do **not** keep the upper RAM. Their entries remember 14 trits of an address, and those cannot tell all of it apart. So every access there goes over the bus, and a program that runs there is 1.5 to 3 times slower. The large caches of [chapter 7](07-hazards-caches-guard-traps.md#small-and-large-caches) change that.
+The same three times more: one more trit of row address, so three times as many trytes in each chip. The chips came on 2026-12-26, for programs that do not fit into the RAM. In the wiring only two things were new: U3 looks at trit 14 of the address before it looks at trit 13, and a 13th wire goes to the rows. The caches of the processor keep it like the RAM, so a program is as fast there as anywhere. That was not always so: until 2027-01-01 the **small** caches were the standard. Their entries remember 14 trits of an address, and those cannot tell the upper RAM apart. So every access there goes over the bus, and a program is 1.8 to 2.7 times slower. You can still build them in and see it ([chapter 7](07-hazards-caches-guard-traps.md#small-and-large-caches)).
 
 ### U7: ROM
 
@@ -125,7 +127,7 @@ An 18-trit down-counter that counts once per clock cycle, with COUNT (port 18), 
 
 Keyboard and mouse (U11, ports 27 to 29 and 34 to 40, lines 1 and 3), the disk (U12, ports 53 to 58, line 2) and the system port (U14: sound at 81 to 84, system at 97 to 103). Until 2026-12-26 these three were macros, and the hardware pages said nothing about their insides. Now they are gates, with one macro each for what no circuit can be: `keys` (your real keyboard and mouse), `platter` (the disk, which is a file on your computer) and `outside` (true chance, the clock speed you chose, the log of the host). The contract is `docs/spec/02-machine.md`, and the pages [keyboard-and-mouse.md](../../hardware/keyboard-and-mouse.md), [disk.md](../../hardware/disk.md) and [sound-and-system.md](../../hardware/sound-and-system.md) show the parts.
 
-The disk is now the biggest chip of the board after the processor (1,323 gates), and nearly two thirds of them only say no: a wrong order is refused before it has touched anything. It also moves the trytes itself. A program says which sectors and which place in RAM, and the chip takes the bus (chapter 11), moves 27 times three trytes, lets the processor have it for a while, and goes on. A sector takes about 2,200 cycles, which is 0.44 ms; a real disk would also move a head and wait for the sector to come round, and this one does not. Command 3 **copies on the disk**: the sector goes into the buffer of the drive and out again to its new place, and no tryte goes over the bus.
+The disk is now one of the big chips of the board (1,320<!--=u12.bare--> gates), and nearly two thirds of them only say no: a wrong order is refused before it has touched anything. It also moves the trytes itself. A program says which sectors and which place in RAM, and the chip takes the bus (chapter 11), moves 27 times three trytes, lets the processor have it for a while, and goes on. A sector takes about 1,470 cycles, which is 0.29 ms, or 811 when the processor sleeps meanwhile and needs no pause; a real disk would also move a head and wait for the sector to come round, and this one does not. Command 3 **copies on the disk**: the sector goes into the buffer of the drive and out again to its new place, and no tryte goes over the bus.
 
 > **And in binary?** Real disk controllers did this long ago. The first PCs had a DMA chip that moved the bytes while the processor went on, and today every disk has its own small processor. The copy on the disk has a real cousin, too: a copy inside an SSD, or the "offloaded data transfer" that some network storage offers, moves data without it passing the computer. Nothing in it is ternary. What is the same everywhere is the price: the controller needs many gates for the questions "can this order work?".
 
@@ -157,7 +159,7 @@ A real clock chip has a crystal and a battery of its own. Here the simulator pla
 
 ![U9 and U24](schematics/chip-u9-interrupt-controller.svg)
 
-The same design as U9, a second copy. The processor has one wire IRQ and a vector number, and U9 had nine lines, all taken. U24 has nine more, numbered 9 to 17, with the vectors −19 to −27, and its ports 126 to 128 mean the same as the ports 9 to 11 of U9. Where both ask at once, U9 wins, and among lines the lowest wins. Today only three lines are used: **9** is the alarm of the clock U23 (it stays while the alarm rings), **10** is the end of a block move of U19, and **11** is the math chip U25. Lines 12 to 17 are wired to nothing and read 0. Chapter 11 shows how the two controllers take turns.
+The same design as U9, a second copy. The processor has one wire IRQ and a vector number, and U9 had nine lines, all taken. U24 has nine more, numbered 9 to 17, with the vectors −19 to −27, and its ports 126 to 128 mean the same as the ports 9 to 11 of U9. Where both ask at once, U9 wins, and among lines the lowest wins. Today four lines are used: **9** is the alarm of the clock U23 (it stays while the alarm rings), **10** is the end of a block move of U19, **11** is the math chip U25. Lines 12 to 17 are wired to nothing and read 0. Chapter 11 shows how the two controllers take turns.
 
 > **And in binary?** The PC did the same in 1984: the AT added a second 8259 interrupt controller behind the first one, for lines 8 to 15. Today's PCs have the APIC, which has hundreds of lines and sends them to several processors. Ternary changes nothing here. The reason is only that nine lines are the width of a tryte.
 
@@ -168,6 +170,22 @@ The same design as U9, a second copy. The processor has one wire IRQ and a vecto
 A processor of whole numbers can calculate with a point, too, but it needs a small program for every `+` (the program is `os/lib/float.c`). U25 does it in gates, as the coprocessor sockets of the 1980s did: write the numbers to A and B, an order to COMMAND, wait until STATUS is no longer above 0, read RESULT. Ports 144 to 148, line 11. It has one adder and one shifter and uses them again and again: a sum takes 4 cycles, a product 16, a quotient 34. It has 949 gates and 108 flip-flops, and it gives, trit for trit, the same answers as the program. The switch sw4 takes it out of its socket: then the ports read 0 and a program that asks sees that no chip is there. More in [math-chip.md](../../hardware/math-chip.md). The speed-up is measured by the sample `FLOATS /T` (Part 3, [samples](../3-programming/samples.md)).
 
 > **And in binary?** The 8087 of 1980 was the same idea in a socket, and it was a chip about as big as the processor. Today the floating point unit sits inside the processor and handles several numbers at once. The one thing that a ternary chip must do differently is rounding: a balanced number is rounded by cutting off, and no tie ever has to be settled (chapter 6 of Part 6).
+
+### U27: the binary coprocessor
+
+![U27](schematics/chip-u27-binary.svg)
+
+The one chip of this board that thinks in binary. Its registers hold only − and +, for 0 and 1, and it calculates with 32 of them: and, or, exclusive or, sums, products, quotients, shifts. Write a ternary number to its port and it becomes binary in 18 steps, one for each trit; ask for it and it comes back in 32, one for each bit. The port BYTES takes two bytes of a file and puts them into a CRC-32, the checksum of ZIP and PNG files.
+
+One thing in there is better in ternary, even for binary numbers: the carry. Two bits stop a carry, make one or pass it on. Those are three answers, so one trit says it all, where a binary chip needs two wires ([binary-chip.md](../../hardware/binary-chip.md)).
+
+### U26: the bus watcher
+
+![U26](schematics/chip-u26-watch.svg)
+
+This chip does nothing with the bus. It only reads along, and that is enough for two jobs. It **counts**: instructions, fetches, loads, stores, cycles of waiting and of sleep. And it **watches** three places in memory. When a transfer touches one of them, line 12 calls the processor. Ports 149 to 156. A bug that writes into the wrong place is hard to find, because the damage shows only later, somewhere else. U26 tells who it was, also when it was the disk controller. The sample `CULPRIT.C` shows it, the command `PERF` shows the counters, and [its own page](../../hardware/watch-chip.md) tells how it is built.
+
+> **And in binary?** The 80386 of 1985 got four registers for this, DR0 to DR3, inside the processor. There they see what the caches answer, too, and stop right behind the instruction. But they do not notice what other chips write. For each address the 80386 needs two bits to say "write" or "read and write", and one pattern has no meaning. Here one trit says read, write or both.
 
 ## The passive parts
 
@@ -211,9 +229,9 @@ The wire picture below was generated from the elaborated netlist: each row is a 
 
 ## Answers
 
-1. Line 0: U10 timer; 1: U11 keyboard; 2: U12 disk; 3: U11 mouse; 4: U13 host bridge; 5: U15 serial; 6: U16 network; 7: U17 counters; 8: U18 pins. On U24: 9: U23 clock alarm; 10: U19 block mover finished; 11: U25 math chip. Lines 12 to 17 are free.
+1. Line 0: U10 timer; 1: U11 keyboard; 2: U12 disk; 3: U11 mouse; 4: U13 host bridge; 5: U15 serial; 6: U16 network; 7: U17 counters; 8: U18 pins. On U24: 9: U23 clock alarm; 10: U19 block mover finished; 11: U25 math chip; 12: U26 bus watcher. Lines 13 to 17 are free.
 2. At the centre of the ROM: −1,594,323 = −3¹³. The ROM covers this centre ± 9,841.
 3. Three trytes (an instruction fetch of up to 3 trytes, or a word and a bit more) at consecutive addresses always differ in the lowest trit, and so lie in the three different banks. In a binary memory with 2 or 4 banks, three bytes that start at an odd place straddle a boundary and need a second trip.
 4. 108 = 9 × 12 + 0: k = 12, r = 0. The network controller U16 (its registers are ports 106 to 112; r = 0 is port 108, COMMAND).
-5. Made of gates: U1, U2, U3, U9 to U19, U23, U24 and U25 (17 chips). Macros in the quick build: U4 to U8 and U20 to U22 (8 chips), and in each of U11, U12, U13, U14, U16 and U23 one part that stands for the outside world. With every gate U4 to U8 and U20 to U22 are circuits, too, except for their arrays of cells.
+5. Made of gates: U1, U2, U3, U9 to U19 and U23 to U27 (19 chips). Macros in the quick build: U4 to U8 and U20 to U22 (8 chips), and in each of U11, U12, U13, U14, U16 and U23 one part that stands for the outside world. With every gate U4 to U8 and U20 to U22 are circuits, too, except for their arrays of cells.
 6. 0 V is the middle value: a wire that nobody drives reads as the trit 0, which is "nothing" for the memory ("an empty address reads as 0"). Pulling to +5 V would make every empty address read as the trit +.

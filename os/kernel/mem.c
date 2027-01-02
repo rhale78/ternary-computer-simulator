@@ -151,7 +151,7 @@ static int whole(struct arena *a, int size)
 }
 
 /* First fit: the first free block that is large enough is cut in two. The upper RAM is the last resort. */
-int mem_alloc(struct arena *a, int size, int owner)
+static int alloc_low(struct arena *a, int size, int owner)
 {
     if (!possible(size)) return 0;
     size = whole(a, size);
@@ -168,7 +168,7 @@ int mem_alloc(struct arena *a, int size, int owner)
 
 /* As mem_alloc(), but from the high end. Programs are loaded this way: a stack that overflows then runs
    down into free memory, and the timer interrupt has time to notice before it reaches anything of value. */
-int mem_alloc_high(struct arena *a, int size, int owner)
+static int alloc_high(struct arena *a, int size, int owner)
 {
     struct block *best = NULL;
     if (!possible(size)) return 0;
@@ -189,6 +189,19 @@ int mem_alloc_high(struct arena *a, int size, int owner)
     }
     set_owner(a, best, owner);
     return best->address + HEADER;
+}
+
+/* Shared libraries that nobody uses stay in memory as long as nobody misses it. */
+int mem_alloc(struct arena *a, int size, int owner)
+{
+    int address = alloc_low(a, size, owner);
+    return address == 0 && a == &user_heap && possible(size) && library_forget() ? alloc_low(a, size, owner) : address;
+}
+
+int mem_alloc_high(struct arena *a, int size, int owner)
+{
+    int address = alloc_high(a, size, owner);
+    return address == 0 && a == &user_heap && possible(size) && library_forget() ? alloc_high(a, size, owner) : address;
 }
 
 /* The stack of a thread. The first page of its block, the one with the label, belongs to nobody: a stack that overflows
@@ -223,6 +236,7 @@ static void join_next(struct arena *a, struct block *b)
 
 static struct block *release(struct arena *a, struct block *b)
 {
+    if (moving) block_settle();
     b->owner = 0;
     set_pages(a, b);
     if (a->grain == PAGE) guard_clear();
@@ -266,6 +280,7 @@ int mem_free(struct arena *a, int address, int owner)
     a = arena_of(a, address);
     struct block *b = find_block(a, address);
     if (b == NULL || b->owner != owner) return E_INVALID;
+    watch_freed(address, b->size - HEADER, owner);
     release(a, b);
     return 0;
 }
@@ -279,6 +294,23 @@ int mem_fence(int address, int owner)
     page_owner[OWNER_AT(PAGE_OF(b->address + b->size - PAGE))] = 0;
     guard_clear();
     return 0;
+}
+
+/* The memory that a program may write lies in stretches of whole pages. This is the first one whose beginning lies behind an address:
+   where it begins, or 0. The collector of Tercet looks through them for what a function in C has kept. */
+int mem_own(int behind, int *length, int owner)
+{
+    int page = behind < USER_LOW ? 1 : PAGE_OF(behind) + 1;
+    int from;
+    for (;; page++) {
+        if (page >= LOW_PAGES && page < UPPER_PAGE) page = UPPER_PAGE;          /* nothing lies between the two */
+        if (page >= UPPER_PAGE + UPPER_PAGES) return 0;
+        if (page_owner[OWNER_AT(page)] == owner) break;
+    }
+    from = page;
+    while (page != LOW_PAGES && page != UPPER_PAGE + UPPER_PAGES && page_owner[OWNER_AT(page)] == owner) page++;
+    *length = (page - from) * PAGE;
+    return from * PAGE - PAGE / 2;
 }
 
 int mem_free_stack(int floor, int owner)
@@ -301,6 +333,7 @@ void mem_give(int address, int owner)
     struct arena *a = arena_of(&user_heap, address);
     struct block *b = find_block(a, address);
     if (b) set_owner(a, b, owner);
+    guard_clear();                          /* whoever has loaded it goes on, and must not keep what it could do before */
 }
 
 /* Writes damaged labels again. Returns 1 when `owner` looks guilty: the damaged label is its own, or it
@@ -354,9 +387,9 @@ int kalloc(int size)
 
 int slen(char *s)
 {
-    int n = 0;
-    while (s[n]) n++;
-    return n;
+    char *p = s;
+    while (*p) p++;
+    return p - s;
 }
 
 /* Copies a string into max trytes, always leaving a 0 at the end. */
@@ -374,14 +407,4 @@ int upper(int c)
     return c >= 'a' && c <= 'z' ? c - 32 : c;
 }
 
-/* Compares two names of at most NAMELEN characters without regard to case. */
-int same_name(char *a, char *b)
-{
-    for (int i = 0; i < NAMELEN; i++) {
-        if (*a != *b && upper(*a) != upper(*b)) return 0;
-        if (*a == 0) return 1;
-        a++;
-        b++;
-    }
-    return 1;
-}
+/* 2027-01-01: same_name is in trap.asm. */

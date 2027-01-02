@@ -17,6 +17,7 @@ public sealed class SizeTests(ITestOutputHelper output)
             (Words.Sign(), 17, 5),
             (Words.IsZero(), 18, 6),
             (Words.SumSign(), 35, 6),
+            (Words.SumOfTrits, 80, 18),
             (Conditions.Build(), 6, 4),
             (RegisterFile.Build(), 450, 10),
             (Shifter.Barrel(), 130, 12),
@@ -24,8 +25,9 @@ public sealed class SizeTests(ITestOutputHelper output)
             (Alu.Build(), 860, 60),
             (Alu.Build(new AluOptions(true)), 1030, 32),
             // Two of these levels are buffers. They make the unit a little deeper and a good deal faster.
-            (MulDiv.Build(), 350, 57),
-            (MulDiv.Build(true), 520, 37),
+            // 2026-12-31: 350 and 520 before MULW and DIVM, which have a second result.
+            (MulDiv.Build(), 390, 57),
+            (MulDiv.Build(true), 560, 37),
         ];
         foreach ((ModuleDef module, int gates, int depth) in budget)
         {

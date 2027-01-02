@@ -24,6 +24,7 @@ static const struct shortcut shortcuts[] = {
     { KEY_F1 + 7,    0, ANY, 0, M_STEP },
     { KEY_F1 + 8,    0, 0, 0,   M_BREAK },
     { KEY_F1 + 8,    0, 1, 0,   M_WATCHES },
+    { KEY_F1 + 8,    1, 0, 0,   M_CHANGES },
     { KEY_F1 + 9,    0, 0, 0,   M_OVER },
     { KEY_F1 + 9,    1, 0, 0,   M_TO_CURSOR },
     { KEY_F1 + 4,    1, 0, 0,   M_RUN },

@@ -11,7 +11,7 @@ The contract, with all operations, is in [02-machine.md](../spec/02-machine.md),
 | Ports | 63 COMMAND, 64 REQUEST |
 | Interrupt | line 4, a pulse of one cycle |
 | Gates / flip-flops | 77 / 19 |
-| Transistors | 1,665 |
+| Transistors | 1,665<!--=u13.transistors--> |
 | After a reset | REQUEST is 0, no pulse |
 | Not made of gates | `u13/folder`, which works on the files |
 

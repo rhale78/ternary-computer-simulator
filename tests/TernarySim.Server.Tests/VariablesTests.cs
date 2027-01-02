@@ -49,6 +49,45 @@ public sealed class VariablesTests
     private readonly DebugInfo _debug;
     private readonly ProgramImage _image;
 
+    /// <summary>
+    /// The code of a shared library is an image of its own, and its variables are found through the base word, for the program that runs.
+    /// </summary>
+    [Fact]
+    public void NamesOfASharedLibrary()
+    {
+        const int Code = 400_000;
+        const int Variables = 500_000;
+        SharedLibrary library = Assert.Single(SharedLibraryBuilder.BuildAll(OsFolder()).Libraries, (SharedLibrary one) => one.File.Name == "STDC");
+        _computer.Memory.WriteBlock(Code, library.File.Shared);
+        ProgramImage image = _debug.Load(-Code, Code, library.File.Shared.Length, @"C:\STORE\STDC\1.0.0\-4711.LIB");
+        image.Symbols = SymbolFile.Parse(library.Symbols.ToText());
+        _computer.Memory.WriteWord(Code, Variables);
+
+        Assert.Equal("STDC 1.0.0", image.Name);
+        Assert.Equal(Code + library.Reference.Names["printf"].Offset, _debug.FindSymbol("printf"));
+        Assert.Equal("printf+4", _debug.NameWithOffset(Code + library.Reference.Names["printf"].Offset + 4));
+        int errno = Variables + library.Reference.Names["errno"].Offset;
+        Assert.Equal(errno, _debug.FindSymbol("errno"));
+        Assert.Equal("errno", _debug.NameWithOffset(errno));
+        Assert.Equal("errno", _debug.ExactName(errno));
+        Assert.Null(_debug.ExactName(Variables + library.File.VariablesSize));
+        Assert.Equal((Variables + library.File.VariablesSize).ToString(), _debug.NameWithOffset(Variables + library.File.VariablesSize));
+        // Another program gets the processor.
+        _computer.Memory.WriteWord(Code, Variables + 1000);
+        Assert.Equal(errno + 1000, _debug.FindSymbol("errno"));
+        ImageDto described = _debug.DescribeImages().Single((ImageDto one) => one.Id == image.Id);
+        Assert.Contains(described.Functions, (FunctionDto f) => f.Name == "printf");
+        Assert.DoesNotContain(described.Functions, (FunctionDto f) => f.Name == "errno");
+        Assert.Contains(errno + 1000, _debug.Labels());
+        Assert.DoesNotContain(Code + library.Symbols.Find("errno")!.Value, _debug.Labels());
+        // No program uses it any more, so nobody has variables of it.
+        _computer.Memory.WriteWord(Code, 0);
+        Assert.Equal((errno + 1000).ToString(), _debug.NameWithOffset(errno + 1000));
+        Assert.DoesNotContain(library.Reference.Names["errno"].Offset, _debug.Labels());
+        _debug.End(-Code);
+        Assert.Null(image.Pid);
+    }
+
     public VariablesTests()
     {
         _debug = new DebugInfo(_computer);

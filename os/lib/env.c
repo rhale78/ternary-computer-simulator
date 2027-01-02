@@ -98,6 +98,20 @@ int setenv(const char *name, const char *value)
     return 0;
 }
 
+/* The program was built with a shared library that is not in C:\STORE. STORE looks for it; it has none itself, so this ends. */
+static int fetch_libraries(const char *path)
+{
+    char *words[5];
+    int pid;
+    words[0] = "STORE";
+    words[1] = "GET";
+    words[2] = (char *)path;
+    words[3] = "/Q";
+    words[4] = NULL;
+    pid = dos_spawn("C:\\BIN\\STORE.EXE", words, SPAWN_FOREGROUND, NULL);
+    return pid > 0 && dos_wait(pid) == 0;
+}
+
 /* Builds the list  arguments, marker, environment, NULL  and starts the program with it. __libc_start of the
    new program takes the list apart again. The kernel only copies strings. */
 int spawn_with(const char *path, char **argv, int flags, int *handles)
@@ -120,6 +134,9 @@ int spawn_with(const char *path, char **argv, int flags, int *handles)
         (*__flush_files)();                /* our output so far must come before the output of the child */
     }
     pid = dos_spawn(path, list, flags, handles);
+    if (pid == E_LIBRARY && fetch_libraries(path)) {
+        pid = dos_spawn(path, list, flags, handles);
+    }
     free(list);
     if (pid < 0) {
         errno = pid;

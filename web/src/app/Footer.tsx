@@ -1,6 +1,7 @@
 import { useBlocks, useMachine } from '../net/stores';
 import { GatewaySign } from '../gateway/GatewaySign';
 import { classes, Button, Slot } from '../design';
+import { IN_PAGE } from '../local/mode';
 import { askAgain, decide, useConsent } from './consent';
 import { honestLine, inSlots } from './moment';
 import { useSnapshot } from './rail/useMoment';
@@ -35,11 +36,13 @@ export function ConsentBar() {
   return (
     <section className="consent on-film" aria-label="Privacy choice">
       <div>
-        <strong>May this page report its frame rate and its errors?</strong>
+        <strong>{IN_PAGE ? 'May this page keep a list of its frame rate and its errors?' : 'May this page report its frame rate and its errors?'}</strong>
         <p>
           {signal
             ? 'Your browser sends the Global Privacy Control signal, so this is already rejected and stays off.'
-            : 'The reports go to the TernarySim server on your own computer and help to find what is slow or broken. No other data, no other place, no advertising.'}
+            : IN_PAGE
+              ? 'They are only kept in this browser, so that you can look at them when you want to tell somebody about a fault. This page sends nothing to anybody. Reject deletes them.'
+              : 'The reports go to the TernarySim server on your own computer and help to find what is slow or broken. No other data, no other place, no advertising.'}
         </p>
       </div>
       <Button onClick={() => decide(false)} pressed={signal || record?.categories.diagnostics === false}>

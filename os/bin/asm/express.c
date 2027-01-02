@@ -4,6 +4,7 @@
 #include <bits.h>
 
 int is_real;
+int space;
 
 static int depth;
 
@@ -56,6 +57,12 @@ int symbol_value(struct sym *s, int *bases)
 {
     int value;
     *bases = 0;
+    space = 0;
+    if (s->kind == S_IMPORT) {
+        *bases = 1;
+        space = 1 + s->section;
+        return s->value;
+    }
     if (s->kind == S_LABEL) {
         *bases = 1;
         return final_address(s->section, s->value);
@@ -81,8 +88,10 @@ int evaluate(struct node *node, int *bases)
     int right;
     int left_bases = 0;
     int right_bases;
+    int left_space;
     if (node->op == N_NUMBER) {
         *bases = 0;
+        space = 0;
         return node->number;
     }
     if (node->op == N_SYMBOL) {
@@ -91,7 +100,14 @@ int evaluate(struct node *node, int *bases)
     if (node->left) {
         left = evaluate(node->left, &left_bases);
     }
+    left_space = space;
     right = evaluate(node->right, &right_bases);
+    if (left_bases && right_bases && left_space != space) {
+        fail("The two addresses are in different parts: only the loader knows how far a library is from the program, and its variables from its code.");
+    }
+    if (left_bases) {
+        space = left_space;
+    }
     if (node->op == N_ADD) {
         *bases = left_bases + right_bases;
     } else if (node->op == N_SUBTRACT || node->op == N_NEGATE) {

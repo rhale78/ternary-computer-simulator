@@ -1,0 +1,16 @@
+title Three ways
+task Read a number. Write - when it is below zero, 0 when it is zero, and + when
+task it is above.
+
+test
+give 7
+want +
+
+test
+give 0
+want 0
+why Zero is neither below nor above.
+
+test
+give -3
+want -

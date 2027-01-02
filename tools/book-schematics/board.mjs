@@ -108,7 +108,7 @@ export function boardPictures(defs) {
     body.push(text(20 + below.indexOf('u17') * 128 + 64, 534, 'OUT, IN', { size: 9, fill: COLORS.dim }));
   }
   body.push(text(14, 650, 'Also shared but not drawn as rails: CLK and RST from U2 to every clocked chip, SEL_* from U2 to each device, REG (two address trits), nine interrupt lines to U9, three more to U24 behind it, IRQ and VEC to U1, FLUSH wires to U2,', { size: 9, fill: COLORS.dim }));
-  body.push(text(14, 662, 'and HOLD / HLDA, from J2 through U12, U16 and U19 to U1. The coloured chips above are code in the quick build, or gates (Video: every gate). See board-wires.svg for the whole list, read from the netlist.', { size: 9, fill: COLORS.dim }));
+  body.push(text(14, 662, 'and HOLD / HLDA, from U12 through U16 and U19 to U1. The coloured chips above are code in the quick build, or gates (Video: every gate). See board-wires.svg for the whole list, read from the netlist.', { size: 9, fill: COLORS.dim }));
   pictures.push(['board.svg', document(W + 190, 676, 'TERN-1 board', 'The chips of the board and the six shared wires, with a tap wherever the netlist connects a chip to a wire.', body.join('\n')), 'Board overview with buses; taps from the netlist of TERN1, boxes placed by hand']);
 
   // ---- board-wires.svg: which chip touches which net

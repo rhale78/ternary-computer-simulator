@@ -1,0 +1,25 @@
+# WEBCLOCK.TCT - a page that a program makes: what time is it here?
+#
+# HTTPD shows files. With /P it also runs the programs in its directory PROGRAM, and what they write is the page:
+#
+#     MD C:\WEB
+#     MD C:\WEB\PROGRAM
+#     COPY C:\SAMPLES\WEBCLOCK.TCT C:\WEB\PROGRAM\CLOCK.TCT
+#     TCT C:\WEB\PROGRAM\CLOCK.TCT
+#     HTTPD C:\WEB /P
+#
+# Then, on another screen (Alt+F2) or another computer:   BROWSE http://127.0.0.1/program/clock
+
+use web
+
+let asked = fields()
+let ahead = asked.get("ahead") ?? ""       # clock?ahead=6 is the time six hours to the east
+let hours = ahead.to_int() ?? 0
+let name = asked.get("name") ?? ""
+
+say "<title>Clock</title>"
+say "<h1>{(clock.hour + hours % 24 + 24) % 24}:{clock.minute:02}:{clock.second:02}</h1>"
+if name <> "" then say "<p>Good day, {html(name)}."      # html() is not only for beauty: try the name <h1>
+if ahead <> "" then say "<p>That is {hours} hours ahead of this computer."
+say "<form action=\"clock\"><p>Your name <input name=\"name\">"
+say "Hours ahead <input name=\"ahead\" size=4> <input type=\"submit\" value=\"Show\"></form>"

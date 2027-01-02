@@ -31,12 +31,15 @@ interface MemoryWatch {
 /** What a browser on another computer may send. The server ignores everything else it says, see docs/spec/06-web.md. */
 const LOOKS: ReadonlySet<ClientMessage['t']> = new Set<ClientMessage['t']>(['subscribe', 'watch', 'memory']);
 
+const toServer = (): WebSocket => new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+
 /**
  * The single connection to the machine. Views ask for what they need while they are visible and call the returned
  * function when they are done; the requests of all views are combined and sent once per tick.
  */
 export class MachineConnection {
   private socket: WebSocket | null = null;
+  private open: () => WebSocket = toServer;
   private retry = 250;
   private nextId = 1;
   private flushing = false;
@@ -49,12 +52,13 @@ export class MachineConnection {
   private readonly eventListeners = new Set<EventListener>();
   private readonly stateListeners = new Set<StateListener>();
 
-  connect(): void {
+  /** @param open Something else than the server to talk to, which behaves like a socket. */
+  connect(open?: () => WebSocket): void {
+    this.open = open ?? this.open;
     if (this.socket) {
       return;
     }
-    const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
-    const socket = new WebSocket(`${scheme}://${location.host}/ws`);
+    const socket = this.open();
     socket.binaryType = 'arraybuffer';
     this.socket = socket;
     socket.onopen = () => {

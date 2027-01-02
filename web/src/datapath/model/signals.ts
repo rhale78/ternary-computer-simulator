@@ -8,7 +8,7 @@ export const SIGNALS = [
   // The caches and the bus unit beside the core
   'icache.HIT', 'icache.MISS', 'icache.READY', 'icache.DATA', 'icache.ENABLE', 'icache.READ',
   'dcache.HIT', 'dcache.MISS', 'dcache.READY', 'dcache.DATA', 'dcache.ENABLE',
-  'bus.A', 'bus.RW', 'bus.SPACE', 'bus.READY', 'bus.IN_FLIGHT', 'bus/grant_data.Y',
+  'bus.A', 'bus.RW', 'bus.SPACE', 'bus.READY', 'bus.IN_FLIGHT', 'bus.LENT', 'bus/grant_data.Y',
   // Fetch
   'core/fetch.PC', 'core/fetch.NEXT', 'core/fetch.ADDRESS', 'core/fetch.VALID', 'core/fetch.READ', 'core/fetch.READY', 'core/fetch.INSTR',
   'core/fetch.RETURN', 'core/fetch.RETURN_TO', 'core/fetch.REDIRECT', 'core/fetch.TARGET', 'core/fetch.PREDICT', 'core/fetch.PREDICTED',
@@ -60,7 +60,7 @@ export const SIGNALS = [
   'core/writeback.VALUE', 'core/writeback.RETIRE',
   // Pipeline control
   'core/control.RUN', 'core/control.ACCEPT', 'core/control.LOAD_DECODE', 'core/control.ISSUE', 'core/control.TAKE_IRQ', 'core/control.MOVE_EXECUTE',
-  'core/control.MOVE_MEMORY', 'core/control.REDIRECT', 'core/control.PREDICT', 'core/control.HLDA', 'core/control.HOLD', 'core/control/interrupt.WAIT',
+  'core/control.MOVE_MEMORY', 'core/control.REDIRECT', 'core/control.PREDICT', 'core/control.STOPPED', 'core/control.STOP', 'core/control/interrupt.WAIT',
 ] as const;
 
 export type Signal = (typeof SIGNALS)[number];

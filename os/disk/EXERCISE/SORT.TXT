@@ -1,0 +1,35 @@
+title In order
+task The first line says how many numbers follow, at most 100. Then come the
+task numbers, one in each line. Write them in one line, the smallest first.
+
+test
+give 3
+give 5
+give 1
+give 4
+want 1 4 5
+
+test
+give 1
+give 7
+want 7
+
+test
+give 5
+give 2
+give -9
+give 2
+give 0
+give -1
+want -9 -1 0 2 2
+why A number that is there twice is written twice.
+
+test
+give 6
+give 6
+give 5
+give 4
+give 3
+give 2
+give 1
+want 1 2 3 4 5 6

@@ -588,6 +588,9 @@ static void main_body(struct fun *f)
         put_line("asm(\"        .equ __trusted, 1\");");
     }
     put_line("%r((int *)&argv + 1, t_roots, t_files);", "t_start");
+    if (with_foreign()) {
+        put_line("%r();", "t_with_c");
+    }
     if (debugging) {
         put_line("%r(t_table);", "t_debug_start");
         debug_enter(f);
@@ -596,6 +599,12 @@ static void main_body(struct fun *f)
         put_line("%r((int)x0);", "t_watches");
         if (data_used || kinds_used || input_used || output_used) {
             put_line("%r();", "t_events");
+        }
+        if (tells_places(0) || tells_places(1)) {
+            out("    %r(t_told_table);\n", "t_places");
+        }
+        if (regions_used) {
+            put_line("%r();", "t_regions");
         }
         if (kinds_used) {
             put_line("%r();", "t_kinds");
@@ -648,6 +657,7 @@ void write_program(struct node *statements, const char *path)
     number_methods();
     put_function(program, main_body);
     to = &code;
+    put_announced();
     write_wishes();
     to = &heads;
     for (struct sym *s = globals; s; s = s->below) {
@@ -662,6 +672,9 @@ void write_program(struct node *statements, const char *path)
     }
     to = &data;
     put_sites();
+    if (tells_places(0) || tells_places(1)) {
+        put_told_table();
+    }
     out("static int *t_roots[] = { ");
     for (struct sym *s = globals; s; s = s->below) {
         if (s->kind == S_VAR && is_address(s->type)) {
@@ -684,6 +697,7 @@ void write_program(struct node *statements, const char *path)
     if (handle < 0) {
         fatal("%s cannot be written: %s", path, strerror(handle));
     }
+    put_foreign_files(handle);
     save(handle, &heads);
     save(handle, &end);
     save(handle, &data);

@@ -21,8 +21,11 @@ public sealed record ComputerOptions
     /// <summary>False builds a machine without the 4,782,969 trytes of upper RAM.</summary>
     public bool UpperRam { get; init; } = true;
 
-    /// <summary>Which caches the processor was built with, see <see cref="Computer.LargeCache"/>.</summary>
-    public bool LargeCache { get; init; }
+    /// <summary>Which caches the processor was built with, see <see cref="Computer.LargeCache"/>. Null: the large ones, unless there is no upper RAM.</summary>
+    public bool? LargeCache { get; init; }
+
+    /// <summary>See <see cref="Computer.LargeGuard"/>.</summary>
+    public bool LargeGuard { get; init; }
 
     /// <summary>False builds a machine with an empty socket U25, see <see cref="Computer.HasMathChip"/>.</summary>
     public bool MathChip { get; init; } = true;
@@ -64,10 +67,10 @@ public sealed class Computer
 
     // Bit i for the line i of U24.
     private const int ClockedMoreLines = (1 << (InterruptController.AlarmLine - InterruptController.Lines)) | (1 << (InterruptController.BlocksLine - InterruptController.Lines))
-        | (1 << (InterruptController.MathLine - InterruptController.Lines));
+        | (1 << (InterruptController.MathLine - InterruptController.Lines)) | (1 << (InterruptController.WatchLine - InterruptController.Lines));
 
     // 2026-12-26: up to device 16, U25. It was 14.
-    private readonly IPortDevice?[] _devices = new IPortDevice?[18];
+    private readonly IPortDevice?[] _devices = new IPortDevice?[19];
 
     // The chips that can take the bus, the one that goes first in front.
     private readonly IBusMaster[] _masters;
@@ -84,7 +87,8 @@ public sealed class Computer
         }
         WaitStates = options.WaitStates;
         Switches = options.Switches;
-        LargeCache = options.LargeCache;
+        LargeCache = options.LargeCache ?? options.UpperRam;
+        LargeGuard = options.LargeGuard;
         Interrupts = new InterruptController();
         MoreInterrupts = new InterruptController(InterruptController.Lines);
         Timer = new TimerDevice(Interrupts);
@@ -92,16 +96,21 @@ public sealed class Computer
         Clock = new ClockDevice(options.Time, MoreInterrupts);
         Video = new VideoDevice(Clock);
         Mouse = new MouseDevice(Interrupts, Video);
-        Disk = new DiskController(Memory, Interrupts, options.Disk, () => WaitStates, FlushCaches);
+        // 2026-12-31: U12, U16 and U19 emptied both caches with every write, like the host bridge. Now MemorySystem.ChangedByChip names the trytes.
+        Disk = new DiskController(Memory, Interrupts, options.Disk, () => WaitStates);
+        Disk.Sleeps = (long left) => Sleeps is null ? Cpu.Halted : Sleeps(left);
         Host = new HostBridge(Memory, Interrupts, options.HostFiles, FlushCaches);
         Sound = new SoundDevice();
         Serial = new SerialPort(Interrupts);
         System = new SystemPort(Memory, Cpu, options.RandomSeed);
-        Network = new NetworkPort(Memory, Interrupts, () => WaitStates, FlushCaches);
+        Network = new NetworkPort(Memory, Interrupts, () => WaitStates);
         Pins = new PinsDevice(Interrupts, Header);
         Counters = new CounterDevice(Interrupts, Header);
-        Dma = new DmaDevice(Memory, () => WaitStates, FlushCaches, MoreInterrupts);
+        Dma = new DmaDevice(Memory, () => WaitStates, MoreInterrupts);
         MathChip = new MathDevice(MoreInterrupts) { IsThere = options.MathChip };
+        Watcher = new WatchDevice(MoreInterrupts);
+        Binary = new BinaryDevice();
+        Memory.Moves = Watcher.See;
         _masters = [Disk.Master, Network.Master, Dma];
         _devices[(InterruptController.Base / 9) - FirstDevice] = Interrupts;
         _devices[(InterruptController.SecondBase / 9) - FirstDevice] = MoreInterrupts;
@@ -120,6 +129,8 @@ public sealed class Computer
         _devices[(CounterDevice.Base / 9) - FirstDevice] = Counters;
         _devices[(DmaDevice.Base / 9) - FirstDevice] = Dma;
         _devices[(MathDevice.Base / 9) - FirstDevice] = MathChip;
+        _devices[(WatchDevice.Base / 9) - FirstDevice] = Watcher;
+        _devices[(BinaryDevice.Base / 9) - FirstDevice] = Binary;
         Reset();
     }
 
@@ -165,6 +176,12 @@ public sealed class Computer
     /// <summary>U25 calculates with floating point numbers.</summary>
     public MathDevice MathChip { get; }
 
+    /// <summary>U26 looks at the bus: it counts, and it asks for an interrupt when somebody touches a certain place in memory.</summary>
+    public WatchDevice Watcher { get; }
+
+    /// <summary>U27 calculates with binary numbers of 32 bits.</summary>
+    public BinaryDevice Binary { get; }
+
     /// <summary>
     /// The math chip is in its socket. Without it its ports read 0, and programs calculate by software. The chip loses what it holds when it is taken out.
     /// </summary>
@@ -189,7 +206,7 @@ public sealed class Computer
     }
 
     /// <summary>
-    /// The processor has caches of 3 times 729 trytes, which keep the upper RAM too, instead of 3 times 243. Not a switch that a program can see but a
+    /// The processor has caches of 3 times 729 trytes, which keep the upper RAM too (the standard since 2027-01-01), instead of 3 times 243. Not a switch that a program can see but a
     /// different chip: a board of gates must have been built for the same (CpuOptions.LargeCache). New caches are empty.
     /// </summary>
     /// <exception cref="InvalidOperationException">There is no upper RAM. The large cache would keep stores that memory ignores.</exception>
@@ -206,6 +223,25 @@ public sealed class Computer
             {
                 field = value;
                 FlushCaches();
+            }
+        }
+    }
+
+    /// <summary>
+    /// The page guard has 81 entries in memory cells, 27 sets of three, instead of 27 in flip-flops (wish of the owner, 2027-01-02). Like the size of the
+    /// caches a different chip and not a switch: a board of gates must have been built for the same (CpuOptions.LargeGuard). A new guard is empty, and the
+    /// kernel fills it again as programs ask for their pages.
+    /// </summary>
+    public bool LargeGuard
+    {
+        get => Cpu.GuardSets == 27;
+        set
+        {
+            if (value != LargeGuard)
+            {
+                Cpu.BuildGuard(value);
+                // Nobody can step back into it: the entries of the old guard would mean other pages in this one.
+                Epoch++;
             }
         }
     }
@@ -239,14 +275,14 @@ public sealed class Computer
                 Math.Min(Disk.CyclesUntilEvent, Math.Min(Serial.CyclesUntilEvent, Network.CyclesUntilEvent)),
                 Math.Min(Pins.CyclesUntilEvent, Counters.CyclesUntilEvent));
             // 2026-12-26: the alarm of the clock has a line now.
-            lines = Math.Min(lines, Math.Min(Clock.CyclesUntilEvent, MathChip.CyclesUntilEvent));
+            lines = Math.Min(lines, Math.Min(Clock.CyclesUntilEvent, Math.Min(MathChip.CyclesUntilEvent, Watcher.CyclesUntilEvent)));
             return Math.Min(Timer.CyclesUntilEvent, lines == long.MaxValue ? lines : lines + _ahead);
         }
     }
 
     /// <summary>
     /// Cycles from the time of the devices until one of the chips U12, U16 and U19 asks for the bus. Negative when it has been asking for that long,
-    /// long.MaxValue when none will ask. It does nothing before the engine has emptied the pipeline, so this is no event of the kind above.
+    /// long.MaxValue when none will ask. It does nothing before the engine has lent it the bus, so this is no event of the kind above.
     /// </summary>
     internal long CyclesUntilHold
     {
@@ -263,6 +299,9 @@ public sealed class Computer
 
     /// <summary>One of these chips is at work, so every moment something moves.</summary>
     public bool IsMasterBusy => Array.Exists(_masters, (IBusMaster master) => master.IsBusy);
+
+    /// <summary>An engine knows better than the processor state since when it sleeps and until when. See <see cref="DiskController.Sleeps"/>.</summary>
+    internal Func<long, bool>? Sleeps { get; set; }
 
     /// <summary>One of these chips has the bus.</summary>
     internal bool IsBusTaken => Array.Exists(_masters, (IBusMaster master) => master.Owns);
@@ -295,6 +334,7 @@ public sealed class Computer
         long waited = Math.Min(_ahead, cycles);
         _ahead -= waited;
         cycles -= waited;
+        Watcher.PassingUntil = Watcher.Now + cycles;
         Disk.Master.Advance(cycles, IsLent);
         Dma.Advance(cycles, IsLent);
         Serial.Advance(cycles);
@@ -303,13 +343,39 @@ public sealed class Computer
         Counters.Advance(cycles);
         Clock.Advance(cycles);
         MathChip.Advance(cycles);
+        Binary.Advance(cycles);
+        Watcher.Advance(cycles, IsLent);
+        Sound.Advance(cycles);
     }
 
-    /// <summary>The pipeline has been empty for a cycle: the first of the chips that ask takes the wires.</summary>
+    /// <summary>A sleeping processor sleeps on for these cycles, because nothing inside the machine will wake it.</summary>
+    public void SleepOn(long cycles)
+    {
+        if (Watcher.IsCurious)
+        {
+            Watcher.Tell(WatchCount.Asleep, Watcher.Now + _ahead, Watcher.Now + _ahead + cycles);
+        }
+        Cpu.Cycles += cycles;
+        Advance(cycles);
+    }
+
+    /// <summary>The processor has let go a cycle ago: the first of the chips that ask takes the wires.</summary>
     /// <returns>Cycles until it gives them back.</returns>
     internal long GrantBus()
     {
         return Array.Find(_masters, (IBusMaster master) => master.Wants)!.Grant();
+    }
+
+    /// <summary>How long the bus is away when it is lent after these cycles, counted from the time of the devices. Changes nothing.</summary>
+    internal long PeekLoan(long within)
+    {
+        long result = 0;
+        foreach (IBusMaster master in _masters)
+        {
+            long hold = master.CyclesUntilHold;
+            result += hold != long.MaxValue && hold + _ahead <= within ? 1 + master.LoanLength : 0;
+        }
+        return result;
     }
 
     /// <summary>Cycles until the chip that has the bus gives it back.</summary>
@@ -341,7 +407,7 @@ public sealed class Computer
     internal ClockedNote NoteClocked()
     {
         return new ClockedNote(Timer.Note, Interrupts.Pending, Interrupts.Enabled, Interrupts.Levels, Pins.Note, Counters.Note, Clock.Note, Dma.State, Disk.State, Network.Copy, _ahead,
-            (MoreInterrupts.Pending, MoreInterrupts.Enabled, MoreInterrupts.Levels), MathChip.State);
+            (MoreInterrupts.Pending, MoreInterrupts.Enabled, MoreInterrupts.Levels), MathChip.State, Sound.State, Watcher.Note, Binary.State);
     }
 
     /// <summary>These parts go back to a note.</summary>
@@ -365,6 +431,12 @@ public sealed class Computer
         }
         Network.GoBack(note.Copy);
         MathChip.State = note.Math;
+        Binary.State = note.Binary;
+        Watcher.GoBack(note.Watch);
+        if (!ReferenceEquals(Sound.State, note.Sound))
+        {
+            Sound.GoBack(note.Sound);
+        }
         _ahead = note.Ahead;
         if (behind < 0)
         {
@@ -375,16 +447,23 @@ public sealed class Computer
         Timer.Advance(behind);
         long waited = Math.Min(_ahead, behind);
         _ahead -= waited;
+        Watcher.PassingUntil = Watcher.Now + behind - waited;
         Disk.Master.Advance(behind - waited, lent: false);
         Dma.Advance(behind - waited);
         Pins.Advance(behind - waited);
         Counters.Advance(behind - waited);
         Clock.Advance(behind - waited);
         MathChip.Advance(behind - waited);
+        Binary.Advance(behind - waited);
+        Watcher.Advance(behind - waited, lent: false);
+        Sound.Advance(behind - waited);
     }
 
     /// <summary>False when the last instruction of the fast engine was a port access and its devices are ahead of the CPU, see <see cref="Delay"/>.</summary>
     internal bool DevicesAreLevel => _ahead == 0;
+
+    /// <summary>Cycles by which the devices are ahead of the cycle that the engine has told them.</summary>
+    internal long Ahead => _ahead;
 
     /// <summary>The reset button. RAM and VRAM keep their contents; the cycle and instruction counters restart.</summary>
     public void Reset()
@@ -406,8 +485,12 @@ public sealed class Computer
         Counters.Reset();
         Dma.Reset();
         MathChip.Reset();
+        Binary.Reset();
+        Watcher.Reset();
         _ahead = 0;
-        new CpuState { Pc = ResetAddress, Cfg = Switches }.CopyTo(Cpu);
+        CpuState start = new() { Pc = ResetAddress, Cfg = Switches };
+        start.BuildGuard(LargeGuard);
+        start.CopyTo(Cpu);
         Epoch++;
         FlushCaches();
     }
@@ -442,7 +525,7 @@ public sealed class Computer
     }
 }
 
-/// <summary>Timer, counters, pins, clock chip and the three chips that move memory, with the lines at the interrupt controller, for the undo log.</summary>
+/// <summary>Timer, counters, pins, clock chip, voices and the three chips that move memory, with the lines at the interrupt controller, for the undo log.</summary>
 internal readonly record struct ClockedNote(
     (int Count, int Reload, bool Running) Timer,
     int Pending,
@@ -456,4 +539,7 @@ internal readonly record struct ClockedNote(
     NetworkCopy Copy,
     long Ahead,
     (int Pending, int Enabled, int Levels) More,
-    MathState Math);
+    MathState Math,
+    SoundState Sound,
+    WatchDevice.Noted Watch,
+    BinaryState Binary);

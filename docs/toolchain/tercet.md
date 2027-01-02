@@ -2,7 +2,7 @@
 
 Tercet is a compiled language for the T18. It is typed, but types are mostly found by the compiler; it has classes, and it has reactions: a program says what shall happen when something changes. A truth has three values, a branch has three ways, and the trits of a number can be taken apart. This page is the reference. The reasons behind it, and the exact order in which reactions run, are in the contract: [../spec/10-tercet.md](../spec/10-tercet.md).
 
-Contents: [First steps](#first-steps) · [Values](#values) · [Texts](#texts) · [Lists and maps](#lists-and-maps) · [Nothing](#nothing) · [Three-valued truth](#three-valued-truth) · [Deciding and repeating](#deciding-and-repeating) · [Operators and trits](#operators-and-trits) · [Functions](#functions) · [Classes and roles](#classes-and-roles) · [Choices](#choices) · [Tables, packed records, comprehensions](#tables-packed-records-comprehensions) · [Decimal numbers](#decimal-numbers) · [Mistakes at run time](#mistakes-at-run-time) · [Reactions](#reactions) · [The machine](#the-machine) · [Keys, lines and messages](#keys-lines-and-messages) · [Windows](#windows) · [Modules](#modules) · [Messages of the compiler](#messages-of-the-compiler) · [How it works inside](#how-it-works-inside) · [Limits](#limits)
+Contents: [First steps](#first-steps) · [Values](#values) · [Texts](#texts) · [Lists and maps](#lists-and-maps) · [Nothing](#nothing) · [Three-valued truth](#three-valued-truth) · [Deciding and repeating](#deciding-and-repeating) · [Operators and trits](#operators-and-trits) · [Functions](#functions) · [Classes and roles](#classes-and-roles) · [Choices](#choices) · [Tables, packed records, comprehensions](#tables-packed-records-comprehensions) · [Pointers](#pointers) · [Functions in C and assembly](#functions-in-c-and-assembly) · [Decimal numbers](#decimal-numbers) · [Mistakes at run time](#mistakes-at-run-time) · [Reactions](#reactions) · [The machine](#the-machine) · [Keys, lines and messages](#keys-lines-and-messages) · [Windows](#windows) · [Modules](#modules) · [Messages of the compiler](#messages-of-the-compiler) · [How it works inside](#how-it-works-inside) · [Limits](#limits)
 
 Under each program stands what it writes. A test compiles and runs all of them inside the machine and compares (`TercetBookTests`).
 
@@ -73,7 +73,7 @@ say b, b % 1000, big("123456789012") + 1
 
 A big works like an int, only slower. An int beside it becomes one, `/` does not go (`//` does), and `int(b)` is an error when it does not fit.
 
-Functions for numbers: `abs`, `sign`, `min`, `max`, `random(from, to)`, `sqrt`, `sin`, `cos`, `tan`, `atan`, `atan2(y, x)`, `exp`, `log`, `floor`, `ceil`, `round`. `pi` is 3.14159.
+Functions for numbers: `abs`, `sign`, `min`, `max`, `random(from, to)`, `sqrt`, `cbrt`, `sin`, `cos`, `tan`, `atan`, `atan2(y, x)`, `exp`, `log`, `log2`, `log3`, `floor`, `ceil`, `round`. `pi` is 3.14159.
 
 ## Texts
 
@@ -92,7 +92,7 @@ b a ana 6 2
 42 nothing 65 B ababab
 ```
 
-Braces take any expression, `{x:8}` gives a width, `{x:8.2}` places as well and `{x:02}` zeros in front; `{{` is a brace. A text never changes; `+` makes a new one. More: `lower`, `trim`, `starts`, `ends`, `to_real`, `join` of a list, `pad(8)` and `pad_left(8)` for columns, and `index`, which is `find` with an error instead of nothing.
+Braces take any expression, `{x:8}` gives a width, `{x:8.2}` places as well and `{x:02}` zeros in front; `{{` is a brace. A text never changes; `+` makes a new one. More: `lower`, `trim`, `starts`, `ends`, `to_real`, `join` of a list, `pad(8)` and `pad_left(8)` for columns, and `index`, which is `find` with an error instead of nothing. `t.like("*.TXT")` compares with a pattern: `?` is one character, `*` any number, `#` a digit, `[a-z]` one of these and `[!a-z]` none of these.
 
 ## Lists and maps
 
@@ -444,6 +444,175 @@ Colour(13, 13, -13) 9815
 
 A table is a list of records. A packed record is a number with fields; a value that does not fit into a field is an error. A comprehension is `[value for x in list where condition sort by key]`. `sum`, `count`, `least`, `most`, `first`, `any` and `all` work on every list.
 
+## Pointers
+
+A pointer says where a value is. `@x` makes one, and `.value` is what it shows to:
+
+```tercet
+fun swap(a: pointer to int, b: pointer to int)
+    let old = a.value
+    a.value = b.value
+    b.value = old
+end fun
+
+var x = 1
+var y = 2
+swap(@x, @y)
+say x, y
+
+let list = [10, 20, 30, 40]
+var p = @list[0]
+say p.value, p[1], p.count       # p[1] is one place further
+p += 2
+p.value = 33
+say list, p - @list[0], p.count
+let b = buffer(20)               # 20 trytes, all 0
+b[0] = tryte("H".code())
+b[1] = tryte("i".code())
+say b.to_text(), b.count
+```
+
+```text
+2 1
+10 20 4
+[10, 20, 33, 40] 2 2
+Hi 20
+```
+
+| Written | Is |
+|---|---|
+| `pointer to int` | the type; any type can stand behind `to`. One that may be nothing is `(pointer to int)?` |
+| `@x`, `@list[2]`, `@box.size` | a pointer to a variable (a `var`), to an item of a list, to a field. `@` takes all that hangs on the name, so the value behind a pointer made on the spot is `(@x).value` |
+| `p.value`, `p[1]`, `p[-1]` | what it shows to, and the places beside it. All can be set |
+| `p + 1`, `p - 1`, `p += 1`, `p - q` | a pointer to another place; how many places are between two |
+| `p = q`, `p < q` | compare the places, not what stands there |
+| `p.count`, `p.address` | so many places are there from here to the end; the address in memory. `say p` writes `@` and the address |
+| `buffer(100)`, `buffer("text")` | a pointer to so many trytes, or to a copy of the letters with a 0 behind them |
+| `b.to_text()`, `b.to_text(5)` | the letters from there up to a 0 or the end; at most 5 |
+| `b.set_text("Ada")` | writes the letters and a 0 there; an error when they do not fit |
+| `pointer(address, count)` | trytes anywhere in memory; only with `trusted` as the first line |
+
+A pointer cannot go wrong in silence. What it shows to stays in memory as long as the pointer does, also a variable of a function that is over. A list may grow, and the pointer still shows to the same place in it. Where there is no place is an error of the kind `place` with its line:
+
+```tercet
+let list = [1, 2]
+let p = @list[0]
+try
+    say p[5]
+catch e
+    say e
+end try
+```
+
+```text
+the pointer shows to place 5, outside of 0..1
+```
+
+A map entry, a letter of a text, an argument and a `let` have no pointers: the first moves when the map grows, the others never change. Watches see what goes through a pointer: `on change`, `on read(x)`, `on write(x)` and `on data` work as if x had been named. After `if x is not nothing` a variable with a pointer to it is still a `T?`, because the pointer could set it to nothing: write `let y = x` and ask y.
+
+Most programs need no pointers: objects, lists and maps are handed over as they are, not as copies. Pointers are for a function that changes a number of its caller, and for functions in C.
+
+## Functions in C and assembly
+
+`use` with a file name in quotes takes functions from C or assembly. Tercet reads their first lines and calls them like its own; `TCT` translates the file and puts it into the program. The sample `RELAY.TCT` does it with `RELAY.C` and `RELAY.ASM`; `SHEEP.TCT` shows structs and calls in both directions:
+
+```c
+/* FAST.C */
+int sum_of(const int *p, int count)
+{
+    int total = 0;
+    while (count-- > 0) {
+        total += *p++;
+    }
+    return total;
+}
+```
+
+```
+use "FAST.C"
+let numbers = [3, 4, 5]
+say sum_of(@numbers[0], numbers.length)      # 12
+```
+
+| File | What is taken |
+|---|---|
+| `use "FAST.C"` | every function that is written out there and is not `static` |
+| `use "ADD.ASM"` | functions with their first line in C in a comment: `; int add3(int a, int b, int c);`. The arguments stand at `[SP+2]`, `[SP+4]` ..., the result goes into A |
+| `use "CTYPE.H"` | functions that the header announces; they come from the library. A name of the program or of Tercet itself goes first |
+
+The file is looked for beside the program, then in `C:\LIB`. What the types are:
+
+| In C | In Tercet |
+|---|---|
+| `int`, `char`, `float`, result `void` | `int`, `tryte`, `real`, no value |
+| `int *`, `float *` | `(pointer to int)?`, `(pointer to real)?`; nothing is `NULL` |
+| `char *` | `(pointer to tryte)?`, from `buffer(n)`. A pointer to a `tryte` variable or list does not fit, because each of those has a word of its own, and says so when it runs |
+| `const char *` | `text`; C must not change it |
+| `const char *` for bytes that C only reads | takes a `pointer to tryte`, too |
+| `void *` | `(pointer to tryte)?` |
+| result `char *` | `text?`, a copy |
+| result `int *`, `float *`, `void *` | a pointer to one place, or nothing. C knows how many there are: `p.span(10)` says it |
+| `struct point *` | `point?`, see [Structs](#structs) |
+| `int (*f)(int)`, also by a `typedef` | `(fn(int) -> int)?`, see [C calls Tercet](#c-calls-tercet) |
+| `int **`, a struct that is no pointer, `...` | nothing: the function cannot be called, and the message says why. Write one in between that takes simple values |
+
+### Structs
+
+A `struct` in the file, or in a header that it includes, is a type in Tercet with the same name; so is the name of a `typedef`.
+
+```c
+struct point { int x, y; const char *name; };
+int area(const struct point *p) { return p->x * p->y; }
+```
+
+```
+let p = point(x: 3, y: 4)            # what is left out is 0 or nothing
+p.name = "corner"
+say area(p), p                       # 12 point(3, 4, "corner")
+```
+
+A struct is handed over as it is, like an object: what C changes in it, Tercet sees. `=` compares the fields. A field can be a number, a `trit`, a text, a pointer, another struct, or an array, which is a pointer with a count: `box.cells[2] = 9`, `box.title.set_text("hi")`. Chains work: `struct link *next` is a `link?`. Of other fields (`int **`, functions) only the place is kept free. A struct that C only announces (`struct handle;`) can be held and given back, but not looked into.
+
+Where C wants a struct, an object or an event does as well when it has a name: `log_it(event)` makes a new struct and fills each field from the part with the same name. What C changes there does not come back.
+
+### C calls Tercet
+
+A function value is a function pointer in C, with all the variables that it has taken along:
+
+```c
+void each(int *a, int count, void (*f)(int x)) { while (count--) f(*a++); }
+```
+
+```
+var sum = 0
+each(@list[0], list.length, fn(x) do
+    sum += x
+end fn)
+```
+
+And C can call a function of the program by its name. It only has to announce it: with `int price_of(const char *what);` in the C file, `fun price_of(what: text) -> int` of the program is that function. The compiler checks that both fit together.
+
+`fail` in such a function goes through C to the next `try`. C does not notice, so it does not finish what it was doing. Reactions run as always. Only the program itself may call Tercet, not a thread that C has started: that ends the program with a message.
+
+### What C keeps
+
+C may keep what it gets: a struct, a text, a pointer, a function. The collector looks through the static variables, the stacks and the `malloc` memory of the program, so whatever C still has an address of stays alive. C can hold up to 81 different function values at the same time.
+
+**Here the safety ends.** Tercet checks that a pointer shows to something when it hands it over. How many places C may use is up to the C function, so give it the count. And C must not keep a pointer into a list: the list moves when it grows.
+
+`on change` looks after each call of C. `on write(x)` and `on data` tell what C has changed, as one event behind the call with its line; that C has written an equal value, or has read something, they do not see. For that there are [watched places](#places-in-memory).
+
+There is no C++ on this machine: the file is [Tern C](tern-c.md).
+
+What it costs, measured on 2026-12-31 (one round of a loop is taken off):
+
+| | Cycles |
+|---|---|
+| read `list[i]` and `p.value` | 37 and 47 |
+| write `list[i]` and `p.value` | 109 and 157 |
+| `p += 1`, which makes a new pointer | 163 |
+| add up 500 numbers, for each one (`RELAY`): Tercet with a pointer, C, assembly | about 55, 14, 7 |
+
 ## Decimal numbers
 
 ```tercet
@@ -662,6 +831,26 @@ line 10 sets balance 0 -> 50
 
 A kind that no watch in the source asks for costs nothing: the machine code is the same. How much the others cost stands [below](#speed-at-5-mhz). The sample `JAR.TCT` finds out which line takes the biscuits.
 
+### Places in memory
+
+`on write(x)` is about a variable. `on write(p[0..9])` is about ten places in memory, and tells of everybody who writes there: the program, a function in C, another thread, the disk controller. The [bus watcher](../hardware/watch-chip.md) sees it.
+
+```
+let table = @numbers[0]
+on write(table[9]) do say "place", event.place, "is now", event.value, "by", event.by
+count_places(table, 9)               # a function in C that writes one place too far
+```
+
+| | |
+|---|---|
+| `on write(p[2..5])`, `on write(p[2])`, `on write(p.value)` | these places, or one |
+| `event.place`, `event.value` | as in `p[event.place]`; what is there now |
+| `event.by` | `"program"`, or `"chip"` for the disk controller, the network and the block mover |
+| `event.line` | the statement behind which it was noticed, 0 when the program was waiting |
+| `event.more` | yes: there were others since. Only the first one is kept until the program looks |
+
+The program looks behind each statement that could have written there, and every 20 ms. There are three such watches at a time, for one program on the whole computer. Reading cannot be watched this way, because the data cache answers most of it. A watch of this kind does not keep a program going behind its last line.
+
 ## The machine
 
 ```tercet
@@ -779,7 +968,19 @@ and text again
 
 ## Modules
 
-`use shapes` takes `SHAPES.TCT` from beside the program or from `C:\LIB`. Its functions and classes are then known; its other lines run where the `use` stands.
+`use shapes` takes `SHAPES.TCT` from beside the program or from `C:\LIB`. Its functions and classes are then known; its other lines run where the `use` stands. With quotes it takes [functions in C](#functions-in-c-and-assembly).
+
+In `C:\LIB` are:
+
+| Module | For |
+|---|---|
+| `dates`, `matrix`, `web` | [dates](../spec/10-tercet.md#dates), [matrices](../spec/10-tercet.md#matrices), [pages for the web server](../spec/10-tercet.md#pages-for-the-web-server) |
+| `bus` | `measure(fn() do ... end fn)` tells what that piece costs: `cycles`, `instructions`, `fetches`, `reads`, `writes`, `waited`, `asleep`, `lent` |
+| `sound` | `Voice(-1)`, `Voice(0)`, `Voice(1)` sound at the same time: `play(hertz, volume, wave, side)`, `fade(steps, speed)`, `quiet()` |
+| `blocks` | the block mover for trytes: `copy_block(to, from, count)`, `fill_block(p, value, count)`, `move_box` and `fill_box` for rows, `find_block(p, value, count)`, `differ_at(p, q, count)` |
+| `sprites` | in a `graphics` block: `let s = cut_out(x, y, width, height)`, then `s.show(x, y)`, `s.hide()`, `s.stamp(x, y)`; `rainbow(step)` |
+
+The last four are written in Tercet and use the headers of the C library. They are good examples of how to reach a chip: `C:\LIB\SOUND.TCT` is 45 lines long.
 
 ## Messages of the compiler
 
@@ -1022,10 +1223,12 @@ Only what a program uses is linked into it. Sizes of an `.EXE` in trytes, measur
 
 The address is what makes steps cheap: the program stops at the next line of a function whose frame is not below it. The stack grows downwards, so the lowest address means "at the next line, wherever it is" (F8), the frame of the present function means "not in what it calls" (F10), and a number above all memory means "only at breakpoints" (F5).
 
+**Stop when it changes** (Ctrl+F9): `TIDE` writes the name of the variable into the block. The program finds its address, works out one number from its contents and compares it before each statement. That costs time only while somebody asks for it, and it needs no help of the hardware: a program in Tercet has no threads, so whatever changes the variable, also a pointer or a function in C, does it in the statement before. (For programs in C there is the [bus watcher](../hardware/watch-chip.md).) A list or map counts with its first 12 items, a text with its first 120 characters.
+
 Limits: it stops only in lines of the main file, not in those that it takes with `use`; test blocks cannot be debugged; a list or map shows its first 12 items and a text its first 120 characters. A `DEBUG$$$.EXE` that nobody waits for goes on by itself after five seconds.
 
 Memory: `ASM` needs the most. Translated with `/D`, a program of six lines with one watch wanted between 340,000 and 350,000 trytes in one piece, without `/D` less than 300,000 (measured 2026-12-26). `TIDE` gives back its tables before it calls `TCT`; it leaves 385,000 in one piece on a whole screen and 265,000 in a window of DESK. At the prompt there are 606,000. What does not fit goes to the upper RAM since 2026-12-26, where it is slower. So `TIDE` can translate and debug all samples, also the three with windows of their own (`SUMS`, `SUNSET`, `MOTHS`), which want more than 500,000. From F5 to the first stop those three take 46 to 53 s of machine time. On a computer without the upper RAM they have to be translated at the prompt.
 
 ## Limits
 
-The [contract](../spec/10-tercet.md#limits-of-version-1) lists them. The ones met first: no lines of assembly, no threads, no roles or choices with an open type, and the names of a module are those of the program.
+The [contract](../spec/10-tercet.md#limits-of-version-1) lists them. The ones met first: no lines of assembly inside a program (but [files of it](#functions-in-c-and-assembly)), no threads, no roles or choices with an open type, and the names of a module are those of the program.

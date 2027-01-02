@@ -1,13 +1,14 @@
 namespace TernarySim.Storage;
 
-/// <summary>Raw trytes in a host file, two little-endian bytes each. This is how an .EXE, a .PIC or a .PAK (archive of PACK) looks outside the machine.</summary>
+/// <summary>Raw trytes in a host file, two little-endian bytes each. This is how an .EXE, a shared library (.LIB), a .PIC, a .PAK (archive of PACK), a disk (.TFS) or a ROM (.TRYTES) looks outside the machine.</summary>
 public static class TryteFile
 {
-    /// <summary>Neither text nor bytes can hold the negative trytes of programs and of the pictures of WIN.</summary>
+    /// <summary>Neither text nor bytes can hold the negative trytes of programs, shared libraries and the pictures of WIN.</summary>
     public static bool IsFor(string name)
     {
         return name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".pic", StringComparison.OrdinalIgnoreCase)
-            || name.EndsWith(".pak", StringComparison.OrdinalIgnoreCase);
+            || name.EndsWith(".pak", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".lib", StringComparison.OrdinalIgnoreCase)
+            || name.EndsWith(".tfs", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".trytes", StringComparison.OrdinalIgnoreCase);
     }
 
     public static short[] Read(string path)

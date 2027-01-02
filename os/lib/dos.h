@@ -24,7 +24,7 @@ int   dos_free(void *block);
 int   dos_meminfo(struct meminfo *info);
 
 int   dos_blockmove(const struct blockmove *move);        /* the block mover of the board copies or fills a rectangle:
-                                                    2.5 cycles a tryte and 2500 for the call. memcpy uses it by itself.
+                                                    2.4 cycles a tryte and 2200 for the call. memcpy uses it by itself.
                                                     E_INVALID: a row is not in our memory, and nothing was written */
 int   dos_blockfind(const void *at, int count, int what, int how);      /* and looks for something. how: FIND_VALUE, FIND_OTHER:
                                                     the first tryte that is `what`, or is not. FIND_DIFFERENCE: the first one that
@@ -64,12 +64,14 @@ int   dos_sync(void);
 
 /* --- console --- (conio.h has more) */
 int   dos_coninfo(struct coninfo *info);
+int   dos_consize(struct coninfo *info);         /* the same without the page, which is 0: a long output is four times as fast then */
 int   dos_gotoxy(int col, int row);              /* both from 0 */
 int   dos_setcolor(int attribute);
 int   dos_clear(void);
 int   dos_cursor(int shape);                     /* -1 hidden, 0 underline, 1 block */
 int   dos_readkey(int wait);                     /* KEY_NOWAIT KEY_WAIT KEY_OR_MOUSE */
 int   dos_mouse(struct mouse *info);
+int   dos_held(int code);                         /* 1 while the key with this KEY_ code is down and the program is in front, otherwise 0 */
 int   dos_stir(void);                            /* a thread that waits in dos_readkey(KEY_OR_MOUSE) gets 0 */
 int   dos_mousetime(void);                       /* when what dos_mouse() told last has happened, as dos_millis() counts */
 int   dos_setmode(int mode);                     /* 0 text, 1 graphics, 2 fine graphics */
@@ -124,6 +126,12 @@ int   time_read(const char *text, struct datetime *t);     /* "13", "13:45" or "
 int   dos_millis(void);
 int   dos_beep(int hertz, int milliseconds);
 int   dos_voice(int voice, int hertz, int wave, int volume);         /* see system-calls.md; silent when the program ends */
+int   dos_side(int voice, int side);             /* -1 left, 0 both, 1 right */
+int   dos_envelope(int voice, int steps, int speed);                 /* after dos_voice(): what the volume does by itself. 16 trits, the
+                                                      lowest one first: 1 louder, 0 stay, -1 softer. 0tT0TT is softer, softer, stay,
+                                                      softer. speed: -4 (0.4 ms for a step) over 0 (35 ms) to 4 (2.9 s) */
+int   dos_note(int hertz, int milliseconds, int side, int steps);     /* like dos_beep(), on this side; the 16 steps of this envelope
+                                                      take as long as the note. With steps it begins at full volume */
 int   dos_version(int *version);                 /* {major, minor} */
 int   dos_random(void);
 int   dos_reboot(int kind);                      /* 1 power off, 2 restart */

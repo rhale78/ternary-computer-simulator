@@ -111,7 +111,7 @@ The kernel answers with the ticks since power-on (here 395, and 51 ticks later: 
 
 A shorter slice: three percent more time for the same work (more switches), and a quicker answer for the one who types. Nothing more dramatic.
 
-> **Notes.** The table is from the lab's own runs on this version. Remind them of the arithmetic of week 3: a switch is about 1,168 cycles, a slice of 3 ticks is 150,000 cycles: 0.8 %. The 3 % are larger than that; there are more things in a switch than the registers. Ask what.
+> **Notes.** The table is from the lab's own runs on this version. Remind them of the arithmetic of week 3: a switch is about 460 cycles, a slice of 3 ticks is 150,000 cycles: 0.3 %. The 3 % are larger than that; there are more things in a switch than the registers. Ask what.
 
 ## What can go wrong
 

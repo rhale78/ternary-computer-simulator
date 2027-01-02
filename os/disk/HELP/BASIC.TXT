@@ -1,4 +1,4 @@
-BASIC [/C] [file.BAS [words]]   runs it; without a file: a prompt. TB: windows
+BASIC [/C] [file.BAS [words]]  runs it, /C only checks; alone: a prompt. See TB
 At the prompt a line with a number is stored, any other line runs at once.
   RUN LIST 10-50 NEW LOAD "X" SAVE "X" DELETE 10-20 RENUM FILES EDIT CONT TRON
 Statements (TB, Shift+F1: each of them with an example)
@@ -15,10 +15,10 @@ Statements (TB, Shift+F1: each of them with an example)
 Functions  ABS INT FIX CINT SGN SQR SIN COS TAN ATN EXP LOG PI RND TIMER
   + - * / \ ^ MOD LEN LEFT$ RIGHT$ MID$ INSTR CHR$ ASC STR$ VAL UCASE$ LCASE$
   LTRIM$ RTRIM$ STRING$ INKEY$ INPUT$ EOF LOF LOC ERR ERL POINT RGB MOUSE PEEK
-  INP HEX$ OCT$ FRE FREEFILE CSRLIN CLNG CSNG CDBL COMMAND$ ENVIRON$ SHELL
-  VARPTR$ DATE$ TIME$ (also to set)  PLAY(0)  TRIT$(8): +0-
+  INP HEX$ OCT$ FRE FREEFILE CSRLIN CLNG CSNG CDBL COMMAND$ ENVIRON$ SHELL CBRT
+  VARPTR$ DATE$ TIME$ PLAY(0) TRIT$(8)  LOG2 LOG3 TRIM$ HELD(37) STICK STRIG
+  REPLACE$(a$, old$, new$) PART$(a$, ";", n) PARTS(a$, ";") LIKE(a$, "*x")
 Names: N is a real number, N% a whole one, N$ a text. Or DIM N AS INTEGER,
 LONG, SINGLE, DOUBLE, STRING, STRING * 9, TRIT. 0t+0-, &T+0-, &B1000 are 8.
 True is 1, false -1; IF takes a number above 0 for true. AND OR XOR NOT work on
-trits. A SUB has its own variables, except those of DIM SHARED. Ctrl+C stops a
-program. /C only looks for mistakes. Samples: C:\SAMPLES\*.BAS
+trits. A SUB has its own variables, except DIM SHARED. See C:\SAMPLES\*.BAS

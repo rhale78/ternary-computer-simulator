@@ -80,6 +80,9 @@ void do_command(int command)
         view_place(view);              /* view->line is only right after this */
         toggle_break(view->line);
         break;
+    case M_CHANGES:
+        toggle_change();
+        break;
     case M_NO_BREAKS:
         drop_breaks(NULL);
         break;

@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+using System.Runtime.InteropServices;
 using TernarySim.Core;
 using TernarySim.Storage;
 
@@ -11,6 +13,7 @@ namespace TernarySim.Server.Machine;
 public sealed class BufferedDisk : ISectorStore, IDisposable
 {
     private const int SectorSize = 729;
+    private const int SectorEntry = sizeof(int) + (SectorSize * sizeof(short));
     private const int FlushDelayMs = 100;
     private const int RetryDelayMs = 2000;
     private const int MaxReads = 5;
@@ -22,10 +25,10 @@ public sealed class BufferedDisk : ISectorStore, IDisposable
     private readonly short[] _trytes;
     private readonly int[] _versions;
     private readonly HashSet<int> _changed = new HashSet<int>();
-    private readonly DiskFile _file;
-    private readonly ILogger _log;
+    private readonly DiskFile? _file;
+    private readonly ILogger? _log;
     private readonly AutoResetEvent _wake = new AutoResetEvent(false);
-    private readonly Thread _writer;
+    private readonly Thread? _writer;
     private volatile bool _stopping;
 
     public BufferedDisk(string path, ILogger log)
@@ -43,7 +46,62 @@ public sealed class BufferedDisk : ISectorStore, IDisposable
         _writer.Start();
     }
 
+    /// <summary>A drive without a file and without a thread, for a page that has neither. <see cref="TakeWritten"/> says what has changed.</summary>
+    /// <param name="trytes">The whole disk. It belongs to this object from now on.</param>
+    public BufferedDisk(short[] trytes)
+    {
+        if (trytes.Length == 0 || trytes.Length % SectorSize != 0)
+        {
+            throw new InvalidDataException("A disk has whole sectors of 729 trytes.");
+        }
+        _trytes = trytes;
+        SectorCount = trytes.Length / SectorSize;
+        _versions = new int[SectorCount];
+    }
+
     public int SectorCount { get; }
+
+    /// <summary>
+    /// Sectors that were written since the last call: for each its number in four bytes and its trytes in two bytes each, low byte first.
+    /// Only for a drive without a file.
+    /// </summary>
+    /// <param name="most">So many sectors at a time.</param>
+    public byte[] TakeWritten(int most)
+    {
+        using MemoryStream written = new MemoryStream();
+        short[] sector = new short[SectorSize];
+        byte[] bytes = new byte[SectorEntry];
+        for (int i = 0; i < most && TakeChanged(sector, out int number); i++)
+        {
+            BinaryPrimitives.WriteInt32LittleEndian(bytes, number);
+            MemoryMarshal.AsBytes(sector.AsSpan()).CopyTo(bytes.AsSpan(sizeof(int)));
+            written.Write(bytes);
+        }
+        return written.ToArray();
+    }
+
+    /// <summary>Puts sectors back that <see cref="TakeWritten"/> gave. They do not count as changed.</summary>
+    /// <exception cref="InvalidDataException">The bytes are none of these.</exception>
+    public void PutWritten(ReadOnlySpan<byte> written)
+    {
+        if (written.Length % SectorEntry != 0)
+        {
+            throw new InvalidDataException("These are no sectors of a disk.");
+        }
+        for (; written.Length > 0; written = written[SectorEntry..])
+        {
+            int number = BinaryPrimitives.ReadInt32LittleEndian(written);
+            if (number < 0 || number >= SectorCount)
+            {
+                throw new InvalidDataException($"This disk has no sector {number}.");
+            }
+            lock (_lock)
+            {
+                written.Slice(sizeof(int), SectorSize * sizeof(short)).CopyTo(MemoryMarshal.AsBytes(_trytes.AsSpan(number * SectorSize, SectorSize)));
+                _versions[number]++;
+            }
+        }
+    }
 
     /// <summary>Raised from the writer thread when the image file cannot be written; once, however often it is tried again.</summary>
     public event Action<string>? Failed;
@@ -130,8 +188,8 @@ public sealed class BufferedDisk : ISectorStore, IDisposable
     {
         _stopping = true;
         _wake.Set();
-        _writer.Join();
-        _file.Dispose();
+        _writer?.Join();
+        _file?.Dispose();
     }
 
     private void WriteLoop()
@@ -152,12 +210,12 @@ public sealed class BufferedDisk : ISectorStore, IDisposable
             {
                 if (failing)
                 {
-                    _log.LogInformation("Drive C is saved again");
+                    _log?.LogInformation("Drive C is saved again");
                 }
             }
             else if (!failing || _stopping)
             {
-                _log.LogError(problem, "Drive C could not be saved");
+                _log?.LogError(problem, "Drive C could not be saved");
                 Failed?.Invoke("Drive C could not be saved to the real disk: " + problem.Message);
             }
             failing = problem is not null;
@@ -181,7 +239,7 @@ public sealed class BufferedDisk : ISectorStore, IDisposable
         {
             try
             {
-                _file.WriteSector(number, sector);
+                _file!.WriteSector(number, sector);
             }
             catch (Exception e)
             {

@@ -12,13 +12,15 @@ public sealed class VirtualMemoryBoardTests
 
     /// <summary>Every register, every trap and all memory, instruction by instruction, with a timer, and with the two engines taking turns.</summary>
     [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
-    public void MappedProgramsBehaveTheSame(int half)
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    [InlineData(3, false)]
+    public void MappedProgramsBehaveTheSame(int half, bool mapped)
     {
         Several(24, 100 + (1000 * half), (int seed) =>
         {
-            (Lockstep run, Random random) = Start(seed);
+            (Lockstep run, Random random) = Start(seed, mapped);
             for (int turn = 0; turn < 60 && !run.IsDone; turn++)
             {
                 run.Run(random.Next(1, 900));
@@ -26,17 +28,19 @@ public sealed class VirtualMemoryBoardTests
                 run.RunFast(random.Next(0, 40));
                 run.CompareAll();
             }
-            Assert.True(run.Instructions > 100 && run.Faults > 3, $"Only {run.Instructions} instructions and {run.Faults} page faults.");
+            Assert.True(run.Instructions > 100 && run.Faults > (mapped ? 3 : 0), $"Only {run.Instructions} instructions and {run.Faults} page faults.");
         });
     }
 
     /// <summary>The debugger leaves the circuit in the middle of a look-up, of an instruction in two pages or of a word in two pages.</summary>
-    [Fact]
-    public void AMappedProgramCanBeLeftAtAnyMoment()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AMappedProgramCanBeLeftAtAnyMoment(bool mapped)
     {
         Several(16, 300, (int seed) =>
         {
-            (Lockstep run, Random random) = Start(seed);
+            (Lockstep run, Random random) = Start(seed, mapped);
             for (int turn = 0; turn < 250 && !run.IsDone; turn++)
             {
                 int length = random.Next(1, 30);
@@ -57,17 +61,19 @@ public sealed class VirtualMemoryBoardTests
 
     /// <summary>Not one cycle more or less, and for the same reasons, with every setting of the switches.</summary>
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void MappedProgramsTakeAsLongAsTheFastEngineSays(bool large)
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    public void MappedProgramsTakeAsLongAsTheFastEngineSays(bool large, bool mapped)
     {
         Several(32, 5000, (int seed) =>
         {
-            Computer one = Create(seed, large);
+            Computer one = Create(seed, large, mapped);
             FastEngine fast = new FastEngine(one);
             Assert.Equal(StopReason.Halted, fast.Run(10_000_000));
-            Computer two = Create(seed, large);
-            GateEngine gates = new GateEngine(two, new CpuOptions(LargeCache: large));
+            Computer two = Create(seed, large, mapped);
+            GateEngine gates = new GateEngine(two, new CpuOptions(LargeCache: large, LargeGuard: two.LargeGuard));
             while (gates.Simulator.Get("HALTED") < 0)
             {
                 Assert.Equal(StopReason.Budget, gates.StepCycle());
@@ -80,6 +86,52 @@ public sealed class VirtualMemoryBoardTests
             Assert.True(differences.Length == 0 && one.Cpu.Instructions == two.Cpu.Instructions, $"instructions {one.Cpu.Instructions} and {two.Cpu.Instructions}: {differences}");
             Assert.Equal(one.Cpu.Registers, two.Cpu.Registers);
         });
+    }
+
+    /// <summary>The same while the block mover and the disk borrow the bus again and again, for memory that the program never uses.</summary>
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    public void MappedProgramsWaitForTheOtherChipsAsLongAsTheFastEngineSays(bool large, bool mapped)
+    {
+        long lent = 0;
+        Several(32, 5000, (int seed) =>
+        {
+            Computer one = Create(seed, large, mapped);
+            StartTransfers(one);
+            FastEngine fast = new FastEngine(one);
+            while (!one.Cpu.Halted && one.Cpu.Cycles < 1_000_000)
+            {
+                // In one go and instruction by instruction, which take different ways through the engine.
+                StopReason reason = seed % 2 == 0 ? fast.Run(500) : fast.Step();
+                Assert.True(reason is StopReason.Budget or StopReason.Halted, $"It stopped with {reason}.");
+            }
+            Computer two = Create(seed, large, mapped);
+            StartTransfers(two);
+            GateEngine gates = new GateEngine(two, new CpuOptions(LargeCache: large, LargeGuard: two.LargeGuard));
+            while (gates.Simulator.Get("HALTED") < 0)
+            {
+                Assert.Equal(StopReason.Budget, gates.StepCycle());
+            }
+            long[] model = fast.Statistics.CyclesByCause();
+            long[] circuit = AllCauses.Select((CycleCause cause) => gates.Causes[cause]).ToArray();
+            Interlocked.Add(ref lent, circuit[(int)CycleCause.Lent]);
+            string differences = string.Join(", ", AllCauses.Where((CycleCause c) => c != CycleCause.Asleep && model[(int)c] != circuit[(int)c]).Select((CycleCause c) => $"{c} {model[(int)c]}, in the gates {circuit[(int)c]}"));
+            Assert.True(differences.Length == 0, $"cycles {one.Cpu.Cycles} and {two.Cpu.Cycles}: {differences}");
+        });
+        Assert.True(lent > 10_000, $"The program waited for only {lent} cycles.");
+    }
+
+    internal static void StartTransfers(Computer computer)
+    {
+        // 220,000 and up to 290,000 and up, and thirty sectors to 100,000 and up.
+        foreach ((int port, int value) in new[] { (-8, 220_000), (-7, 290_000), (-6, 60_000), (-5, 1), (-9, 1), (55, 2), (56, 100_000), (57, 30), (54, 1) })
+        {
+            computer.WritePort(port, value);
+        }
+        Assert.True(computer.Dma.IsBusy && computer.Disk.Status == DiskController.Busy);
     }
 
     /// <summary>
@@ -134,28 +186,38 @@ public sealed class VirtualMemoryBoardTests
     }
 
     /// <summary>The switches of the board go into CFG at a reset only. Moving one, or a reset, must not leave half a setting behind.</summary>
-    [Fact]
-    public void TheHandOverKeepsAllOfCfgAndTheFrames()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheHandOverKeepsAllOfCfgAndTheFrames(bool largeGuard)
     {
-        Computer computer = new Computer(new ComputerOptions { Time = new FixedTime() });
+        Computer computer = new Computer(new ComputerOptions { Time = new FixedTime(), LargeGuard = largeGuard });
         CpuState cpu = computer.Cpu;
         foreach (int cfg in new[] { Computer.AllOfCfg, Computer.MapSwitch, -Computer.AllOfCfg, Computer.MapSwitch - Computer.GuardSwitch + 27 })
         {
-            GateEngine gates = new GateEngine(computer, new CpuOptions());
+            GateEngine gates = new GateEngine(computer, new CpuOptions(LargeGuard: largeGuard));
             (cpu.Cfg, cpu.Frame, cpu.Mode) = (cfg, 1234 - cfg, -1);
-            for (int i = 0; i < CpuState.GuardEntries; i++)
+            for (int i = 0; i < 3 * cpu.GuardSets; i++)
             {
-                cpu.Frames[i] = (i * 9999) - cfg;
+                // Every place has pages of its own set, from the lowest to the highest tag.
+                int page = (cpu.GuardSets * ((i * 361) % (265_720 / cpu.GuardSets))) + (i % cpu.GuardSets) - (cpu.GuardSets / 2);
+                cpu.Guard[i] = i % 5 == 4 ? CpuState.NoPage : (729 * (i % 2 == 0 ? page : page - (2 * cpu.GuardSets * (page / cpu.GuardSets)))) + (i % 2);
+                cpu.Frames[i] = (i * 3333) - cfg;
             }
             int[] frames = [.. cpu.Frames];
+            int[] guard = [.. cpu.Guard];
             gates.Load();
             computer.Switches = 13;
             gates.SeeOutside();
             (cpu.Cfg, cpu.Frame) = (0, 0);
             Array.Clear(cpu.Frames);
+            Array.Clear(cpu.Guard);
+            // What a machine with the usual guard does not have stays empty.
+            Array.Fill(cpu.Guard, CpuState.NoPage, 3 * cpu.GuardSets, cpu.Guard.Length - (3 * cpu.GuardSets));
             Assert.True(gates.Store());
             Assert.Equal((cfg, 1234 - cfg), (cpu.Cfg, cpu.Frame));
             Assert.Equal(frames, cpu.Frames);
+            Assert.Equal(guard, cpu.Guard);
         }
     }
 
@@ -240,19 +302,25 @@ public sealed class VirtualMemoryBoardTests
         (cpu.Guard[place], cpu.Frames[place]) = ((729 * page) + right, frame);
     }
 
-    private static (Lockstep Run, Random Random) Start(int seed)
+    private static (Lockstep Run, Random Random) Start(int seed, bool mapped = true)
     {
         Random random = new Random(seed);
         int switches = T3.FromPlanes((uint)random.Next(32), 0);
-        TestMemory image = MappedProgram.Create(seed, 45, seed % 3 != 0, switches);
-        return (new Lockstep($"mapped program {seed}, CFG {switches}", Lockstep.Image(image), switches, random.Next(5), new CpuOptions(seed % 5 == 0, seed / 10 % 3 == 1)), random);
+        TestMemory image = MappedProgram.Create(seed, 45, seed % 3 != 0, switches, mapped: mapped);
+        return (new Lockstep($"mapped program {seed}, CFG {switches}", Lockstep.Image(image), switches, random.Next(5), new CpuOptions(seed % 5 == 0, seed / 10 % 3 == 1, LargeGuard: seed % 2 == 0)), random);
     }
 
-    private static Computer Create(int seed, bool large)
+    /// <summary>Half of the seeds, and of each half both kinds of everything else that depends on the seed.</summary>
+    private static bool HasLargeGuard(int seed)
+    {
+        return seed / 2 % 2 == 0;
+    }
+
+    internal static Computer Create(int seed, bool large, bool mapped = true)
     {
         int switches = T3.FromPlanes((uint)(seed % 32), 0);
-        Computer computer = new Computer(new ComputerOptions { Time = new FixedTime(), WaitStates = seed % 5, Switches = switches, LargeCache = large });
-        Lockstep.Image(MappedProgram.Create(seed, 40, false, switches))(computer.Memory);
+        Computer computer = new Computer(new ComputerOptions { Time = new FixedTime(), WaitStates = seed % 5, Switches = switches, LargeCache = large, LargeGuard = HasLargeGuard(seed), Disk = new TestDisk(40, 5) });
+        Lockstep.Image(MappedProgram.Create(seed, 40, false, switches, mapped: mapped))(computer.Memory);
         return computer;
     }
 

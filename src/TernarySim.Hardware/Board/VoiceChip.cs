@@ -2,6 +2,7 @@ using TernarySim.Circuits;
 using TernarySim.Core;
 using TernarySim.Hardware.Cpu;
 using TernarySim.Hardware.Datapath;
+using TernarySim.Machine;
 
 namespace TernarySim.Hardware.Chips;
 
@@ -22,37 +23,38 @@ internal static class VoiceChip
     private const int SampleTrits = 6;
     private const int MixTrits = 7;
     private const int NoiseTrits = 11;
+    private const int Steps = VoiceState.Steps;
+    private const int BeatTrits = 15;
 
     private static readonly Lazy<ModuleDef> VoiceModule = new(CreateVoice);
     private static readonly Lazy<ModuleDef> LimitsModule = new(CreateLimits);
+    private static readonly Lazy<ModuleDef> WritesModule = new(CreateWrites);
     private static readonly Lazy<ModuleDef> PaceModule = new(CreatePace);
     private static readonly Lazy<ModuleDef> ShapeModule = new(CreateShape);
     private static readonly Lazy<ModuleDef> LoudnessModule = new(CreateLoudness);
     private static readonly Lazy<ModuleDef> NoiseModule = new(CreateNoise);
     private static readonly Lazy<ModuleDef> MixerModule = new(CreateMixer);
+    private static readonly Lazy<ModuleDef> EnvelopeModule = new(CreateEnvelope);
+    private static readonly Lazy<ModuleDef> BeatModule = new(CreateBeat);
+    private static readonly Lazy<ModuleDef> BeatEndModule = new(CreateBeatEnd);
+    private static readonly Lazy<ModuleDef> VolumeStepModule = new(CreateVolumeStep);
+    private static readonly Lazy<ModuleDef> SidesModule = new(CreateSides);
 
     private static ModuleDef CreateSound()
     {
         ModuleBuilder b = new ModuleBuilder("SoundVoices")
         {
             Title = "Three voices",
-            Summary = "The registers of the voices, three oscillators, and one wire for all of them.",
-            Doc = "VOICE is one trit: -, 0 or + chooses one of the three voices. FREQUENCY, VOLUME and WAVE exist three times, but the ports show only those of the chosen voice.\n\n"
+            Summary = "The registers of the voices, three oscillators, and a wire for each of two loudspeakers.",
+            Doc = "VOICE is one trit: -, 0 or + chooses one of the three voices. FREQUENCY, VOLUME, WAVE, SIDE and ENVELOPE exist three times, but the ports show only those of the chosen voice.\n\n"
                 + "The oscillators need something that beats. The part called pace gives a step in 22 of 23 clock cycles, and that small correction makes FREQUENCY a number in hertz.",
         };
         b.BufferReset();
         Sig register = b.Input("REG", 2, NetRole.Address);
         Sig data = b.Input("D", Word);
         Sig write = b.Input("WRITE", 1, NetRole.Control, true);
-        Sig lowMinus = b.Gate(Gates.Nti, "low_minus", register[0]);
-        Sig lowZero = b.Gate(Gates.IsZero, "low_zero", register[0]);
-        Sig lowPlus = b.Gate(Gates.IsPlus, "low_plus", register[0]);
-        Sig highZero = b.Gate(Gates.IsZero, "high_zero", register[1]);
-        Sig highPlus = b.Gate(Gates.IsPlus, "high_plus", register[1]);
-        Sig frequency = b.And("write_frequency", write, lowPlus, highZero);
-        Sig volume = b.And("write_volume", write, lowMinus, highPlus);
-        Sig wave = b.And("write_wave", write, lowZero, highPlus);
-        Sig chosen = b.Reg("voice", data[0], b.And("write_voice", write, lowZero, highZero), resetTo: 0);
+        ModuleInstance writes = b.Add(WritesModule.Value, "writes", ("REG", register), ("WRITE", write));
+        Sig chosen = b.Reg("voice", data[0], writes["VOICE"], resetTo: 0);
         ModuleInstance limits = b.Add(LimitsModule.Value, "limits", ("D", data));
 
         Sig sounds = b.Wire("something_sounds", 1, NetRole.Control, true);
@@ -62,7 +64,7 @@ internal static class VoiceChip
         (string Name, GateDef Is)[] places = [("minus", Gates.Nti), ("zero", Gates.IsZero), ("plus", Gates.IsPlus)];
         ModuleInstance[] voices = places.Select(((string Name, GateDef Is) place) => b.Add(VoiceModule.Value, "voice_" + place.Name,
             ("CHOSEN", b.Gate(place.Is, "is_" + place.Name, chosen)), ("FREQUENCY", limits["FREQUENCY"]), ("VOLUME", limits["VOLUME"]), ("WAVE", data[0]),
-            ("WRITE_FREQUENCY", frequency), ("WRITE_VOLUME", volume), ("WRITE_WAVE", wave), ("STEP", step), ("NOISE", noise))).ToArray();
+            ("WRITE_FREQUENCY", writes["FREQUENCY"]), ("WRITE_VOLUME", writes["VOLUME"]), ("WRITE_WAVE", writes["WAVE"]), ("STEP", step), ("NOISE", noise), ("DATA", data), ("WRITE_SIDE", writes["SIDE"]), ("WRITE_ENVELOPE", writes["ENVELOPE"]))).ToArray();
         b.Drive(sounds, b.Or("any_sounds", voices[0]["SOUNDS"], voices[1]["SOUNDS"], voices[2]["SOUNDS"]));
         b.Drive(wraps, b.Or("any_wraps", voices[0]["ASKS_NOISE"], voices[1]["ASKS_NOISE"], voices[2]["ASKS_NOISE"]));
 
@@ -76,10 +78,34 @@ internal static class VoiceChip
         b.Output("Q", b.Add(RegisterSelector.For(Word), "chosen_register",
         [
             ("REG", register),
-            .. new[] { -4, -3, -2, -1, 4 }.Select((int i) => (RegisterSelector.Port(i), nothing)),
+            .. new[] { -4, -3, -2 }.Select((int i) => (RegisterSelector.Port(i), nothing)),
+            (RegisterSelector.Port(-1), Of("ENVELOPE_NOW")), (RegisterSelector.Port(4), b.Widen(Of("SIDE_NOW"), Word)),
             (RegisterSelector.Port(0), b.Widen(chosen, Word)), (RegisterSelector.Port(1), Of("FREQUENCY_NOW")), (RegisterSelector.Port(2), b.Widen(Of("VOLUME_NOW"), Word)), (RegisterSelector.Port(3), b.Widen(Of("WAVE_NOW"), Word)),
         ])["Q"]);
-        b.Output("SPEAKER", b.Add(MixerModule.Value, "mixer", ("A", voices[0]["SAMPLE"]), ("B", voices[1]["SAMPLE"]), ("C", voices[2]["SAMPLE"]))["SPEAKER"]);
+        foreach ((string ear, string port) in new[] { ("left", "LEFT"), ("right", "RIGHT") })
+        {
+            b.Output(port, b.Add(MixerModule.Value, "mixer_" + ear, ("A", voices[0][port]), ("B", voices[1][port]), ("C", voices[2][port]))["SPEAKER"]);
+        }
+        return b.Build();
+    }
+
+    private static ModuleDef CreateWrites()
+    {
+        ModuleBuilder b = new ModuleBuilder("VoiceWrites")
+        {
+            Title = "Which register is written",
+            Summary = "Turns the number of a port into a write signal for one of six registers.",
+            Doc = "The two trits of REG have nine values, -4 to 4, and the sound uses six of them. A gate for each value of each trit, and then a register is written when both of its trits are right and WRITE is +.",
+        };
+        Sig register = b.Input("REG", 2, NetRole.Address);
+        Sig write = b.Input("WRITE", 1, NetRole.Control, true);
+        Sig[] low = [b.Gate(Gates.Nti, "low_minus", register[0]), b.Gate(Gates.IsZero, "low_zero", register[0]), b.Gate(Gates.IsPlus, "low_plus", register[0])];
+        Sig highZero = b.Gate(Gates.IsZero, "high_zero", register[1]);
+        Sig highPlus = b.Gate(Gates.IsPlus, "high_plus", register[1]);
+        foreach ((string name, int number) in new[] { ("ENVELOPE", -1), ("VOICE", 0), ("FREQUENCY", 1), ("VOLUME", 2), ("WAVE", 3), ("SIDE", 4) })
+        {
+            b.Output(name, b.And("write_" + name.ToLowerInvariant(), write, low[(number + 1) % 3], number < 2 ? highZero : highPlus), NetRole.Control, true);
+        }
         return b.Build();
     }
 
@@ -128,18 +154,28 @@ internal static class VoiceChip
         ModuleBuilder b = new ModuleBuilder("Voice")
         {
             Title = "One voice",
-            Summary = "Three registers and an oscillator that follows them.",
+            Summary = "Five registers and an oscillator that follows them.",
             Doc = "**The oscillator** is a number that goes round, the phase. With every step FREQUENCY is added to it. When the adder runs over, a carry falls out, the number begins again at the lower end, and one wave is complete. "
                 + "Twice the frequency gets there in half the time. This is the usual way to make tones in digital circuits.\n\n"
                 + "A voice with frequency 0 is silent. Its phase stands still, and its sample is 0.\n\n"
-                + "SAMPLE is kept in a register. So the multiplication has a whole clock cycle for itself, and it does not matter that the sound comes 0.0000002 seconds later.",
+                + "**The envelope** makes the volume go up and down by itself, and SIDE sends the sound to the left ear, the right one or both.\n\n"
+                + "The sample is kept in a register. So the multiplication has a whole clock cycle for itself, and it does not matter that the sound comes 0.0000002 seconds later.",
         };
         b.ShareClock();
         b.BufferReset();
         Sig chosen = b.Input("CHOSEN", 1, NetRole.Control, true);
         Sig step = b.Input("STEP", 1, NetRole.Control, true);
         Sig frequency = b.Reg("frequency", b.Input("FREQUENCY", Word), b.And("takes_frequency", chosen, b.Input("WRITE_FREQUENCY", 1, NetRole.Control, true)), resetTo: 0);
-        Sig volume = b.Reg("volume", b.Input("VOLUME", VolumeTrits), b.And("takes_volume", chosen, b.Input("WRITE_VOLUME", 1, NetRole.Control, true)), resetTo: 1);
+        Sig data = b.Input("DATA", Word);
+        // The envelope moves the volume, but what a program writes in the same cycle counts.
+        Sig beat = b.Wire("beat_now", BeatTrits);
+        ModuleInstance envelope = b.Add(EnvelopeModule.Value, "envelope", ("D", data), ("WRITE", b.And("takes_envelope", chosen, b.Input("WRITE_ENVELOPE", 1, NetRole.Control, true))), ("BEAT", beat));
+        b.Drive(beat, b.Add(BeatModule.Value, "beat", ("RESTARTS", envelope["RESTARTS"]), ("MOVES", envelope["BEAT_MOVES"]))["BEAT"]);
+        Sig takesVolume = b.And("takes_volume", chosen, b.Input("WRITE_VOLUME", 1, NetRole.Control, true));
+        Sig volume = b.Wire("volume_now", VolumeTrits);
+        Sig stepped = b.Add(VolumeStepModule.Value, "volume_step", ("VOLUME", volume), ("TREND", envelope["TREND"]))["NEXT"];
+        b.Drive(volume, b.Reg("volume", b.Pick("next_volume", takesVolume, stepped, b.Input("VOLUME", VolumeTrits)), b.Or("volume_moves", takesVolume, envelope["STEP"]), resetTo: 1));
+        Sig side = b.Reg("side", data[0], b.And("takes_side", chosen, b.Input("WRITE_SIDE", 1, NetRole.Control, true)), resetTo: 0);
         Sig wave = b.Reg("wave", b.Input("WAVE", 1), b.And("takes_wave", chosen, b.Input("WRITE_WAVE", 1, NetRole.Control, true)), resetTo: 0);
         Sig sounds = b.Not("sounds", b.Add(Words.IsZero(Word), "is_silent", ("A", frequency))["Z"]);
         Sig moves = b.And("moves", step, sounds);
@@ -150,12 +186,17 @@ internal static class VoiceChip
         Sig hiss = b.Reg("hiss", b.Input("NOISE", 1), round, resetTo: 0);
         Sig level = b.Add(ShapeModule.Value, "shape", ("PHASE", phase[(PhaseTrits - LevelTrits)..PhaseTrits]), ("WAVE", wave), ("NOISE", hiss))["LEVEL"];
         Sig loud = b.Add(LoudnessModule.Value, "loudness", ("LEVEL", level), ("VOLUME", volume))["SAMPLE"];
-        b.Output("SAMPLE", b.Reg("sample", b.Gate(Gates.Gate0, "unless_silent", sounds, loud), resetTo: 0));
+        Sig sample = b.Reg("sample", b.Gate(Gates.Gate0, "unless_silent", sounds, loud), resetTo: 0);
+        ModuleInstance sides = b.Add(SidesModule.Value, "sides", ("SAMPLE", sample), ("SIDE", side));
+        b.Output("LEFT", sides["LEFT"]);
+        b.Output("RIGHT", sides["RIGHT"]);
         b.Output("SOUNDS", sounds, NetRole.Control, true);
         b.Output("ASKS_NOISE", round, NetRole.Control, true);
         b.Output("FREQUENCY_NOW", frequency);
         b.Output("VOLUME_NOW", volume);
         b.Output("WAVE_NOW", wave);
+        b.Output("SIDE_NOW", side);
+        b.Output("ENVELOPE_NOW", envelope["NOW"]);
         return b.Build();
     }
 
@@ -206,6 +247,104 @@ internal static class VoiceChip
         return b.Build();
     }
 
+    private static ModuleDef CreateEnvelope()
+    {
+        ModuleBuilder b = new ModuleBuilder("Envelope")
+        {
+            Title = "Course of the volume",
+            Summary = "Sixteen steps for the volume, each a trit: louder, stay or softer.",
+            Doc = "A note that is struck begins loud and dies away; one that is blown swells first. That shape is called the envelope. Other sound chips have four numbers for it. Here it is written out: "
+                + "+ makes the volume one louder, 0 lets it stay, - makes it one softer, and the lowest trit comes first.\n\n"
+                + "ROW is a shift register. At the end of a beat its lowest trit goes to the volume, and all others move down one place; what comes in on top is 0. When all are 0, the envelope is over and the counter of the beat stands still.\n\n"
+                + "The upper two trits of the word are the speed: a beat takes 3 to the power of 11 + speed cycles, from 0.4 milliseconds to 2.9 seconds.",
+        };
+        // No ShareClock here and in the counter: the voice has an amplifier for each of the two, and one more behind it would bring the clock edge too late
+        // (CpuSpeedLimitTests).
+        b.BufferReset();
+        Sig data = b.Input("D", Word);
+        Sig write = b.Input("WRITE", 1, NetRole.Control, true);
+        Sig row = b.Wire("row_now", Steps);
+        Sig speed = b.Reg("speed", data[Steps..Word], write, resetTo: 0);
+        Sig goesOn = b.Not("goes_on", b.Add(Words.IsZero(Steps), "is_over", ("A", row))["Z"]);
+        Sig beat = b.Input("BEAT", BeatTrits);
+        Sig ends = b.And("ends", goesOn, b.Add(BeatEndModule.Value, "beat_end", ("BEAT", beat), ("SPEED", speed))["END"]);
+        Sig strongWrite = b.Amplify("write_amplifier", write, 1);
+        Sig shifted = Sig.Concat(row[1..Steps], b.Const(0, 1));
+        b.Drive(row, b.Reg("row", b.Pick("next_row", strongWrite, shifted, data[0..Steps]), b.Or("row_moves", write, ends), resetTo: 0));
+        b.Output("RESTARTS", b.Or("restarts", write, ends), NetRole.Control, true);
+        b.Output("BEAT_MOVES", b.Or("beat_moves", write, goesOn), NetRole.Control, true);
+        b.Output("TREND", row[0]);
+        b.Output("STEP", ends, NetRole.Control, true);
+        b.Output("NOW", Sig.Concat(row, speed));
+        return b.Build();
+    }
+
+    private static ModuleDef CreateBeat()
+    {
+        ModuleBuilder b = new ModuleBuilder("BeatCounter")
+        {
+            Title = "Counter of the beat",
+            Summary = "Counts the clock cycles of a beat, for the envelope.",
+            Doc = "The counter begins with all trits at -. So its lower trits are all + in the last cycle of a beat, however many of them count, and the envelope only has to look for that.",
+        };
+        b.BufferReset();
+        Sig restarts = b.Amplify("restart_amplifier", b.Input("RESTARTS", 1, NetRole.Control, true), 1);
+        Sig beat = b.Wire("beat_now", BeatTrits);
+        Sig next = b.Add(Wiring.Incrementer(BeatTrits), "add_one", ("A", beat))["S"];
+        b.Drive(beat, b.Reg("count", b.Pick("next_beat", restarts, next, b.Const(-7_174_453, BeatTrits)), b.Input("MOVES", 1, NetRole.Control, true), resetTo: -1));
+        b.Output("BEAT", beat);
+        return b.Build();
+    }
+
+    private static ModuleDef CreateBeatEnd()
+    {
+        ModuleBuilder b = new ModuleBuilder("BeatEnd")
+        {
+            Title = "End of a beat",
+            Summary = "+ in the last cycle of a beat, when as many trits of the counter as the speed says are +.",
+            Doc = "A counter of n trits goes round once in 3 to the power of n cycles. So the speed only has to say how many trits count: 7 at the highest speed, 15 at the lowest. "
+                + "A chain of gates asks whether the lowest 7, 8, 9 ... are all +, and the two trits of the speed pick one of these nine answers.",
+        };
+        Sig beat = b.Input("BEAT", BeatTrits);
+        Sig speed = b.Input("SPEED", 2);
+        Sig plus = b.Gate(Gates.IsPlus, "plus", beat);
+        List<Sig> all = [b.And("lowest_7", [.. Enumerable.Range(0, 7).Select((int i) => plus[i])])];
+        for (int i = 7; i < BeatTrits; i++)
+        {
+            all.Add(b.And("lowest_" + (i + 1), all[^1], plus[i]));
+        }
+        Sig[] groups = Enumerable.Range(0, 3).Select((int i) => b.Gate(Gates.Mux3, "group" + i, speed[0], all[3 * i], all[(3 * i) + 1], all[(3 * i) + 2])).ToArray();
+        b.Output("END", b.Gate(Gates.Mux3, "end", speed[1], groups[0], groups[1], groups[2]), NetRole.Control, true);
+        return b.Build();
+    }
+
+    private static ModuleDef CreateVolumeStep()
+    {
+        return Logic.Synthesize(
+            "VolumeStep",
+            [new LogicPort("VOLUME", VolumeTrits), new LogicPort("TREND")],
+            [new LogicPort("NEXT", VolumeTrits)],
+            (int[] v) => v[0] < 0 ? null : [Math.Clamp(v[0] + v[1], 0, SoundDevice.MaxVolume)],
+            "One step of the volume",
+            "Adds a trit to the volume, but never leaves 0 to 13.",
+            "A table with four trits going in. The volume is never negative, so the rows for negative numbers are left open, and the gates may answer there whatever is cheapest.");
+    }
+
+    private static ModuleDef CreateSides()
+    {
+        ModuleBuilder b = new ModuleBuilder("Sides")
+        {
+            Title = "Left, both, right",
+            Summary = "Sends the sample to the left loudspeaker, to the right one or to both.",
+            Doc = "One trit has room for three answers, and three is how many there are: - left, + right, and 0 both. With two bits, one for each ear, a fourth would be left over: a voice that nobody hears.",
+        };
+        Sig sample = b.Input("SAMPLE", SampleTrits);
+        Sig side = b.Input("SIDE", 1, NetRole.Control);
+        b.Output("LEFT", b.Gate(Gates.Gate0, "to_left", b.Not("not_right", b.Gate(Gates.IsPlus, "only_right", side)), sample));
+        b.Output("RIGHT", b.Gate(Gates.Gate0, "to_right", b.Not("not_left", b.Gate(Gates.Nti, "only_left", side)), sample));
+        return b.Build();
+    }
+
     private static ModuleDef CreateNoise()
     {
         ModuleBuilder b = new ModuleBuilder("NoiseSource")
@@ -231,7 +370,7 @@ internal static class VoiceChip
         ModuleBuilder b = new ModuleBuilder("Mixer")
         {
             Title = "Mixer and speaker",
-            Summary = "Adds the three voices and sends the sum over one wire, as a dense row of +, 0 and -.",
+            Summary = "Adds the three voices of one side and sends the sum over one wire, as a dense row of +, 0 and -.",
             Doc = "One wire has only three levels, but the sum has 1,561 values. The trick is speed. The sum is added to a counter in every cycle, five million times a second. Whenever the counter runs over, the carry goes to the speaker. "
                 + "A large sum makes the counter run over often, a small one rarely, a negative one makes a - of it. So the average of the wire is the sum, divided by 3⁷. "
                 + "The membrane of a loudspeaker is far too slow to follow the single steps, so it does the averaging.\n\n"

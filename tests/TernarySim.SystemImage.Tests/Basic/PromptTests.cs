@@ -165,6 +165,39 @@ public sealed class PromptTests
     }
 
     [Fact]
+    public void Held_keys_are_seen_and_old_programs_keep_a_variable_with_this_name()
+    {
+        BasicSystem system = Start();
+        system.Type("""
+            NEW
+            10 HELD = 5: PRINT HELD; HELD(37)
+            20 IF NOT HELD(37) THEN 20
+            30 PRINT "down"
+            40 IF HELD(37) THEN 40
+            50 PRINT "up"
+            RUN
+
+            """.ReplaceLineEndings("\n")).Expect(" 5 -1");
+        system.Session.Computer.Keyboard.Press(37);
+        system.Expect("\ndown");
+        system.Session.Computer.Keyboard.Release(37);
+        system.Expect("\nup\nOk");
+    }
+
+    /// <summary>The page puts a gamepad on bank B of the header: three levels for a stick, two buttons on a pin.</summary>
+    [Fact]
+    public void A_gamepad_is_read_with_stick_and_strig()
+    {
+        BasicSystem system = Start();
+        system.Session.Computer.Header[9] = -1;
+        system.Session.Computer.Header[12] = 1;
+        system.Session.Computer.Header[13] = 1;
+        system.Session.Computer.Header[17] = -1;
+        system.Type("STICK = 7\nPRINT STICK; STICK(0); STICK(1); STICK(3); STRIG(0); STRIG(4); \"end\"\n").Expect(" 7 -1  0  1  1 -1 end");
+        system.Type("PRINT STICK(4)\n").Expect("STICK takes 0 to 3");
+    }
+
+    [Fact]
     public void Typing_ahead_loses_nothing()
     {
         BasicSystem system = Start();
@@ -256,6 +289,9 @@ public sealed class PromptTests
                 SystemBuilder.InstallProgram(volume, @"C:\BIN\PS.EXE", BasicSystem.BuildProgram("bin/ps"));
             },
             (@"C:\T\BIG.BAS", "DIM a(5000), t$(500)\nOPEN \"X.DAT\" FOR OUTPUT AS #1\nFOR i = 0 TO 500: t$(i) = STRING$(300, \"x\"): NEXT\nSCREEN 1\nPRINT SQR(-1)\n"));
+        // The shared libraries of BASIC stay in memory until somebody needs the room, so the first look comes behind its first start (2027-01-02).
+        system.Type("BASIC\n").Expect("Ok");
+        system.Type("SYSTEM\n");
         string before = Look(system);
         system.Type("CLS\nBASIC BIG.BAS\n", 50_000_000).Expect("There is no square root");
         Assert.Equal(before, Look(system));

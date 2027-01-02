@@ -168,33 +168,33 @@ public sealed class HostileTests
     }
 
     /// <summary>
-    /// The page guard looks at the first tryte of a word. A word on the last tryte of a page therefore reaches one tryte of
-    /// the next one, which may be somebody else's. That tryte is always the beginning of a label, which the kernel never believes.
+    /// A word on the last tryte of a block would reach one tryte of the next page, which may be somebody else's. Until 2026-12-31 the page guard
+    /// looked only at the first tryte and let it through; what it reached was always the label of a block, which the kernel never believes.
     /// </summary>
     [Fact]
-    public void A_word_across_the_end_of_a_page_reaches_only_a_label()
+    public void A_word_across_the_end_of_a_block_is_stopped()
     {
         TestSystem system = Boot("ACROSS", """
-            int main(void) {
+            int main(int argc, char **argv) {
                 char *mine = (char *)__syscall(SYS_ALLOC, 721, 0, 0, 0);
                 int *across = (int *)(mine + 720);
                 mine[720] = 5;
-                say("seen", *across);
-                *across = 12345678;
-                say("written", *across);
-                print("now the tryte itself\n");
-                mine[721] = 1;
+                say("the last tryte", mine[720]);
+                if (argc > 1) say("seen", *across);
+                else *across = 12345678;
                 print("not stopped\n");
                 return 0;
             }
             """);
         (int Free, int Largest, int Sectors) before = Resources(system);
-        system.Run("across", -1);
-        Assert.Contains("written=12345678", system.Screen);
-        Assert.Contains("now the tryte itself", system.Screen);
-        Assert.Contains("ACROSS was stopped", system.Screen);
-        Assert.DoesNotContain("not stopped", system.Screen);
-        Assert.Equal(before, Resources(system));
+        foreach (string command in new[] { "across", "across read" })
+        {
+            system.Run(command, -1);
+            Assert.Contains("the last tryte=5", system.Screen);
+            Assert.Contains("ACROSS was stopped", system.Screen);
+            Assert.DoesNotContain("not stopped", system.Screen);
+            Assert.Equal(before, Resources(system));
+        }
         AssertAlive(system);
     }
 

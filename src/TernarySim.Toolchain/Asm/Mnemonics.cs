@@ -22,6 +22,7 @@ internal sealed record Mnemonic(string Name, Op Op, Shape Shape, int Rs = 0, Ali
         {
             Shape.Alu when InstructionSet.IsLegal(Op, Form.L) => $"{Name} A, B or {Name} A, 5 or {Name} A, B, 5",
             Shape.Alu => $"{Name} A, B or {Name} A, 2 or {Name} A, B, 2",
+            Shape.Pair => $"{Name} A, B",
             Shape.Move or Shape.Compare => $"{Name} A, B or {Name} A, 5",
             Shape.Unary => $"{Name} A or {Name} A, B",
             Shape.SetCond => $"{Name} A",

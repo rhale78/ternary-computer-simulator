@@ -35,6 +35,8 @@ public sealed class DebugProgramTests(ITestOutputHelper log)
     [InlineData("events")]
     [InlineData("kinds")]
     [InlineData("series")]
+    [InlineData("pointers")]
+    [InlineData("foreign")]
     public void Programs_of_the_other_tests_say_the_same(string file)
     {
         List<string> wrong = [];

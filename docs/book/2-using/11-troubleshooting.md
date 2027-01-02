@@ -13,7 +13,7 @@ Type `DIAG /Q` at the prompt ([chapter 8](programs/system-tools.md#diag)). In a 
 33 tests, no errors, 1 left out
 ```
 
-(`DIAG` without `/Q` runs all 40 tests, takes longer, and asks you to press some keys.)
+(`DIAG` without `/Q` runs all 41 tests, takes longer, and asks you to press some keys.)
 
 If that line says *no errors*, the computer works and the trouble is in what you run. If a test fails, the line before it says which chip, and the exit code is 1.
 

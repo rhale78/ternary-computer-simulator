@@ -15,6 +15,9 @@
     <ProjectReference Include="..\..\src\TernarySim.SystemImage\TernarySim.SystemImage.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="Shell\digits.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- The parts of the command line tool that translate programs. Linked, so these tests do not wait for the other projects. -->
     <Compile Include="..\..\src\TernarySim.Cli\BareCommand.cs" Link="Cli\BareCommand.cs" />
     <Compile Include="..\..\src\TernarySim.Cli\CommandArguments.cs" Link="Cli\CommandArguments.cs" />
@@ -23,6 +26,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- What looks at variables while a program runs. -->
+    <Compile Include="..\shared\BinaryOrders.cs" Link="BinaryOrders.cs" />
     <Compile Include="..\TernarySim.Toolchain.Tests\MiniCpu.cs" Link="Native\MiniCpu.cs" />
     <Compile Include="..\TernarySim.Toolchain.Tests\C\CProgram.cs" Link="Native\CProgram.cs" />
     <Compile Include="..\TernarySim.Toolchain.Tests\C\VariableProbe.cs" Link="Native\VariableProbe.cs" />

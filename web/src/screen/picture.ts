@@ -7,6 +7,9 @@ export const TEXT_HEIGHT = ROWS * GLYPH_HEIGHT;
 /** Outside the range of a tryte, so that the first palette always counts as new. */
 const NONE = 20_000;
 const UNDERLINE_ROW = 14;
+const STRIKE_ROW = 8;
+/** Leaning: the rows above this one move a dot to the right, and those from the second one on a dot to the left. */
+const LEAN_ROWS = [6, 9];
 const CURSOR_ROWS = [13, 14];
 
 type Rgb = readonly [number, number, number];
@@ -160,15 +163,18 @@ export class PictureBuffer {
     }
     const levels = [back, mix(back, front), front].map(pixelOf);
     const glyph = glyphPixels(character);
-    const underlined = balancedTrit(style, 0) === 1;
+    const lineRow = [STRIKE_ROW, -1, UNDERLINE_ROW][balancedTrit(style, 0) + 1];
+    const leans = balancedTrit(style, 1) === -1;
     const left = (cell % COLUMNS) * GLYPH_WIDTH;
     const top = Math.floor(cell / COLUMNS) * GLYPH_HEIGHT;
     for (let y = 0; y < GLYPH_HEIGHT; y++) {
-      const line = (underlined && y === UNDERLINE_ROW) || (cursor === 1 && CURSOR_ROWS.includes(y));
+      const lean = !leans ? 0 : y < LEAN_ROWS[0] ? 1 : y < LEAN_ROWS[1] ? 0 : -1;
+      const dot = (x: number): number => (x - lean >= 0 && x - lean < GLYPH_WIDTH ? glyph[y * GLYPH_WIDTH + x - lean] : 0);
+      const line = y === lineRow || (cursor === 1 && CURSOR_ROWS.includes(y));
       for (let x = 0; x < GLYPH_WIDTH; x++) {
-        let level = glyph[y * GLYPH_WIDTH + x];
+        let level = dot(x);
         if (weight === 1 && x > 0) {
-          level = Math.max(level, glyph[y * GLYPH_WIDTH + x - 1]);
+          level = Math.max(level, dot(x - 1));
         }
         this.pixels[(top + y) * TEXT_WIDTH + left + x] = levels[line ? 2 : level];
       }

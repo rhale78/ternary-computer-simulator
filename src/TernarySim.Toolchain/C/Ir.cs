@@ -91,6 +91,7 @@ internal enum IrOp : byte
     Xor,
     Mask,
     Consensus,
+    Dot,
     Shl,
     Shr,
 
@@ -129,6 +130,9 @@ internal enum IrOp : byte
     // D = the word at [A + B], which becomes C, in one instruction
     Swap,
 
+    // D was the divisor and becomes the quotient, and A was the number and becomes the remainder. B is D, because it is read. Only Divisions makes it
+    DivideBoth,
+
     // Ends the program unless A is from 0 to B - 1; see Ins.Check. Changes no register
     Check,
     Assembly,
@@ -140,6 +144,9 @@ internal enum IrOp : byte
     CountDown,
     JumpTable,
     Return,
+
+    // Jump to the function A, which returns to our caller
+    TailCall,
 }
 
 /// <summary>What the message of an index check needs.</summary>

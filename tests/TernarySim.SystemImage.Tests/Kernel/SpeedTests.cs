@@ -79,19 +79,62 @@ public sealed class SpeedTests(Xunit.Abstractions.ITestOutputHelper output)
             // 2026-12-25: one character was 1_890. With threads and blockfind in the kernel it takes 1,951. The same kernel with 3 to 35 useless
             // statements in console.c takes 1,802 to 1,962, so this is again only where the code lies.
             // 2026-12-26: was 2_000, and 1,999 were measured. con_write has a short way for one character now: 1,448.
-            ("system call", 660), ("yield", 1_250), ("one character", 1_700), ("clear", 10_000), ("scroll one line", 13_000),
-            ("100 lines in one write", 370_000), ("100 lines one by one", 1_600_000), ("alloc and free", 2_900),
+            // 2027-01-01: the system call was 660 and the yield 1_250. System calls have a short way in trap.asm, and the scheduler looks only at the lines
+            // of the table that are in use.
+            ("system call", 250), ("yield", 650), ("one character", 1_700), ("clear", 10_000),
+            // 2027-01-01: was 13_000, and 100 lines one by one 1_600_000. The picture slides through the video memory now: 1,922 and 474,008.
+            ("scroll one line", 2_600),
+            // 2027-01-01: alloc and free was 2,900. It takes 2,820 to 2,944 cycles, depending on where the code lies in the cache.
+            ("100 lines in one write", 340_000), ("100 lines one by one", 550_000), ("alloc and free", 3_050),
             // 2026-12-26: was 60_000 and 21_000. The disk controller moves every sector over the bus now, 243 transactions of three cycles, and
             // until then a sector cost 27 cycles, which no wire could do. Measured: 133,018 and 95,055.
             // Later that day the chip pauses for 162 cycles after a burst and not 27, so that programs keep two thirds of their speed beside it.
             // Here the only program sleeps, and pays for it: 230,142 and 193,966.
-            ("write 60 KT", 250_000), ("read 60 KT", 210_000), ("open and close", 9_500), ("next directory entry", 4_000),
+            // 2027-01-01: was 250_000 and 210_000. 81 cycles are enough since programs run on from their caches: 170,770 and 133,126.
+            // Later that day the disk leaves out the pause while the processor sleeps: 119,753 and 85,078.
+            ("write 60 KT", 135_000), ("read 60 KT", 97_000), // 2027-01-01: was 9_500 and 4_000. Names are compared by their first letter first, and by a loop in assembly.
+            ("open and close", 8_600), ("next directory entry", 3_000),
             // 2026-12-24: was 65_000. The crash-safe disk had used up its room (64,590), and moving kernel code by a few trytes
             // changes this by 1 % through the caches.
             // 2026-12-26: was 80_000, before the disk controller used the bus. Measured: 156,962, and 258,143 with the longer pause.
-            ("run a 60 KT program", 280_000),
+            // 2027-01-01: was 280_000. Measured with 81 cycles: 193,781, and without a pause while the processor sleeps: 141,276.
+            ("run a 60 KT program", 157_000),
         ];
         Assert.All(limits, limit => Assert.True(cost[limit.What] <= limit.Limit, $"{limit.What}: {cost[limit.What]} cycles, limit {limit.Limit}\n{log}"));
+    }
+
+    /// <summary>
+    /// Two programs give the turn to each other, and one sleeps and wakes up. Whoever does that a thousand times a second pays for each of these cycles.
+    /// Nobody else has run while the program slept, so it finds its pages in the page guard, all 25 of them.
+    /// </summary>
+    [Fact]
+    public void Changing_to_another_program_and_waking_up_are_short()
+    {
+        TestSystem system = TestSystem.Boot(("TURNS", Meter + """
+            char pages[20000];
+            int touch(void) { int t0 = cycles(); int sum = 0; for (int i = 0; i < 20000; i += 729) sum += pages[i]; return cycles() - t0 + sum; }
+            int main(int argc, char **argv) {
+                char *a[3];
+                if (argc > 1) { for (int i = 0; i < 2000; i++) __syscall(SYS_YIELD, 0, 0, 0, 0); return 0; }
+                log = __syscall(SYS_OPEN, "C:\\TURNS.LOG", O_CREATE, 0, 0);
+                touch();
+                note("pages", touch());
+                __syscall(SYS_SLEEP, 20, 0, 0, 0);
+                note("pages after a sleep", touch());
+                a[0] = "TURNS"; a[1] = "x"; a[2] = NULL;
+                __syscall(SYS_SPAWN, "C:\\TURNS.EXE", a, 0, NULL);
+                for (int i = 0; i < 20; i++) __syscall(SYS_YIELD, 0, 0, 0, 0);
+                MEASURE("there and back", 200, __syscall(SYS_YIELD, 0, 0, 0, 0))
+                return 0;
+            }
+            """));
+        system.Run("turns");
+        system.Session.RunFor(5_000_000);
+        string log = system.CheckedVolume().ReadText(@"C:\TURNS.LOG");
+        output.WriteLine(log);
+        Dictionary<string, int> cost = log.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => line.Split('=')).ToDictionary(part => part[0], part => int.Parse(part[1]));
+        Assert.True(cost["there and back"] <= 1_500, log);
+        Assert.True(cost["pages after a sleep"] <= cost["pages"] + 100, log);
     }
 
     [Fact]

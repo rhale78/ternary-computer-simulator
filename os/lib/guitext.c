@@ -299,20 +299,27 @@ static void draw_canvas(struct control *c, int x, int y)
     if (dots == NULL) {
         return;
     }
-    for (int j = 0; j < c->rows; j++) {
-        for (int i = 0; i < c->cols; i++) {
-            int up = dots[0];
-            int down = dots[1];
-            if (*letter) {
-                cell(x + i, y + j, (char)*letter, ATTR((*letter + 9841) / 19683, up));
+    /* 2027-01-01: each cell went through cell(), which compares it with all four edges. Now the edges are cut first. */
+    int from = x < limit_left ? limit_left - x : 0;
+    int to = x + c->cols > limit_right ? limit_right - x : c->cols;
+    for (int j = 0; j < c->rows && y + j < limit_bottom; j++) {
+        int *out = picture + (y + j) * STRIDE + x + from;
+        int *in = letter + from;
+        char *pair = dots + 2 * from;
+        for (int i = y + j < limit_top ? to : from; i < to; i++) {
+            int up = *pair++;
+            int down = *pair++;
+            int there = *in++;
+            if (there) {
+                *out++ = (char)there + 19683 * ATTR((there + 9841) / 19683, up);
             } else if (up == down) {
-                cell(x + i, y + j, ' ', ATTR(WHITE, up));
+                *out++ = ' ' + 19683 * ATTR(WHITE, up);
             } else {
-                cell(x + i, y + j, 0x2580, ATTR(up, down));
+                *out++ = 0x2580 + 19683 * ATTR(up, down);
             }
-            dots += 2;
-            letter++;
         }
+        dots += 2 * c->cols;
+        letter += c->cols;
     }
 }
 
@@ -366,11 +373,16 @@ static void draw_control(struct win *w, struct control *c, int has_focus)
     }
 }
 
+static const char *next_line(const char *line)
+{
+    return line + strlen(line) + 1;
+}
+
 static const char *line_of(struct win *w, int number)
 {
     const char *line = w->menu;
     while (number-- > 0) {
-        line += strlen(line) + 1;
+        line = next_line(line);
     }
     return line;
 }
@@ -410,12 +422,12 @@ static int measure_menu(struct win *w, int *x, int *cols)
     int count = 0;
     *x = w->x + 1;
     *cols = 12;
-    for (int i = 0; i < open_menu; i++) {
-        const char *line = line_of(w, i);
+    const char *line = w->menu;
+    for (int i = 0; i < open_menu; i++, line = next_line(line)) {
         *x += is_title(line) ? label_width(line) + 2 : 0;
     }
-    while (open_menu + 1 + count < w->menu_lines && !is_title(line_of(w, open_menu + 1 + count))) {
-        const char *line = line_of(w, open_menu + 1 + count);
+    line = next_line(line);
+    for (; open_menu + 1 + count < w->menu_lines && !is_title(line); line = next_line(line)) {
         int wide = strlen(line) + (strchr(line, '\t') ? 5 : 3);
         *cols = wide > *cols ? wide : *cols;
         count++;
@@ -449,8 +461,8 @@ static void draw_menu(struct win *w)
     int cols;
     int count;
     area(x, y, w->cols, 1, ' ', A_BAR);
-    for (int i = 0; i < w->menu_lines; i++) {
-        const char *line = line_of(w, i);
+    const char *line = w->menu;
+    for (int i = 0; i < w->menu_lines; i++, line = next_line(line)) {
         if (is_title(line)) {
             int attr = i == open_menu && w == top_window() ? A_CHOSEN : A_BAR;
             int wide = label_width(line) + 2;
@@ -469,8 +481,8 @@ static void draw_menu(struct win *w)
     count = measure_menu(w, &x, &cols);
     area(x, y + 1, cols, count + 2, ' ', A_BAR);
     frame(x, y + 1, cols, count + 2, A_BAR);
-    for (int i = 0; i < count; i++) {
-        const char *line = line_of(w, open_menu + 1 + i);
+    line = line_of(w, open_menu + 1);
+    for (int i = 0; i < count; i++, line = next_line(line)) {
         if (line[1] == '-') {
             area(x + 1, y + 2 + i, cols - 2, 1, 0x2500, A_BAR);
         } else {

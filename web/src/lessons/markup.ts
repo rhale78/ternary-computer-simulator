@@ -8,13 +8,13 @@ export type Piece =
 /** `1-counting/01-the-balance-scale#exercises` is the way of a chapter without its ending; an empty one means the first page. */
 export function bookAddress(path: string): string {
   if (path === '') {
-    return '/book/';
+    return `${import.meta.env.BASE_URL}book/`;
   }
   const [, chapter, place] = /^((?:[\w-]+\/)*[\w-]+)(#[a-z0-9-]+)?$/.exec(path) ?? [];
   if (chapter === undefined) {
     throw new Error(`"${path}" is no chapter of the book`);
   }
-  return `/book/${chapter}.html${place ?? ''}`;
+  return `${import.meta.env.BASE_URL}book/${chapter}.html${place ?? ''}`;
 }
 
 /** Paragraphs are separated by blank lines; line breaks inside one do not count. */

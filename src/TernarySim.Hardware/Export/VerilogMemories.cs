@@ -11,8 +11,11 @@ internal static class VerilogMemories
     {
         return macro.Name switch
         {
-            "CacheSram" => new VerilogMacro(CacheSram(5), true),
-            "CacheSramLarge" => new VerilogMacro(CacheSram(6), true),
+            "CacheSram" => new VerilogMacro(CacheSram(6), true),
+            "CacheSramSmall" => new VerilogMacro(CacheSram(5), true),
+            "CacheTagCopy" => new VerilogMacro(CacheTagCopy(6), true),
+            "CacheTagCopySmall" => new VerilogMacro(CacheTagCopy(5), true),
+            "GuardSram" => new VerilogMacro(GuardSram, true),
             "RamBank" => new VerilogMacro(RamBank(12), true),
             "UpperRamBank" => new VerilogMacro(RamBank(13), true),
             "Rom" => new VerilogMacro(Rom),
@@ -36,6 +39,7 @@ internal static class VerilogMemories
             reg [15:0] tags [0:{{entries - 1}}];
             reg [{{entries - 1}}:0] in_use; // a tag's top trit is + or 0, so one bit is enough
             wire [{{bits - 1}}:0] entry = position(INDEX);
+            wire [{{bits - 1}}:0] other = position(LOOK); // where an entry leaves
             integer i;
 
             // Trits to a row number: -{{entries / 2}}..{{entries / 2}} becomes 0..{{entries - 1}}.
@@ -62,14 +66,105 @@ internal static class VerilogMemories
 
             always @(posedge CLK[0]) begin
                 if (CLEAR == 2'b01) in_use <= {{entries}}'b0;
-                else if (WRITE == 2'b01) begin
-                    cells[entry] <= DATA_IN;
-                    tags[entry] <= TAG_IN[15:0];
-                    in_use[entry] <= (TAG_IN[17:16] == 2'b01);
+                else begin
+                    if (WRITE == 2'b01) begin
+                        cells[entry] <= DATA_IN;
+                        tags[entry] <= TAG_IN[15:0];
+                        in_use[entry] <= (TAG_IN[17:16] == 2'b01);
+                    end
+                    if (DROP == 2'b01) in_use[other] <= 1'b0;
                 end
             end
         """;
     }
+
+    /// <summary>The same tags once more, read at the row that the bus listener wants.</summary>
+    /// <param name="trits">How many trits choose the row.</param>
+    private static string CacheTagCopy(int trits)
+    {
+        int entries = Core.T3.Pow3(trits);
+        int bits = trits == 5 ? 8 : 10;
+        return $$"""
+            // Behaviour, not gates: the tags of the cache memory beside it, with another way to read them.
+            reg [15:0] tags [0:{{entries - 1}}];
+            reg [{{entries - 1}}:0] in_use;
+            wire [{{bits - 1}}:0] entry = position(INDEX);
+            wire [{{bits - 1}}:0] other = position(LOOK);
+            integer i;
+
+            // Trits to a row number: -{{entries / 2}}..{{entries / 2}} becomes 0..{{entries - 1}}.
+            function [{{bits - 1}}:0] position;
+                input [{{(2 * trits) - 1}}:0] trits;
+                integer k;
+                begin
+                    position = {{bits}}'d0;
+                    for (k = {{trits - 1}}; k >= 0; k = k - 1)
+                        position = position + position + position + (trits[2 * k +: 2] == 2'b01 ? {{bits}}'d2 : trits[2 * k +: 2] == 2'b10 ? {{bits}}'d0 : {{bits}}'d1);
+                end
+            endfunction
+
+            initial begin
+                in_use = {{entries}}'b0;
+                for (i = 0; i < {{entries}}; i = i + 1) tags[i] = 16'b0;
+            end
+
+            assign TAG = {1'b0, in_use[other], tags[other]};
+
+            always @(posedge CLK[0]) begin
+                if (CLEAR == 2'b01) in_use <= {{entries}}'b0;
+                else begin
+                    if (WRITE == 2'b01) begin
+                        tags[entry] <= TAG_IN[15:0];
+                        in_use[entry] <= (TAG_IN[17:16] == 2'b01);
+                    end
+                    if (DROP == 2'b01) in_use[other] <= 1'b0;
+                end
+            end
+        """;
+    }
+
+    /// <summary>One group of the large page guard. The rights are flip-flops, because CLEAR takes all of them at once.</summary>
+    private const string GuardSram =
+        """
+            // Behaviour, not gates: 27 rows with a right, a tag and a frame. ENTRY and FRAME follow INDEX within the cycle.
+            reg [17:0] tags [0:26];
+            reg [23:0] frames [0:26];
+            reg [53:0] rights;
+            wire [4:0] entry = position(INDEX);
+            wire [4:0] other = position(NEW_INDEX); // where a new entry goes
+            integer i;
+
+            // Trits to a row number: -13..13 becomes 0..26.
+            function [4:0] position;
+                input [5:0] trits;
+                integer k;
+                begin
+                    position = 5'd0;
+                    for (k = 2; k >= 0; k = k - 1)
+                        position = position + position + position + (trits[2 * k +: 2] == 2'b01 ? 5'd2 : trits[2 * k +: 2] == 2'b10 ? 5'd0 : 5'd1);
+                end
+            endfunction
+
+            initial begin
+                rights = {27{2'b10}};
+                for (i = 0; i < 27; i = i + 1) begin
+                    tags[i] = 18'b0;
+                    frames[i] = 24'b0;
+                end
+            end
+
+            assign ENTRY = {tags[entry], rights[2 * entry +: 2]};
+            assign FRAME = frames[entry];
+
+            always @(posedge CLK[0]) begin
+                if (CLEAR == 2'b01) rights <= {27{2'b10}};
+                else if (WRITE == 2'b01) begin
+                    rights[2 * other +: 2] <= NEW_ENTRY[1:0];
+                    tags[other] <= NEW_ENTRY[19:2];
+                    frames[other] <= NEW_FRAME;
+                end
+            end
+        """;
 
     /// <param name="trits">How many trits of the address choose the row.</param>
     private static string RamBank(int trits)

@@ -52,7 +52,7 @@ describe('the schematic of the board', () => {
 
   it('puts every part into exactly one named area', () => {
     const { areas } = sheet.sheet!;
-    expect(areas.map((a) => a.title)).toEqual(['Clock and reset', 'Processor', 'Memory', 'Video', 'Power', 'Input and output', 'Pins and counters']);
+    expect(areas.map((a) => a.title)).toEqual(['Clock and reset', 'Processor', 'Bus watcher', 'Memory', 'Video', 'Power', 'Input and output', 'Binary coprocessor', 'Pins and counters']);
     for (const n of sheet.nodes) {
       const around = areas.filter((a) => n.x >= a.x && n.y >= a.y && n.x + n.w <= a.x + a.w && n.y + n.h <= a.y + a.h);
       expect(around, board.instances![n.instance]!.name).toHaveLength(1);
@@ -70,7 +70,7 @@ describe('the schematic of the board', () => {
       expect(sheet.wires.some((w) => crosses(w.points, title)), `${title.x}, ${title.y}`).toBe(false);
       expect(solid.some((b) => b.x < title.x + title.w && title.x < b.x + b.w && b.y < title.y + title.h && title.y < b.y + b.h)).toBe(false);
     }
-    expect(sheetMarks(sheet).filter((m) => m.kind === 'title')).toHaveLength(7);
+    expect(sheetMarks(sheet).filter((m) => m.kind === 'title')).toHaveLength(9);
   });
 
   it('gives connectors and switches a box that has room for their name', () => {

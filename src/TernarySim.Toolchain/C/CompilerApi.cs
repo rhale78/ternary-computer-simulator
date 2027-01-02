@@ -10,6 +10,18 @@ public sealed class CompilerOptions
     public bool Optimize { get; init; } = true;
 
     /// <summary>
+    /// -O2: also writes tiny functions where they are called, turns a call at the end of a function into a jump and fills the cycle after a load. The code is
+    /// faster and harder to follow. The books and courses use the level without it, and so does CC on the machine.
+    /// </summary>
+    public bool Faster { get; init; }
+
+    /// <summary>How long a function may be to be written where it is called. Only tests change it.</summary>
+    public int InlineSize { get; init; } = Inliner.Most;
+
+    /// <summary>-O2 without the two steps that take calls away. Only tests use it, to compare two programs call by call.</summary>
+    public bool KeepCalls { get; init; }
+
+    /// <summary>
     /// Names that other source files of the program already use. A static function or variable of this file with one of
     /// these names gets a different name in the assembly.
     /// </summary>
@@ -33,6 +45,15 @@ public sealed class CompilerOptions
     /// <summary>Goes in front of the numbers of structs in these lines, so that the C files of one program do not mix them up.</summary>
     public string StructPrefix { get; init; } = "";
 
+    /// <summary>
+    /// Builds code for the shared library of this name, which is in memory once for all programs: its variables are reached through the base word, and
+    /// constants stand beside the code. Null for everything else.
+    /// </summary>
+    public string? Library { get; init; }
+
+    /// <summary>With <see cref="Library"/>: variables that another library has, and which one.</summary>
+    public IReadOnlyDictionary<string, string> VariablesOfOthers { get; init; } = new Dictionary<string, string>();
+
     /// <summary>Ends the work early with an <see cref="OperationCanceledException"/>.</summary>
     public CancellationToken Stop { get; init; }
 }
@@ -47,6 +68,9 @@ public sealed record CompilerOutput(bool Success, IReadOnlyList<Diagnostic> Diag
 
     /// <summary>Names private to the file that still appear in the assembly.</summary>
     public IReadOnlyList<string> StaticSymbols { get; init; } = [];
+
+    /// <summary>With <see cref="CompilerOptions.Library"/>: the variables in this file, which every program has for itself. Constants are not among them.</summary>
+    public IReadOnlyList<string> Variables { get; init; } = [];
 
     /// <summary>Names this file expects somebody else to define.</summary>
     public IReadOnlyList<string> ExternalSymbols { get; init; } = [];

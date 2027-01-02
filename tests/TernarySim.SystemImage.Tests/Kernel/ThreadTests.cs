@@ -28,6 +28,43 @@ public sealed class ThreadTests(Xunit.Abstractions.ITestOutputHelper output)
         return ShellSystem.Boot((@"C:\T\T.EXE", Header + source), (@"C:\T\HELLO.EXE", Hello));
     }
 
+    /// <summary>
+    /// One thread sleeps while the block mover fills a block for it. Another one may not give that block back meanwhile, because whoever got the memory
+    /// next would find something from the chip in it.
+    /// </summary>
+    [Fact]
+    public void Memory_that_the_block_mover_works_on_cannot_be_given_back()
+    {
+        ShellSystem system = Boot("""
+            #define SIZE 19000
+            char *block;
+            int fill(void *nothing) {
+                struct blockmove m;
+                m.to = (int)block; m.from = 0; m.count = SIZE; m.rows = 1; m.to_step = m.from_step = 0; m.fill = 1; m.value = 7;
+                return dos_blockmove(&m);
+            }
+            int main(void) {
+                int wrong = 0, early = 0, refused = 0, freed = 0;
+                for (int round = 0; round < 9; round++) {
+                    block = (char *)__syscall(SYS_ALLOC, SIZE, 0, 0, 0);
+                    block[0] = block[SIZE - 1] = 0;
+                    int t = thread_start(fill, 0);
+                    while (block[0] != 7) thread_yield();           /* it has given its order and sleeps */
+                    early += block[SIZE - 1] != 7;
+                    refused += __syscall(SYS_FREE, (int)block, 0, 0, 0) == E_DENIED;
+                    wrong += thread_join(t) != 0;
+                    for (int i = 0; i < SIZE; i++) wrong += block[i] != 7;
+                    freed += __syscall(SYS_FREE, (int)block, 0, 0, 0) == 0;
+                }
+                printf("early %d refused %d wrong %d freed %d\n", early, refused, wrong, freed);
+                return 0;
+            }
+            """);
+        string screen = Run(system);
+        output.WriteLine(screen);
+        Assert.Contains("early 9 refused 9 wrong 0 freed 9\n", screen);
+    }
+
     /// <summary>What the program prints, with its exit code behind it.</summary>
     private static string Run(ShellSystem system, string command = @"\t\t")
     {
@@ -242,7 +279,7 @@ public sealed class ThreadTests(Xunit.Abstractions.ITestOutputHelper output)
             """);
         int free = FreeMemory(system);
         string text = InBackground(system);
-        Match counts = Regex.Match(text, @"(\d+) threads, then -9");
+        Match counts = Regex.Match(text, @"(\d+) threads, then -17");
         Assert.True(counts.Success, text);
         Assert.InRange(int.Parse(counts.Groups[1].Value, CultureInfo.InvariantCulture), 18, 24);
         system.Run("ps");
@@ -257,7 +294,8 @@ public sealed class ThreadTests(Xunit.Abstractions.ITestOutputHelper output)
         #define ROUNDS 60000
         volatile int counter;
         mutex_t lock;
-        int plain(void *nothing) { for (int i = 0; i < ROUNDS; i++) counter++; return 0; }
+        /* Not all rounds are equally long. Otherwise the timer may strike at the same instruction every time, which may be a harmless one. */
+        int plain(void *nothing) { for (int i = 0; i < ROUNDS; i++) { counter++; if (i % 7 == 0) asm("NOP"); } return 0; }
         int safe(void *nothing) { for (int i = 0; i < ROUNDS; i++) { mutex_lock(&lock); counter++; mutex_unlock(&lock); } return 0; }
         int run(int (*work)(void *)) {
             int t[THREADS];

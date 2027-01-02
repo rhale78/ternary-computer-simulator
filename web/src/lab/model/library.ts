@@ -25,7 +25,7 @@ export interface Shape {
   pins: readonly Pin[];
 }
 
-export type Instrument = 'switch' | 'toggle' | 'button' | 'level' | 'clock' | 'number' | 'lamp' | 'trits' | 'decimal' | 'probe' | 'text';
+export type Instrument = 'switch' | 'toggle' | 'button' | 'level' | 'clock' | 'number' | 'lamp' | 'trits' | 'decimal' | 'probe' | 'text' | 'frompin' | 'topin';
 
 export interface InstrumentInfo {
   title: string;
@@ -46,6 +46,8 @@ export const INSTRUMENTS: Record<Instrument, InstrumentInfo> = {
   decimal: { title: 'Number display', summary: 'Adds up its trits with their weights 1, 3, 9 and shows the decimal number.', letters: 'outputs' },
   probe: { title: 'Probe', summary: 'Draws what its wire did, one column per step.', letters: null },
   text: { title: 'Label', summary: 'A note on the board. It has no electrical effect.', letters: null },
+  frompin: { title: 'Pin from the computer', summary: 'Gives the level that the TERN-1 has on a pin of its header J10. A program sets it with pin_write.', letters: null },
+  topin: { title: 'Pin to the computer', summary: 'Puts the level of its wire on a pin of the header J10. A program reads it with pin_read.', letters: null },
 };
 
 export const isInstrument = (type: string): type is Instrument => Object.hasOwn(INSTRUMENTS, type);
@@ -88,6 +90,7 @@ export interface Group {
 export const GROUPS: readonly Group[] = [
   { title: 'Inputs', types: ['switch', 'number', 'toggle', 'button', 'level', 'clock'] },
   { title: 'Outputs', types: ['lamp', 'trits', 'decimal', 'probe', 'text'] },
+  { title: 'Computer', types: ['frompin', 'topin'] },
   { title: 'Inverters and detectors', types: TERNARY_ONE },
   { title: 'Two inputs', types: TERNARY_TWO },
   { title: 'Selectors', types: SELECTORS },
@@ -109,6 +112,8 @@ const SHORT: Record<string, string> = {
   decimal: 'Decimal',
   probe: 'Probe',
   text: 'Label',
+  frompin: 'From pin',
+  topin: 'To pin',
   ISZ: 'IS ZERO',
   ISP: 'IS PLUS',
   GATE0: 'ZERO GATE',
@@ -255,6 +260,10 @@ function instrument(type: Instrument, size: number): Shape {
     }
     case 'probe':
       return { w: 180, h: 40, pins: [pin('A', 'in', 'W', 0, 20)] };
+    case 'frompin':
+      return { w: 80, h: 40, pins: [pin('Y', 'out', 'E', 80, 20)] };
+    case 'topin':
+      return { w: 80, h: 40, pins: [pin('A', 'in', 'W', 0, 20)] };
     case 'text':
       return { w: Math.ceil((size * 7 + 10) / 10) * 10, h: 20, pins: [] };
   }

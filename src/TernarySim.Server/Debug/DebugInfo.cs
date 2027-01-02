@@ -60,6 +60,12 @@ public sealed partial class DebugInfo : IStackSource
         }
         string file = path[(path.LastIndexOfAny(['\\', '/', ':']) + 1)..];
         int dot = file.LastIndexOf('.');
+        if (pid < 0 && path.Split('\\') is [.., string library, string version, _])
+        {
+            // C:\STORE\STDC\1.0.0\12345678.LIB
+            file = $"{library} {version}";
+            dot = -1;
+        }
         ProgramImage image = new ProgramImage
         {
             Id = "p" + _nextId++, Name = dot > 0 ? file[..dot] : file, Path = path, Pid = pid, Base = address, Size = Math.Max(1, size),
@@ -86,7 +92,9 @@ public sealed partial class DebugInfo : IStackSource
     /// <summary>All addresses that a program in memory has a name for.</summary>
     internal HashSet<int> Labels()
     {
-        return _images.SelectMany((ProgramImage image) => image.Symbols?.Symbols.Select((SymbolRecord s) => image.Base + s.Offset) ?? []).ToHashSet();
+        return _images.SelectMany((ProgramImage image) => image.Symbols?.Symbols
+            .Where((SymbolRecord s) => !image.IsLibrary || s.Offset < image.Size || _computer.Memory.ReadWord(image.Base) != 0)
+            .Select((SymbolRecord s) => AddressOf(image, s.Offset)) ?? []).ToHashSet();
     }
 
     /// <summary>Replaces all programs by these.</summary>
@@ -133,14 +141,43 @@ public sealed partial class DebugInfo : IStackSource
         int? found = current?.Symbols?.Find(name);
         if (found is not null)
         {
-            return current!.Base + found.Value;
+            return AddressOf(current!, found.Value);
         }
         foreach (ProgramImage image in Enumerable.Reverse(_images))
         {
             found = image.Symbols?.Find(name);
             if (found is not null)
             {
-                return image.Base + found.Value;
+                return AddressOf(image, found.Value);
+            }
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// The names of a library go through its code and then through its variables. Every program has the variables somewhere else; where those of
+    /// the one that runs are is in the base word, the first word of the code.
+    /// </summary>
+    private int AddressOf(ProgramImage image, int offset)
+    {
+        return image.IsLibrary && offset >= image.Size ? _computer.Memory.ReadWord(image.Base) + offset - image.Size : image.Base + offset;
+    }
+
+    /// <summary>The library whose variable lies here, for the program that runs, and the place counted in its names.</summary>
+    private (ProgramImage Library, int Offset)? LibraryVariableAt(int address)
+    {
+        foreach (ProgramImage image in _images)
+        {
+            if (image is { IsLibrary: true, Pid: not null, Symbols.Symbols: [.., SymbolRecord last] })
+            {
+                // 0: no program that uses it has run since the last one ended.
+                int variables = _computer.Memory.ReadWord(image.Base);
+                int offset = address - variables + image.Size;
+                // The last name is the end of all variables.
+                if (variables != 0 && offset >= image.Size && offset < last.Offset)
+                {
+                    return (image, offset);
+                }
             }
         }
         return null;
@@ -166,6 +203,10 @@ public sealed partial class DebugInfo : IStackSource
     /// <summary>main+12, or the bare number where nothing is known.</summary>
     public string NameWithOffset(int address)
     {
+        if (LibraryVariableAt(address) is (ProgramImage library, int offset) && library.Symbols!.SymbolAt(offset) is (string name, int start))
+        {
+            return offset == start ? name : $"{name}+{offset - start}";
+        }
         ProgramImage? image = At(address);
         (string Name, int Offset)? symbol = image?.SymbolAt(address);
         if (symbol is null)
@@ -257,9 +298,9 @@ public sealed partial class DebugInfo : IStackSource
             image.Size,
             image.Symbols?.Files.ToArray() ?? [],
             image.Symbols?.Symbols
-                .Where((SymbolRecord s) => !s.Name.Contains('.'))
+                .Where((SymbolRecord s) => !s.Name.Contains('.') && !(image.IsLibrary && s.Offset >= image.Size))
                 .Select((SymbolRecord s) => new FunctionDto(s.Name, s.Offset + image.Base)).ToArray() ?? [],
-            image.DescribeData().ToArray())).ToArray();
+            image.DescribeData().Where((DataDto data) => !image.IsLibrary || image.Contains(data.Address)).ToArray())).ToArray();
     }
 
     /// <summary>Which addresses belong to each line of one source file.</summary>
@@ -289,6 +330,10 @@ public sealed partial class DebugInfo : IStackSource
     /// <summary>The symbol that starts exactly here, in whatever program lies there.</summary>
     public string? ExactName(int address)
     {
+        if (LibraryVariableAt(address) is (ProgramImage library, int offset) && library.Symbols!.SymbolAt(offset) is (string name, int start))
+        {
+            return offset == start ? name : null;
+        }
         return At(address)?.LabelAt(address);
     }
 

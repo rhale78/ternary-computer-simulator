@@ -7,6 +7,7 @@ namespace TernarySim.Hardware.Tests.Chips;
 /// <summary>
 /// Random programs with virtual addresses. A small kernel in the ROM brings in pages when they are missed; code, data and stack lie across the ends of pages
 /// whose frames are scattered over RAM, video RAM and the upper RAM, and two pages often share a frame.
+/// The same programs without MAP: every page lies where it says, only GUARD is on, and the pipeline works. Then words across two pages are what matters.
 /// </summary>
 internal sealed class MappedProgram
 {
@@ -20,14 +21,15 @@ internal sealed class MappedProgram
     private const int CodePages = 6;
     private const int LastPage = 265_720;
 
-    private static readonly int[] DataPages = [-500, -499, -498, LastPage, -LastPage, 0, 1];
+    private static readonly int[] VirtualPages = [-500, -499, -498, LastPage, -LastPage, 0, 1];
+    private static readonly int[] RealPages = [-500, -499, -498, 500, 501, 0, 1];
     /// <summary>Where the pages lie in memory.</summary>
     public static readonly int[] Frames = [60, 61, 63, 62, 90, 1093, -1093, 2187, 2200, 6561, 6563, 6562, 3300, 0, 200, 201];
     private static readonly Reg[] Work = [Reg.A, Reg.B, Reg.C, Reg.D, Reg.E];
     private static readonly Op[] Offsets = [Op.Ld, Op.St, Op.Ldt, Op.Stt, Op.Swp, Op.Swp];
     private static readonly Op[] Steps = [Op.Ldp, Op.Stp, Op.Ldm, Op.Stm, Op.Ldtp, Op.Sttp, Op.Ldtm, Op.Sttm];
     private static readonly Op[] Absolutes = [Op.Lda, Op.Sta, Op.Ldta, Op.Stta];
-    private static readonly Op[] Mixers = [Op.Add, Op.Sub, Op.Xor, Op.Adc, Op.Cns, Op.Mul];
+    private static readonly Op[] Mixers = [Op.Add, Op.Sub, Op.Xor, Op.Adc, Op.Cns, Op.Dot, Op.Mul];
 
     private readonly TestMemory _memory = new TestMemory();
     private readonly TestMemory _virtual = new TestMemory();
@@ -39,8 +41,11 @@ internal sealed class MappedProgram
     private readonly bool _trusted;
     private int _labels;
 
-    private MappedProgram(int seed, bool timed, bool clock)
+    private readonly bool _mapped;
+
+    private MappedProgram(int seed, bool timed, bool clock, bool mapped)
     {
+        _mapped = mapped;
         _random = new Random(seed);
         _kernel = new ProgramWriter(_memory);
         _writer = new ProgramWriter(_virtual, (729 * CodePage) + _random.Next(250, 365));
@@ -54,14 +59,24 @@ internal sealed class MappedProgram
     /// <param name="timed">With a timer. Without one the result does not depend on clock cycles.</param>
     /// <param name="switches">CFG while the program runs, besides MAP and GUARD.</param>
     /// <param name="clock">It may read the cycle counter.</param>
-    public static TestMemory Create(int seed, int pieces, bool timed, int switches, bool clock = true)
+    /// <param name="mapped">False: without virtual addresses, but with GUARD.</param>
+    public static TestMemory Create(int seed, int pieces, bool timed, int switches, bool clock = true, bool mapped = true)
     {
-        MappedProgram program = new MappedProgram(seed, timed, clock);
+        MappedProgram program = new MappedProgram(seed, timed, clock, mapped);
         int start = program._writer.Here;
         program.Program(pieces);
         program.Place();
         program.Kernel(start, switches);
         return program._memory;
+    }
+
+    private int[] DataPages => _mapped ? VirtualPages : RealPages;
+
+    /// <summary>MAP and any GUARD, or GUARD alone.</summary>
+    private int AnyGuard()
+    {
+        int guard = _random.Next(-1, 2);
+        return _mapped ? Map + (Guard * guard) : Guard;
     }
 
     private void Program(int pieces)
@@ -101,7 +116,7 @@ internal sealed class MappedProgram
                 _writer.To("routine" + _random.Next(3), Op.Call, (Cond)_random.Next(-4, 5), Form.L);
                 break;
             case 4 when _trusted:
-                _writer.Mov(Reg.E, _random.Next(-121, 122) + (Guard * _random.Next(-1, 2)) + Map + (_random.Next(2) * 6561)).Special(Op.Mts, Reg.E, SpecialReg.Cfg);
+                _writer.Mov(Reg.E, _random.Next(-121, 122) + AnyGuard() + (_random.Next(2) * 6561)).Special(Op.Mts, Reg.E, SpecialReg.Cfg);
                 break;
             case 5 when _trusted:
                 _writer.Mov(Reg.E, _random.Next(-4, 5) + (_timed ? 9 : -9)).Special(Op.Mts, Reg.E, SpecialReg.Flags);
@@ -175,14 +190,14 @@ internal sealed class MappedProgram
     {
         int page = _random.Next(200) == 0 ? 700 : DataPages[_random.Next(DataPages.Length)];
         // From -498 up and from 1 up there is nothing.
-        int border = page is -498 or 1 ? -364 : page is -500 or 0 or LastPage || _random.Next(2) == 0 ? 364 : -364;
+        int border = page is -498 or 1 ? -364 : page is -500 or 0 or LastPage or 500 || _random.Next(2) == 0 ? 364 : -364;
         return T3.Wrap18((729L * page) + border + (border > 0 ? _random.Next(-7, 1) : _random.Next(0, 7)));
     }
 
     /// <summary>Gives every page a frame, puts the code there and writes the table of the kernel.</summary>
     private void Place()
     {
-        int[] frames = [.. Frames.OrderBy((int _) => _random.Next())];
+        int[] frames = _mapped ? [.. Frames.OrderBy((int _) => _random.Next())] : [.. Enumerable.Range(CodePage, CodePages), .. RealPages];
         List<int> table = new List<int>();
         for (int i = 0; i < CodePages; i++)
         {
@@ -194,7 +209,7 @@ internal sealed class MappedProgram
         }
         for (int i = 0; i < DataPages.Length; i++)
         {
-            int frame = frames[CodePages + (_random.Next(4) == 0 ? 0 : i)];
+            int frame = frames[CodePages + (_mapped && _random.Next(4) == 0 ? 0 : i)];
             for (int offset = -364; offset <= 364; offset += Math.Abs(offset) > 350 ? 1 : 10)
             {
                 _memory[(729 * frame) + offset] = _random.Next(-T3.TryteMax, T3.TryteMax + 1);
@@ -214,7 +229,7 @@ internal sealed class MappedProgram
     private void Kernel(int start, int switches)
     {
         _kernel.L(Op.Mov, Reg.A, Reg.A, Vectors).Special(Op.Mts, Reg.A, SpecialReg.Ivec);
-        _kernel.L(Op.Mov, Reg.A, Reg.A, switches + Map + (Guard * _random.Next(-1, 2))).Special(Op.Mts, Reg.A, SpecialReg.Cfg);
+        _kernel.L(Op.Mov, Reg.A, Reg.A, switches + AnyGuard()).Special(Op.Mts, Reg.A, SpecialReg.Cfg);
         _kernel.L(Op.Mov, Reg.A, Reg.A, start).Special(Op.Mts, Reg.A, SpecialReg.Epc);
         _kernel.Mov(Reg.A, (_timed ? 9 : -9) + (_trusted ? 0 : 27)).Special(Op.Mts, Reg.A, SpecialReg.Efl);
         if (_timed)

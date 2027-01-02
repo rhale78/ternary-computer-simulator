@@ -131,6 +131,32 @@ int t_picture_draw(int x, int y, int text, int colour, int line)
     return 0;
 }
 
+/* A small picture written as a text: + - and 0 are points of three colours, a new line begins with the next row, and
+   everything else leaves what is there. So do - and 0 without a colour. */
+int t_picture_art(int x, int y, int text, int plus, int minus, int zero, int line)
+{
+    const char *next = ((struct t_text *)text)->at;
+    int column = x;
+    look_at(plus, line);
+    if (minus != T_NOTHING_WORD) {
+        look_at(minus, line);
+    }
+    if (zero != T_NOTHING_WORD) {
+        look_at(zero, line);
+    }
+    for (; *next; next++, column++) {
+        int colour = *next == '+' ? plus : *next == '-' ? minus : *next == '0' ? zero : T_NOTHING_WORD;
+        if (colour != T_NOTHING_WORD) {
+            gr_pixel(column, y, colour);
+        }
+        if (*next == '\n') {
+            column = x - 1;
+            y++;
+        }
+    }
+    return 0;
+}
+
 static int third(int part)
 {
     return part < -4 ? -1 : part > 4;

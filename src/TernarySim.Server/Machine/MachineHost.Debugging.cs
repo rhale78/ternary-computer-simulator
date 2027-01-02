@@ -423,4 +423,16 @@ public sealed partial class MachineHost
         }
         return changed;
     }
+
+    /// <summary>For symbols that come later than the programs that they belong to, in a page that loads them last.</summary>
+    internal void FollowSymbolsAgain()
+    {
+        Post(() =>
+        {
+            foreach (ProgramImage image in _debug.Images.Where((ProgramImage i) => i.Pid is not null && i.Symbols is null).ToArray())
+            {
+                _symbols.Follow(image, image.Pid!.Value, null, isRead: false);
+            }
+        });
+    }
 }

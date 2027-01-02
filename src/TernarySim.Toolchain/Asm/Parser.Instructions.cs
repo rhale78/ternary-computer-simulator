@@ -103,6 +103,11 @@ internal sealed partial class Parser
             case Shape.Alu:
                 ParseAlu(ref item);
                 break;
+            case Shape.Pair:
+                item.Rd = ParseRegister();
+                Comma();
+                item.Rs = ParseRegister();
+                break;
             case Shape.Move:
                 item.Rd = ParseRegister();
                 Comma();

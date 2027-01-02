@@ -53,10 +53,10 @@ export const MOVER: Lesson[] = [
       {
         title: 'May I have the bus?',
         text: `Only one chip may drive the address and data wires. U19 asks with the wire **HOLD**. The processor finishes the access it has begun,
-          lets go of its drivers and answers with **HLDA**. Now U19 puts out the addresses.
+          lets go of its drivers and answers with **HLDA**. Now U19 puts out the addresses. The program does not stop: it goes on with what the caches
+          hold, until it needs the bus itself.
 
-          After 27 moves it gives the bus back and waits for 27 cycles, so the processor can go on with its program and interrupts are heard
-          in time. The disk controller U12 and the network controller U16 borrow the bus with the same part. Here it is [[u19/master|master]], which counts these moves and pauses.`,
+          After 27 moves it gives the bus back and waits for 27 cycles, so the processor can fetch and store what it could not meanwhile. The disk controller U12 and the network controller U16 borrow the bus with the same part. Here it is [[u19/master|master]], which counts these moves and pauses.`,
         task: {
           text: 'Open the part of U19 that asks for the bus.',
           done: { when: 'circuit', path: 'u19/master', inside: true },

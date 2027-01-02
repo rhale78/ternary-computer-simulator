@@ -7,6 +7,9 @@
 ;    1 processor   2 first memory   3 screen   4 all memory   5 disk   6 boot sector   7 jump to it
 ;
 ; A negative code is the test that failed. TernDOS never calls back into the BIOS.
+;
+; Before it starts TernDOS it looks at the keyboard and the settings: Esc is the start menu, F2 the page of settings. Programs in
+; C:\BOOT run without a system, with the services of INT 16. That part is written in C, see rom.h.
 
         .equ  VRAM, 1594323
         .equ  ROW, 160                  ; trytes in one row of the screen
@@ -40,7 +43,139 @@
         .equ  AMBER, 8 - 351
         .equ  ALARM, 13 - 108           ; white on dark red
 
-        .space 9841                     ; the lower half is empty; the reset address is the centre
+        .equ  VARS, -797000             ; struct vars of rom.h
+        .equ  VARS_SIZE, 999            ; up to the next part; all of it begins as 0
+
+; ---------------------------------------------------------------- vectors
+; The reset address is the centre of the ROM. Below it are the part in C, which the builder puts in front of this file, and this table.
+; IVEC is a multiple of 729, and a vector n lies at IVEC + 9n: from -22 to 40.
+
+        .equ  VECTORS, -1595052         ; the centre - 729
+        .org  VECTORS - 198
+        .macro fault n
+        JMP.L broken
+        .space 6
+        .endm
+        .macro faults
+        fault 0
+        fault 0
+        fault 0
+        fault 0
+        fault 0
+        fault 0
+        fault 0
+        fault 0
+        .endm
+        faults                          ; -22 to -15: chips and system
+        faults                          ; -14 to -7
+        faults                          ; -6 to 1
+        faults                          ; 2 to 9
+        fault 0                         ; 10
+        fault 0
+        fault 0
+        fault 0
+        fault 0
+        fault 0                         ; 15
+        JMP.L service                   ; 16: the services of the BIOS
+        .space 6
+        faults                          ; 17 to 24
+        faults                          ; 25 to 32
+        JMP.L dos                       ; 33: the calls of TernDOS that simple programs need
+        .space 6
+        faults                          ; 34 to 41
+
+; The arguments of a service stand in registers, as with TernDOS, and A has the answer. Everything else stays.
+service:
+        PUSH  E
+        PUSH  D
+        PUSH  C
+        PUSH  B
+        PUSH  A
+        CALL  bios_service
+        JMP   served
+dos:    PUSH  E
+        PUSH  D
+        PUSH  C
+        PUSH  B
+        PUSH  A
+        CALL  bios_dos
+served: ADD   SP, 2
+        POP   B
+        POP   C
+        POP   D
+        POP   E
+        RETI
+
+; Something went wrong. The registers are kept for the monitor.
+broken: ST    [VARS], A
+        ST    [VARS + 2], B
+        ST    [VARS + 4], C
+        ST    [VARS + 6], D
+        ST    [VARS + 8], E
+        ST    [VARS + 10], X
+        ST    [VARS + 12], Y
+        ST    [VARS + 14], FP
+        ST    [VARS + 16], SP
+        MFS   A, EPC
+        ST    [VARS + 18], A
+        MFS   A, CAUSE
+        MSK   A, A, 40                  ; only its low 4 trits are the vector
+        ST    [VARS + 20], A
+        MOV   A, 1
+        ST    [VARS + 22], A
+        JMP   rom_again
+
+; An empty stack, and the menu. Programs and mistakes come here. When it returns, TernDOS starts.
+rom_again:
+        DI
+        MOV   SP, STACK
+        MOV   A, VECTORS
+        MTS   IVEC, A
+        CALL  rom_menu
+        JMP.L start_system
+
+rom_picture:                            ; X, Y and FP belong to the one who calls
+        PUSH  X
+        PUSH  Y
+        CALL  draw_logo
+        CALL  draw_colours
+        POP   Y
+        POP   X
+        RET
+
+rom_cycles:
+        MFS   A, CYC
+        RET
+
+rom_flush:
+        MFS   A, CFG                    ; + in trit 8 empties the caches
+        ADD   A, 6561
+        MTS   CFG, A
+        RET
+
+rom_call:                               ; int rom_call(int address). X, Y and FP come back as they were
+        LD    A, [SP+2]
+        PUSH  X
+        PUSH  Y
+        PUSH  FP
+        CALL  [A]
+        POP   FP
+        POP   Y
+        POP   X
+        RET
+
+rom_start:                              ; int rom_start(int entry, int stack, int argc, int argv)
+        LD    C, [SP+2]
+        LD    D, [SP+4]
+        LD    A, [SP+6]
+        LD    B, [SP+8]
+        MOV   SP, D
+        MOV   X, 0
+        MOV   Y, 0
+        MOV   FP, 0
+        JMP   [C]
+
+        .org  -1594323                  ; the centre: here the processor begins
 
 ; ---------------------------------------------------------------- 1: the processor
 
@@ -91,6 +226,12 @@ screen: MOV   SP, STACK
         MOV   A, -1
         OUT   CURSOR_SHAPE, A
         CALL  clear_screen
+        MOV   X, VARS                   ; what the C part of the ROM knows begins as 0
+        MOV   B, VARS_SIZE
+        MOV   A, 0
+.zero:  STT   [X]+, A
+        DJNZ  B, .zero
+        CALL  read_settings             ; the test of the memory can be a short one
         CALL  draw_logo
         CALL  draw_colours
 
@@ -99,7 +240,7 @@ screen: MOV   SP, STACK
         CALL  label
         IN    A, CLOCK_KHZ
         MOV   C, BRIGHT
-        CALL  number
+        CALL  count
         MOV   X, t_khz
         MOV   C, PLAIN
         CALL  print
@@ -113,6 +254,9 @@ screen: MOV   SP, STACK
         MOV   Y, VRAM + 15 * ROW + 26
         MOV   X, t_memory
         CALL  label
+        CALL  is_short_test
+        TST   A
+        JNE   short_test
         MOV   X, RAM_LOW
         MOV   E, 0                      ; blocks done
 memory: CALL  test_word
@@ -146,12 +290,22 @@ upper:  CALL  test_word
         CMP   E, ALL_BLOCKS
         JLT   upper
 
+        JMP   memory_good
+
+short_test:                             ; only: is the upper RAM there?
+        MOV   E, BLOCKS
+        MOV   X, UPPER_LOW
+        CALL  test_word
+        JNE   .shown
+        MOV   E, ALL_BLOCKS
+.shown: CALL  show_memory
+
 memory_good:
         MOV   Y, VRAM + 15 * ROW + 90
         MOV   X, t_ok
         MOV   C, GOOD
         CALL  print
-        JMP   disk
+        JMP   check_disk
 
 memory_bad:
         MOV   A, -4
@@ -165,7 +319,8 @@ memory_bad:
 
 ; ---------------------------------------------------------------- 5: the disk
 
-disk:   MOV   A, 5
+check_disk:
+        MOV   A, 5
         OUT   POST, A
         MOV   Y, VRAM + 17 * ROW + 26
         MOV   X, t_disk
@@ -175,15 +330,25 @@ disk:   MOV   A, 5
         JEQ   no_disk
         IN    A, DISK_SIZE
         MOV   C, BRIGHT
-        CALL  number
+        CALL  count
         MOV   X, t_sectors
         MOV   C, PLAIN
         CALL  print
-        MOV   A, 500                    ; time to read the screen
+        MOV   Y, VRAM + 23 * ROW + 26
+        MOV   X, t_keys
+        MOV   C, PLAIN
+        CALL  print
+        CALL  ready_tone
+        MOV   A, 500                    ; time to read the screen, and to press a key
         CALL  pause
+        JMP.L rom_again                 ; F2, Esc and the settings. Comes back to start_system
 
 ; ---------------------------------------------------------------- 6: the boot sector
 
+start_system:
+        IN    A, DISK_STATUS
+        CMP   A, -2
+        JEQ   no_disk
         MOV   A, 6
         OUT   POST, A
         MOV   A, 0
@@ -208,6 +373,8 @@ disk:   MOV   A, 5
         MFS   A, CFG                    ; + in trit 8 empties the instruction cache
         ADD   A, 6561
         MTS   CFG, A
+        MOV   A, 0                      ; the system finds the machine as after a reset
+        MTS   IVEC, A
         MOV   A, 7
         OUT   POST, A
         JMP.L BOOT
@@ -232,15 +399,17 @@ complain:
         MOV   X, t_retry
         MOV   C, PLAIN
         CALL  print
-.key:   IN    A, KEY_DATA               ; 0 means that no key is waiting
-        CMP   A, 100000000              ; a release has a huge high tryte; only a press counts
-        JGT   .key
-        CMP   A, 0
-        JLE   .key
+        CALL  rom_any_key               ; 1: F2 or Esc
+        TST   A
+        JNE   to_menu
         MOV   Y, VRAM + 17 * ROW
         MOV   B, 6 * 80
         CALL  blank
-        JMP   disk
+        CALL  read_settings             ; perhaps there is another disk now
+        JMP.L check_disk
+
+to_menu:
+        JMP.L rom_again
 
 ; ================================================================ subroutines
 ; Y is the next cell on the screen, C the attribute. A and B may be changed by all of them.
@@ -272,7 +441,7 @@ label:  PUSH  Y
         RET
 
 ; Prints A (not negative) with a comma after every three digits.
-number: PUSH  X
+count:  PUSH  X
         PUSH  D
         MOV   X, 0                      ; characters on the stack
         MOV   D, 3                      ; digits until the next comma
@@ -318,7 +487,7 @@ show_memory:
         MOV   A, E
         MUL   A, SECTOR
         MOV   C, BRIGHT
-        CALL  number
+        CALL  count
         MOV   X, t_trytes
         MOV   C, PLAIN
         CALL  print
@@ -398,3 +567,4 @@ t_no_disk:      .asciz " There is no disk in the drive. "
 t_no_system:    .asciz " This disk holds no system. "
 t_unreadable:   .asciz " The disk cannot be read. "
 t_retry:        .asciz "Change the disk, then press a key to try again."
+t_keys:         .asciz "F2 settings   Esc start menu"

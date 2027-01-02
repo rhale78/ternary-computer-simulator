@@ -12,6 +12,13 @@ Determination of 2026-12-24. Behaviour: docs/spec/06-web.md, "Diagnostics and co
 | `ternarysim.layouts` | IndexedDB | functional: computed drawings of the circuit, the same for everybody, nothing about the user | the circuits view is open |
 | `POST /api/diagnostics` | server on the same computer | needs consent, category `diagnostics` | only after Accept, never with Global Privacy Control |
 
+In the page without a server (2026-12-31, `docs/simulator/in-the-browser.md`) there is one more:
+
+| Item | Where | Class | Written when |
+|---|---|---|---|
+| `ternarysim`, stores `values` and `sectors` | IndexedDB | functional: what the server keeps in its files otherwise, which is drive C, circuits of the Lab, progress, memory maps, saved moments | the user writes a file, builds, learns or saves |
+| `diagnostics` in the same database | IndexedDB, never sent | needs consent, category `diagnostics` | only after Accept, never with Global Privacy Control; Reject deletes it |
+
 One answer counts for every open tab at once, and a page that stays open longer than its answer is valid stops and asks
 again.
 

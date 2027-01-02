@@ -73,7 +73,7 @@ struct t_class {
 };
 
 /* --- the heap (tercet_heap.c) --- */
-int  t_new(int size, int scan, int line);  /* a block that the collector gives back. scan 0: there are no addresses in it;
+int  t_new(int size, int scan, int line);  /* a block that the collector gives back. scan 0: there are no addresses in it, 2: at any tryte;
                                           line: for the message when there is no memory left, 0 when it is not known */
 int  t_words(int count, int line);     /* the size of so many items of a list, or the message that there cannot be so many */
 int  t_collect(void);                  /* now -> trytes in use */
@@ -142,6 +142,7 @@ enum { T_CHANGE, T_WHEN, T_ONCE, T_EVERY, T_AFTER, T_AT, T_TICKS, T_DATA, T_DATA
 /* on read(x), and on created(x): they are asked for before the others */
 #define T_ACCESS (-1)
 #define T_STATE  (-2)
+#define T_REGION (-3)
 enum { T_READ, T_WRITE, T_CREATED, T_ERASED, T_REF, T_ADDED, T_REMOVED, T_SINGLE, T_MAYBE_THERE, T_POLLED, T_UNBOX, T_SCOPE };
 #define T_HAS(site, kind) __trit((site)->kinds, kind)
 #define T_PINS  1
@@ -196,6 +197,8 @@ int  __t_line_of(int changed);         /* for event.line */
 extern int __t_quiet;                  /* a condition is worked out: nothing that is read now counts */
 int  __t_own(struct t_site *site);     /* what happens now is done by a reaction of this site itself, or by a watch that looks */
 int  __t_value(struct t_watch *w, int *there);              /* the value that it watches */
+extern int (*__t_region)(struct t_watch *w, int line, int round);          /* tercet_region.c: round 0 at the beginning, -1 before the collector sweeps */
+extern int (*__t_moved)(void);         /* the items of a list have got another place */
 extern int (*__t_state)(struct t_watch *w, int line, int round);           /* tercet_kind.c -> how many reactions ran */
 extern int (*__t_state_begin)(struct t_watch *w);
 extern int (*__t_scope)(struct t_watch *chain);
@@ -293,6 +296,9 @@ int  t_part(int text, int from, int to, int line);
 int  t_compare_text(int a, int b, struct t_type *unused);
 int  t_find(int text, int what);       /* place or -1 */
 int  t_trim(int text);
+int  t_held(int key, int line);
+void t_beep(int hertz, int ms, int side, int steps, int line);
+int  t_like(int text, int pattern);        /* strlike(): 1 or -1 */
 int  t_same_text(int a, int b);
 
 /* --- numbers (tercet_num.c, tercet_real.c) --- */
@@ -318,6 +324,31 @@ int  t_put_big(int value);
 int  t_save(int name, int text, int line);
 int  t_append(int name, int text, int line);
 int  t_file_text(int name);             /* 0 when there is none */
+
+/* --- pointers (tercet_pointer.c) --- */
+int  t_shows(int base, int count, int step);
+int  t_follow(int pointer, int i, int line);
+int  t_shows_count(int pointer);
+int  t_shows_address(int pointer);
+int  t_put_at(int pointer, int i, int value, int line);
+int  __t_shown(int pointer, int i, int line);               /* the address of this place, or the mistake */
+int  __t_step(int pointer);                                 /* trytes from one place to the next */
+int  t_shows_base(int pointer);
+int  __t_shows_object(int pointer, int *offset);
+
+/* --- functions in C (tercet_c.c) --- */
+extern int (*__t_c_roots)(int stack);
+extern int (*__t_c_did)(int tells);    /* tercet_told.c: what has C changed up to now? 0: nobody wants to know */
+extern int (*__t_c_back)(int seen);    /* and a function of Tercet that it has called is over: what __t_c_did gave before it */
+extern int (*__t_c_gives)(int pointer);                     /* C gets this pointer */
+void __t_scan_around(int from, int to);
+int  __t_stack_bottom(void);
+struct t_stub {                        /* a function value that C calls: see tercet_call.asm */
+    int function;                      /* the function value */
+    int adapter;                       /* int adapter(int function, ...): translates the arguments and the result */
+    int count;                         /* of the arguments */
+};
+#define T_STUBS 81
 
 /* --- the rest is called by programs only: see the files --- */
 int  t_show_any(int value, struct t_type *type);

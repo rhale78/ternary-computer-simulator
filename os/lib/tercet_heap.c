@@ -4,8 +4,8 @@
    the nearest. A page holds cells of one size, or it belongs to one large block. Each cell begins with its mark:
 
         0       free; the word behind it is the next free cell
-       -1 -2    in use. 2: words in it can be addresses
-        1  2    the same while the collector works, and somebody has it
+    -1 -2 -3    in use. 2: words in it can be addresses. 3: the same for a struct of C, where a word can stand at any tryte
+     1  2  3    the same while the collector works, and somebody has it
 
    The collector is conservative: it takes every word on the stack and in a block that it has to scan for an address, if it
    points into a cell. So a program needs no lists of its variables, and nothing ever moves. */
@@ -23,6 +23,7 @@
 #define LEAST    162                       /* so many pages are used before the collector thinks about it */
 #define WAITING  243
 #define MOST_ROOTS 27
+#define MARK(scan) ((scan) == 2 ? -3 : (scan) ? -2 : -1)
 
 static char pages[PAGES];
 static char sizes[KINDS + 1] = { 0, 3, 5, 9, 13, 17, 22, 27, 34, 40, 48, 60, 81, 121, 243 };
@@ -40,6 +41,7 @@ static int root_count;
 static int waiting[WAITING];               /* marked blocks whose words nobody has looked at yet */
 static int waiting_count;
 int (*__t_before_sweep)(void);
+int (*__t_c_roots)(int stack);             /* tercet_c.c, in programs with functions in C */
 static int lost;                           /* there were more than fit */
 
 void __t_heap_start(int *bottom, int **globals)
@@ -97,7 +99,7 @@ static void scan(int from, int to, int step)
             }
             if (*cell < 0) {
                 *cell = -*cell;
-                if (*cell == 2) {
+                if (*cell >= 2) {
                     if (waiting_count < WAITING) {
                         waiting[waiting_count++] = (int)cell;
                     } else {
@@ -113,10 +115,11 @@ static void scan_cell(int cell)
 {
     int page = cell >> 5;
     int kind = pages[page];
+    int step = *(char *)cell == 3 ? 1 : 2;
     if (kind == LARGE) {
-        scan(cell + 1, cell - 2 + *(int *)(cell - 2) - 1, 2);
+        scan(cell + 1, cell - 2 + *(int *)(cell - 2) - 1, step);
     } else {
-        scan(cell + 1, cell + sizes[kind] - 1, 2);
+        scan(cell + 1, cell + sizes[kind] - 1, step);
     }
 }
 
@@ -135,13 +138,13 @@ static void follow(void)
             int kind = pages[page];
             int start = page * PAGE - HALF;
             if (kind == LARGE) {
-                if (*(char *)(start + 2) == 2) {
+                if (*(char *)(start + 2) >= 2) {
                     scan_cell(start + 2);
                 }
             } else if (kind > 0 && kind < LARGE) {
                 int size = sizes[kind];
                 for (int cell = start; cell + size <= start + PAGE; cell += size) {
-                    if (*(char *)cell == 2) {
+                    if (*(char *)cell >= 2) {
                         scan_cell(cell);
                     }
                     while (waiting_count) {
@@ -211,6 +214,27 @@ int __t_revive(int block)
     return 0;
 }
 
+/* What does not belong to the collector in a stretch of memory: C may have an address anywhere there. */
+void __t_scan_around(int from, int to)
+{
+    to--;                                  /* a word has two trytes, and what is behind the last one belongs to nobody */
+    if (from > (PAGES - 1) * PAGE) {       /* the upper RAM, see more() */
+        scan(from, to, 1);
+        return;
+    }
+    while (from < to) {
+        int page = from >> 5;
+        int end = page * PAGE + HALF + 1;
+        end = end < to ? end : to;
+        if (pages[page] == 0) {
+            scan(from, end, 1);
+        }
+        from = end;
+    }
+}
+
+int __t_stack_bottom(void) { return (int)stack_bottom; }
+
 int t_collect(void)
 {
     jmp_buf here;                          /* the registers may hold the only address of something */
@@ -223,7 +247,15 @@ int t_collect(void)
     for (int i = 0; i < root_count; i++) {
         scan((int)roots[i], (int)roots[i] + 2, 2);
     }
+    if (__t_c_roots) {
+        (*__t_c_roots)((int)here);
+    }
     follow();
+    if (__t_c_roots) {                     /* the next time it looks here, too, and these are old */
+        for (int i = 0; i < WAITING; i++) {
+            waiting[i] = 0;
+        }
+    }
     if (__t_before_sweep) {
         (*__t_before_sweep)();
     }
@@ -236,6 +268,18 @@ int t_collect(void)
 
 /* --- pages --- */
 
+/* Memory from the kernel, or 0. When the RAM is full the kernel gives some of the upper RAM. pages[] does not reach that far: a
+   table for it would be nine times as large, in every program. */
+static int more(int size)
+{
+    int block = (int)dos_alloc(size);
+    if (block > (PAGES - 1) * PAGE - size) {
+        dos_free((void *)block);
+        return 0;
+    }
+    return block;
+}
+
 static int grow(int count)
 {
     int size = CHUNK;
@@ -245,10 +289,10 @@ static int grow(int count)
     if ((count + 1) * PAGE > size) {
         size = (count + 1) * PAGE;
     }
-    block = (int)dos_alloc(size);
+    block = more(size);
     if (block == 0) {
         size = (count + 1) * PAGE;
-        block = (int)dos_alloc(size);
+        block = more(size);
         if (block == 0) {
             return 0;
         }
@@ -369,7 +413,7 @@ static int large(int size, int scan, int line)
         pages[page + i] = -i;
     }
     *(int *)start = size + 3;
-    *(char *)(start + 2) = scan ? -2 : -1;
+    *(char *)(start + 2) = MARK(scan);
     return start + 3;
 }
 
@@ -394,7 +438,7 @@ int t_new(int size, int scan, int line)
         p = refill(kind, line);
     }
     free_cells[kind] = *(int *)p;
-    ((char *)p)[-1] = scan ? -2 : -1;
+    ((char *)p)[-1] = MARK(scan);
     return p;
 }
 

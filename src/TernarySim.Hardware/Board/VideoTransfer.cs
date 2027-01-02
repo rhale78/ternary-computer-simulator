@@ -189,13 +189,18 @@ internal sealed record VideoWindow(int[] Trytes, int Place, int Seen, int Sync, 
         bool hasCursor = cell == video.Cursor && place.BlinkOn;
         bool isHidden = T3.GetTrit(attribute, 7) > 0 && !place.BlinkOn;
         bool isLine = place.GlyphRow is 0 or 1 && ((hasCursor && video.Shape == 0) || (place.GlyphRow == 1 && T3.GetTrit(attribute, 6) > 0));
+        bool isStruck = place.GlyphRow == 8 - 13 && T3.GetTrit(attribute, 6) < 0;
         int dots = isHidden ? -T3.TryteMax : CharacterRom.Row(character, Math.Min(place.GlyphRow + 13, CharacterRows - 1));
+        if (T3.GetTrit(attribute, 7) < 0)
+        {
+            dots = VideoBeam.Lean(dots, place.GlyphRow + 13);
+        }
         if (T3.GetTrit(attribute, 8) > 0)
         {
             // The leftmost dot has no neighbour, and the lowest trit of what is shifted out is lost.
             dots = T3.Max(dots, T3.Shr(dots, 1) - (T3.Pow3(8)));
         }
-        dots = isLine ? T3.TryteMax : dots;
+        dots = isLine || isStruck ? T3.TryteMax : dots;
         return new VideoCell(hasCursor && video.Shape > 0 ? -dots : dots, attribute, isSeen);
     }
 

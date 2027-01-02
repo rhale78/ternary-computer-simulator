@@ -10,13 +10,15 @@ static int behind;                     /* MB: the program does not wait */
 
 /* --- the music behind the program ---
    A thread plays the notes of a queue. It ends when there are none, so a program without music has no thread. A tone is a
-   dos_beep(), which the kernel ends when somebody kills us. */
+   dos_note(), which the kernel ends when somebody kills us. */
 
 #define NOTES 243
 struct note {
     int hertz;                         /* 0: a pause */
     int time;
     int rest;                          /* silence after it */
+    int side;                          /* -1 left, 0 both, 1 right */
+    int steps;                         /* an envelope, or 0. Such a note is played in one piece */
 };
 static struct note notes[NOTES];
 static int note_first;
@@ -27,12 +29,16 @@ static int player;                     /* its number, 0: there was none yet */
 static int quiet;                      /* it shall end */
 
 /* In pieces, so that it can be ended */
-static void play_part(int hertz, int time)
+static void play_part(int hertz, int time, int side, int steps)
 {
+    if (hertz && steps) {
+        dos_note(hertz, time, side, steps);
+        return;
+    }
     while (time > 0 && !quiet) {
         int part = time > 200 ? 200 : time;
         if (hertz) {
-            dos_beep(hertz, part);
+            dos_note(hertz, part, side, 0);
         } else {
             dos_sleep(part);
         }
@@ -52,8 +58,8 @@ static int play_notes(void *unused)
         }
         now_playing = notes[note_first];
         mutex_unlock(&guard);
-        play_part(now_playing.hertz, now_playing.time);
-        play_part(0, now_playing.rest);
+        play_part(now_playing.hertz, now_playing.time, now_playing.side, now_playing.steps);
+        play_part(0, now_playing.rest, 0, 0);
         mutex_lock(&guard);
         note_first = (note_first + 1) % NOTES;
         note_count--;
@@ -67,7 +73,7 @@ int music_behind(void)
 }
 
 /* The next note, for the queue or at once. When the queue is full, the program waits for a place. */
-void tone(int hertz, int time, int rest)
+void tone(int hertz, int time, int rest, int side, int steps)
 {
     struct note *n;
     int start;
@@ -83,6 +89,8 @@ void tone(int hertz, int time, int rest)
         n->hertz = hertz;
         n->time = time;
         n->rest = rest;
+        n->side = side;
+        n->steps = steps;
         note_count++;
         start = !playing;
         playing = 1;
@@ -99,8 +107,8 @@ void tone(int hertz, int time, int rest)
         }
         player = playing = note_count = 0;     /* too many programs run: then we wait for the note */
     }
-    beep(hertz, time);
-    beep(0, rest);
+    beep(hertz, time, side, steps);
+    beep(0, rest, 0, 0);
 }
 
 void music_quiet(void)
@@ -190,7 +198,7 @@ static void sound(int note, int part)
             hertz /= 2;
         }
     }
-    tone((hertz + 50) / 100, on, time - on);
+    tone((hertz + 50) / 100, on, time - on, 0, 0);
 }
 
 union cell *do_play(union cell *sp)

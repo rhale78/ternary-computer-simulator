@@ -28,7 +28,7 @@ public sealed partial class MachineHost
             .Select((ProgramImage i) => new SnapshotProgram(i.Pid!.Value, i.Path, i.Base, i.Size)).ToArray();
         SnapshotNotes notes = new SnapshotNotes(
             _debug.Find(DebugInfo.RomId)?.Symbols?.ToText() ?? "", _debug.Find(DebugInfo.KernelId)?.Symbols?.ToText() ?? "",
-            _features.FastAdder, programs, _currentPid, LargeCache: _features.LargeCache, EveryGate: _features.EveryGate, MathChip: _features.MathChip);
+            _features.FastAdder, programs, _currentPid, LargeCache: _features.LargeCache, EveryGate: _features.EveryGate, MathChip: _features.MathChip, LargeGuard: _features.LargeGuard);
         MachineSnapshot snapshot = new MachineSnapshot(Snapshot.Save(_computer), disk.Copy(), notes);
         SyncPausedCircuit();
         return (snapshot, ReadScreen());
@@ -77,6 +77,7 @@ public sealed partial class MachineHost
             WaitStates = _computer.WaitStates,
             FastAdder = snapshot.Notes.FastAdder,
             LargeCache = snapshot.Notes.LargeCache,
+            LargeGuard = snapshot.Notes.LargeGuard,
             EveryGate = snapshot.Notes.EveryGate,
             MathChip = snapshot.Notes.MathChip,
         };

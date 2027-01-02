@@ -1,3 +1,4 @@
+import { toTrits } from '../../design/number';
 import type { DevicesBlock } from '../../net/protocol';
 import { LEVEL_MINUS } from '../../net/protocol';
 import { count, wordText } from './text';
@@ -239,12 +240,12 @@ export const DISK = portChip({
   w: 920,
   note: 'The checks of an order and the counters for burst and pause are not drawn.',
   selects: [['SELECT', 54]],
-  outputs: ['IRQ', 'FLUSH', 'ACTIVE', 'HOLD_IN', 'HOLD_OUT', 'HLDA_IN', 'HLDA_OUT', 'LENT'],
+  outputs: ['IRQ', 'DROP', 'ACTIVE', 'HOLD_IN', 'HOLD_OUT', 'HLDA_IN', 'HLDA_OUT', 'LENT', 'HALTED'],
   ports: {
-    FLUSH: ['N', 14],
+    DROP: ['N', 14],
     ACTIVE: ['N', 850],
     IRQ: ['S', 115],
-    ...Object.fromEntries(['A', 'SIZE', 'HOLD_IN', 'HOLD_OUT', 'HLDA_IN', 'HLDA_OUT', 'LENT'].map((pin, i) => [pin, ['S', 620 + 36 * i] as const])),
+    ...Object.fromEntries(['A', 'SIZE', 'HOLD_IN', 'HOLD_OUT', 'HLDA_IN', 'HLDA_OUT', 'LENT', 'HALTED'].map((pin, i) => [pin, ['S', 604 + 36 * i] as const])),
   },
   registers: [
     {
@@ -274,7 +275,7 @@ export const DISK = portChip({
   blocks: {
     transfer_counter: {
       title: 'counts the trytes',
-      about: 'After 81 cycles to prepare, a sector goes in nine bursts of 27 moves. The processor has the bus for 162 cycles after each burst. A copy on the disk does not need the bus.',
+      about: 'After 81 cycles to prepare, a sector goes in nine bursts of 27 moves. After each one the processor has the bus for 81 cycles, unless it sleeps. A copy on the disk does not need the bus.',
       at: [590, 60, 280, rowsHigh(3) + 18],
       pins: { SECTORS: ['W', 30], OVER: ['W', 60], ACTIVE: ['N', 260] },
     },
@@ -290,15 +291,15 @@ export const DISK = portChip({
       at: [590, 380, 280, rowsHigh(2) + 24],
       pins: {
         ADDRESS: ['W', 40], IN: ['N', 100], OUT: ['N', 180], RW: ['E', 24], DATA: ['E', 54],
-        ...Object.fromEntries(['A', 'SIZE', 'HOLD_IN', 'HOLD_OUT', 'HLDA_IN', 'HLDA_OUT', 'LENT'].map((pin, i) => [pin, ['S', 30 + 36 * i] as const])),
+        ...Object.fromEntries(['A', 'SIZE', 'HOLD_IN', 'HOLD_OUT', 'HLDA_IN', 'HLDA_OUT', 'LENT', 'HALTED'].map((pin, i) => [pin, ['S', 14 + 36 * i] as const])),
       },
       both: ['RW', 'DATA'],
     },
     finish: {
-      title: 'interrupt, empty the caches',
-      about: 'Pulses the interrupt line when a transfer is over, and the flush line whenever the main memory has changed.',
+      title: 'interrupt, old copies',
+      about: 'Pulses the interrupt line when a transfer is over. DROP is plus whenever the main memory changes: the caches then drop their copies of these trytes.',
       at: [30, 470, 220, 48],
-      pins: { OVER: ['E', 30], IRQ: ['S', 85], FLUSH: ['W', 24] },
+      pins: { OVER: ['E', 30], IRQ: ['S', 85], DROP: ['W', 24] },
     },
   },
   wires: [
@@ -311,10 +312,10 @@ export const DISK = portChip({
     ['D', [115, 26], 900, 'bus_master.DATA'],
     ['RW', [334, 40], 884, 'bus_master.RW'],
     ['IRQ', 'finish.IRQ', 'IRQ'],
-    ['FLUSH', 'finish.FLUSH', 14, 'FLUSH'],
+    ['DROP', 'finish.DROP', 14, 'DROP'],
     ['ACTIVE', 'transfer_counter.ACTIVE', 'ACTIVE'],
     ...['A', 'SIZE', 'HOLD_OUT', 'HLDA_OUT'].map((pin): WirePlan => [pin, `bus_master.${pin}`, pin]),
-    ...['HOLD_IN', 'HLDA_IN', 'LENT'].map((pin): WirePlan => [pin, pin, `bus_master.${pin}`]),
+    ...['HOLD_IN', 'HLDA_IN', 'LENT', 'HALTED'].map((pin): WirePlan => [pin, pin, `bus_master.${pin}`]),
   ],
   drive(facts, devices, wires) {
     const { disk } = devices;
@@ -331,7 +332,7 @@ export const DISK = portChip({
     const left = busy ? disk.trytesLeft : 0;
     return {
       disk_drive: { kind: 'rows', rows: [['sector', known(disk, (d) => wordText(d.sector))], ['last sector', known(disk, (d) => (d.count > 0 ? wordText(d.sector + d.count - 1) : 'none'))]] },
-      bus_master: { kind: 'rows', rows: [['now', !devices ? '?' : busyWith(devices, 3) ? 'does not need the bus' : busState(on, busy)], ['processor', on['LENT'] ? 'has lent the bus' : 'has the bus']] },
+      bus_master: { kind: 'rows', rows: [['now', !devices ? '?' : busyWith(devices, 3) ? 'does not need the bus' : busState(on, busy)], ['processor', on['HALTED'] ? 'sleeps' : on['LENT'] ? 'has lent the bus' : 'has the bus']] },
       transfer_counter: {
         kind: 'rows',
         rows: [
@@ -341,7 +342,7 @@ export const DISK = portChip({
         ],
         share: left > 0 ? (SECTOR - 1 - ((left - 1) % SECTOR)) / SECTOR : 0,
       },
-      finish: { kind: 'driver', on: on['IRQ']! || on['FLUSH']! },
+      finish: { kind: 'driver', on: on['IRQ']! || on['DROP']! },
     };
   },
 });
@@ -480,25 +481,35 @@ export const INPUT = portChip({
 const WAVES: Record<string, string> = { '-1': 'square', '0': 'triangle', '1': 'noise' };
 const POWER = ['stays on', 'off was asked for', 'reset was asked for'];
 
+const SIDES: Record<string, string> = { '-1': 'left', '0': 'both', '1': 'right' };
+
+/** The steps of the volume that are still to come, the next one first. */
+function stepsOf(envelope: number | undefined): string {
+  const steps = toTrits(envelope ?? 0, 18).slice(2).reverse().map((trit) => (trit > 0 ? '+' : trit < 0 ? '-' : '0')).join('').replace(/0+$/, '');
+  return envelope === undefined ? '?' : steps || 'none';
+}
+
 const voiceOf = ({ sound }: DevicesBlock): DevicesBlock['sound']['voices'][number] | undefined => sound.voices[sound.voice + 1];
 
 export const SYSTEM = portChip({
   cell: 'SystemPort',
-  note: 'You hear the sound that your browser makes from these registers. The pin SPEAKER has the sound that the gates make.',
+  note: 'You hear the sound that your browser makes from these registers. The pins LEFT and RIGHT have the sound that the gates make.',
   selects: [['SEL_SOUND', 81], ['SEL_SYSTEM', 99]],
   outputs: [],
-  ports: { SPEAKER: ['S', 730] },
+  ports: { LEFT: ['S', 700], RIGHT: ['S', 760] },
   registers: [
     {
       name: 'sound_registers',
       title: 'one voice at a time',
-      about: 'VOICE chooses one of three voices. The other three registers belong to that voice.',
+      about: 'VOICE chooses one of three voices. The other five registers belong to that voice.',
       base: 81,
       list: [
+        [-1, 'envelope', (devices) => stepsOf(voiceOf(devices)?.envelope)],
         [0, 'voice', ({ sound }) => wordText(sound.voice)],
         [1, 'frequency', (devices) => wordText(voiceOf(devices)?.frequency ?? null)],
         [2, 'volume', (devices) => wordText(voiceOf(devices)?.volume ?? null)],
         [3, 'wave', (devices) => WAVES[String(voiceOf(devices)?.wave)] ?? '?'],
+        [4, 'side', (devices) => SIDES[String(voiceOf(devices)?.side)] ?? '?'],
       ],
       pins: { FREQUENCY: 60 },
     },
@@ -521,7 +532,7 @@ export const SYSTEM = portChip({
   ],
   nets: {
     frequency: { width: 18, about: 'Hertz of the chosen voice. 0 is silence.' },
-    sound: { width: 1, about: 'The three voices together, as plus, 0 and minus in a quick change. Their average is the sound.' },
+    sound: { width: 1, about: 'The voices of the left side together, as plus, 0 and minus in a quick change. Their average is the sound. The right side has a wire like this one.' },
     random: { width: 18, about: 'The random word that was handed out last.' },
     power: { width: 2, role: 'control', about: '1 switches the machine off, 2 starts it again.' },
   },
@@ -533,10 +544,10 @@ export const SYSTEM = portChip({
       pins: { FREQUENCY: ['W', 50], SOUND: ['E', 40] },
     },
     speaker_amplifier: {
-      title: 'to the speaker',
-      about: 'Leads the sound out of the chip on one wire. Nothing is connected to it, because your browser plays the sound.',
+      title: 'to the speakers',
+      about: 'Leads the sound out of the chip, on one wire for each side. Nothing is connected to them, because your browser plays the sound.',
       at: [640, 570, 180, 44],
-      pins: { SOUND: ['E', 22], SPEAKER: ['S', 90] },
+      pins: { SOUND: ['E', 22], LEFT: ['S', 60], RIGHT: ['S', 120] },
     },
     random_source: {
       title: 'the last word',
@@ -556,11 +567,12 @@ export const SYSTEM = portChip({
     ['sound', 'three_voices.SOUND', 884, 'speaker_amplifier.SOUND'],
     ['random', 'random_source.WORD', 558, 'system_registers.RANDOM'],
     ['power', 'system_registers.POWER', 582, 'power_switch.POWER'],
-    ['SPEAKER', 'speaker_amplifier.SPEAKER', 'SPEAKER'],
+    ['LEFT', 'speaker_amplifier.LEFT', 'LEFT'],
+    ['RIGHT', 'speaker_amplifier.RIGHT', 'RIGHT'],
   ],
   drive(_facts, devices, wires) {
     wires.value('frequency', voiceOf(devices)?.frequency ?? null);
-    wires.copy('sound', 'SPEAKER');
+    wires.copy('sound', 'LEFT');
     wires.value('random', devices.system.random);
     wires.value('power', devices.system.power);
   },

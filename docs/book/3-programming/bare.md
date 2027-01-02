@@ -7,6 +7,8 @@ TernDOS is a program like any other. Underneath it, the machine is a processor, 
 
 The folder `os/bare/` of the repository holds six such programs: `ADD`, `SUM`, `HELLO`, `DMA`, `BLINK` and `PAGES`. This chapter runs them.
 
+Since 2026-12-31 there is a middle way, too: the ROM has services for text, keys, sectors, time and sound, and starts programs in C from `C:\BOOT` without TernDOS. See [the BIOS](../../os/bios.md). This chapter does without even that. In TernDOS, [`BOOTABLE`](../../os/bios.md#a-disk-of-its-own) makes the disks and ROMs of this chapter from an `.EXE`.
+
 ## 1. Three ways to run a bare program
 
 | Command | What happens |
@@ -96,7 +98,7 @@ An address is a word. The address space has four parts (from [the instruction se
 | Video memory | +1,594,323 | centre ± 88,573 | 177,147 trytes |
 | Upper RAM | +4,782,969 | 2,391,485 to 7,174,453 | 4,782,969 trytes |
 
-Reads from nowhere return 0. Writes to ROM or to nowhere are ignored. At power-on, `PC` is the middle of the ROM, -1,594,323: the first instruction the processor runs is the first of the BIOS. A bare program may be loaded into the upper RAM as well; it is slower there, because only the large caches keep it, and they are off at the start. By habit negative RAM belongs to the system and positive RAM to programs. TernDOS never hands out address 0, so a null pointer is always an error.
+Reads from nowhere return 0. Writes to ROM or to nowhere are ignored. At power-on, `PC` is the middle of the ROM, -1,594,323: the first instruction the processor runs is the first of the BIOS. A bare program may be loaded into the upper RAM as well; it is slower there only with the small caches, which do not keep it. By habit negative RAM belongs to the system and positive RAM to programs. TernDOS never hands out address 0, so a null pointer is always an error.
 
 The screen in text mode is 80 × 25 places of **two trytes**: the character and the colours. HELLO calculates `SCREEN + 2 * (80 * 12 + 27)` for line 12, column 27, and writes only the character tryte with `STT`. The colours are a number from -13 to 13 for foreground and for background (here `13 + 27 * -13`: white letters, black background).
 
@@ -151,7 +153,7 @@ A program may think that it has more memory than the machine has. `os/bare/PAGES
 
 ```text
 $ tern run --bare os/bare/PAGES.ASM
-The program has ended after 55,461 instructions and 141,453 cycles.
+The program has ended after 55,461 instructions and 125,447 cycles.
 ...
 Screen:
 A  D  G  B  E  H

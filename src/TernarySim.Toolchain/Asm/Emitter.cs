@@ -6,13 +6,16 @@ using TernarySim.Toolchain.Formats;
 namespace TernarySim.Toolchain.Asm;
 
 /// <summary>Writes the placed items as trytes, and collects relocations, line records and symbols on the way.</summary>
-internal sealed class Emitter(AssemblyUnit unit, DiagnosticBag diagnostics, Evaluator evaluator, Layout layout, int baseAddress)
+internal sealed class Emitter(AssemblyUnit unit, DiagnosticBag diagnostics, Evaluator evaluator, Layout layout, int baseAddress, IReadOnlyList<LibraryReference> libraries)
 {
     private const int FirstVector = 1;
     private const int LastVector = 40;
 
     private readonly short[] _image = new short[layout.DataEnd - baseAddress];
     private readonly List<int> _relocations = [];
+    private readonly List<int> _sharedAddresses = [];
+    private readonly List<int> _ownAddresses = [];
+    private readonly (List<int> Calls, List<int> Addresses, List<int> Variables)[] _imports = [.. libraries.Select(_ => (new List<int>(), new List<int>(), new List<int>()))];
 
     public ExecutableFile Emit(int entryOffset, int stackSize, bool isTrusted, bool hasWindows, bool isChecked)
     {
@@ -41,6 +44,9 @@ internal sealed class Emitter(AssemblyUnit unit, DiagnosticBag diagnostics, Eval
             HasWindows = hasWindows,
             IsChecked = isChecked,
             Relocations = [.. _relocations],
+            SharedAddresses = [.. _sharedAddresses],
+            OwnAddresses = [.. _ownAddresses],
+            Libraries = [.. Uses()],
         };
     }
 
@@ -234,9 +240,23 @@ internal sealed class Emitter(AssemblyUnit unit, DiagnosticBag diagnostics, Eval
 
     private int Distance(in Item item, ExprRange target)
     {
-        if (evaluator.Evaluate(target).Bases is not (0 or 1))
+        Value value = evaluator.Evaluate(target);
+        if (value.Bases is not (0 or 1))
         {
             throw new AsmException("The target of a jump is a label, or a label plus or minus a constant.");
+        }
+        if (value.Space == Spaces.Own)
+        {
+            throw NoVariableInText(item.Address);
+        }
+        if (Spaces.IsLibrary(value.Space))
+        {
+            (int library, LibraryPart part) = Spaces.Parts(value.Space);
+            if (part == LibraryPart.Own || item.Op == Op.Br3 || item.Form != Form.L)
+            {
+                throw new AsmException("The target is in another library. Only CALL, JMP, DJNZ and the jumps with a condition reach it, in the long form, and only code.");
+            }
+            _imports[library].Calls.Add(item.Address - baseAddress + 1);
         }
         return Layout.Distance(evaluator, item, target);
     }
@@ -258,12 +278,82 @@ internal sealed class Emitter(AssemblyUnit unit, DiagnosticBag diagnostics, Eval
         Value value = evaluator.Evaluate(expression);
         if (value.Bases == 1)
         {
-            _relocations.Add(offset);
+            ListFor(value.Space, offset).Add(offset);
         }
         else if (value.Bases != 0)
         {
             throw new AsmException("Only label + constant, label - constant or label - label can be used, because the loader decides where the program goes.");
         }
         return value.Number;
+    }
+
+    /// <summary>What the loader has to add to a word decides the list.</summary>
+    private List<int> ListFor(int space, int offset)
+    {
+        bool isVariable = space == Spaces.Own;
+        bool isInVariables = evaluator.IsLibrary && offset >= layout.TextEnd;
+        List<int> list;
+        if (Spaces.IsLibrary(space))
+        {
+            (int library, LibraryPart part) = Spaces.Parts(space);
+            isVariable = part == LibraryPart.Own;
+            list = isVariable ? _imports[library].Variables : _imports[library].Addresses;
+        }
+        else
+        {
+            list = isVariable ? _ownAddresses : isInVariables ? _sharedAddresses : _relocations;
+        }
+        if (evaluator.IsLibrary && isVariable && !isInVariables)
+        {
+            throw NoVariableInText(offset);
+        }
+        return list;
+    }
+
+    private AsmException NoVariableInText(int address)
+    {
+        string where = "";
+        int best = -1;
+        foreach (Symbol symbol in unit.Symbols)
+        {
+            if (symbol is { Kind: SymbolKind.Label, IsLocal: false, Section: SectionKind.Text } && unit.Items(SectionKind.Text)[symbol.Item].Address is int at && at <= address && at > best)
+            {
+                (where, best) = ($" in {symbol.Name}", at);
+            }
+        }
+        return new AsmException($"The code of a library is there once for all programs, so it cannot hold the address of a variable{where}. Load the base word and add the distance.");
+    }
+
+    private IEnumerable<LibraryUse> Uses()
+    {
+        HashSet<string> needed = [];
+        for (int i = libraries.Count - 1; i >= 0; i--)          // each one stands behind those that it needs
+        {
+            (List<int> calls, List<int> addresses, List<int> variables) = _imports[i];
+            if (calls.Count + addresses.Count + variables.Count > 0 || needed.Contains(libraries[i].Name))
+            {
+                needed.Add(libraries[i].Name);
+                needed.UnionWith(libraries[i].Needs ?? []);
+            }
+        }
+        for (int i = 0; i < libraries.Count; i++)
+        {
+            (List<int> calls, List<int> addresses, List<int> variables) = _imports[i];
+            if (needed.Contains(libraries[i].Name))
+            {
+                LibraryReference library = libraries[i];
+                yield return new LibraryUse
+                {
+                    Name = library.Name,
+                    Version = library.Version,
+                    Checksum = library.Checksum,
+                    Digest = library.Digest ?? new byte[LibraryFile.DigestSize],
+                    VariablesSize = library.VariablesSize,
+                    Calls = [.. calls],
+                    Addresses = [.. addresses],
+                    Variables = [.. variables],
+                };
+            }
+        }
     }
 }

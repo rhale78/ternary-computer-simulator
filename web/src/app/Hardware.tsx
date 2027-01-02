@@ -23,7 +23,12 @@ const SWITCHES: { key: Exclude<keyof Features, 'waitStates'>; label: string; hel
   { key: 'dcache', label: 'Data cache', help: 'The same for the numbers a program works with.' },
   { key: 'guard', label: 'Page guard', help: 'Stops ordinary programs at memory that is not their own. TernDOS switches it on when it starts.' },
   { key: 'fastAdder', label: 'Carry-select adder', help: 'Adds with fewer gates in a row. Rebuilds the processor, which takes a moment.' },
-  { key: 'largeCache', label: 'Large caches', help: 'Three times as many places in both caches, which then keep the upper RAM too. Programs there run about twice as fast, others up to a fifth faster. The price is 52,488 more memory cells, which the numbers of the board leave out. Rebuilds the processor.' },
+  { key: 'largeCache', label: 'Large caches', help: '2,187 places in both caches, which keep the upper RAM too. Without them it is 729, for the RAM only: programs in the upper RAM take about twice as long, others up to a fifth longer, and 52,488 memory cells are saved, which the numbers of the board leave out. Rebuilds the processor.' },
+  {
+    key: 'largeGuard',
+    label: 'Large page guard',
+    help: 'Remembers 81 pages instead of 27, in memory cells instead of flip-flops. Programs that jump about in much memory ask the kernel less often; small programs notice nothing. Its memory cells have 39,204 transistors, which the numbers of the board leave out. Rebuilds the processor, which takes a moment.',
+  },
   { key: 'mathChip', label: 'Math chip', help: 'U25 adds, subtracts, multiplies and divides numbers with a fraction. Without it programs do the same sums themselves, with the same results. FLOATS /T measures both. Works at once, also while a program runs.' },
 ];
 

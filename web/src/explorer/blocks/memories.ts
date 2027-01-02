@@ -119,6 +119,8 @@ export interface CacheFacts {
   data: number | null;
   writes: boolean;
   clears: boolean;
+  /** Another chip has written over the entry at LOOK. */
+  drops: boolean;
 }
 
 const CACHE_PLACES = 9;
@@ -128,7 +130,7 @@ const TAG_TRITS = 6561;
 const cacheMemory = (cell: string, lines: number, upperTrits: string, many: string): Diagram<CacheFacts> => ({
   cell,
   w: 1008,
-  h: 544,
+  h: 648,
   note: `The way of the entries through ${lines} lines is a choice of this drawing.`,
   nets: {},
   bars: [['INDEX', 40, 122, 44]],
@@ -137,24 +139,26 @@ const cacheMemory = (cell: string, lines: number, upperTrits: string, many: stri
     data_cells: { title: `${lines * CACHE_PLACES} trytes`, about: `A copy of ${lines * CACHE_PLACES} trytes of the main memory, in fast cells beside the processor.`, at: [250, 76, 270, 180], pins: {} },
     tag_cells: {
       title: `${lines * CACHE_PLACES} tags`,
-      about: 'For each tryte the upper part of its address, and one trit that tells that the entry is in use. CLEAR marks all entries as not in use.',
+      about: 'For each tryte the upper part of its address, and one trit that tells that the entry is in use. CLEAR takes it from all entries, DROP from the one at LOOK.',
       at: [580, 76, 270, 180],
-      pins: { CLEAR: ['N', 92] },
+      pins: { CLEAR: ['N', 92], DROP: ['N', 176], LOOK: ['E', 124] },
     },
     data_selector: { title: '1 of 9', about: 'The lower two trits of the index choose one of the nine entries in the line.', at: [250, 300, 270, 50], pins: { INDEX: ['W', 25], ENABLE: ['E', 25], WRITE: ['S', 125], READ: ['S', 200] } },
     tag_selector: { title: '1 of 9', about: 'Chooses the tag of the same entry.', at: [580, 300, 270, 50], pins: { INDEX: ['W', 25], ENABLE: ['W', 42], WRITE: ['S', 125], READ: ['S', 200] } },
-    entry: { title: 'what comes out', about: 'The entry that the index asks for. Whether its tag fits the address is decided outside, by the cache.', at: [724, 440, 270, rowsHigh(2)], pins: {} },
+    entry: { title: 'what comes out', about: 'The entry that the index asks for. Whether its tag fits the address is decided outside, by the cache.', at: [724, 540, 270, rowsHigh(2)], pins: {} },
   },
   wires: [
-    ['INDEX', 'INDEX', [40, 136]],
+    ['INDEX', 'INDEX', [40, 129.6]],
     [`INDEX[${upperTrits}]`, [44, 136], 'entry_decoder.INDEX'],
     ['INDEX[0..1]', [44, 154], 66, 'data_selector.INDEX'],
     ['INDEX[0..1]', [215, 325], 375, 560, 'tag_selector.INDEX'],
-    ['DATA_IN', 'DATA_IN', 230, 392, 'data_selector.WRITE'],
+    ['DATA_IN', 'DATA_IN', 20, 372, 'data_selector.WRITE'],
     ['TAG_IN', 'TAG_IN', 'tag_selector.WRITE'],
     ['WRITE', 'WRITE', 40, 540, 'tag_selector.ENABLE'],
     ['WRITE', [540, 325], 'data_selector.ENABLE'],
-    ['CLEAR', 'CLEAR', 'tag_cells.CLEAR'],
+    ['CLEAR', 'CLEAR', 24, 'tag_cells.CLEAR'],
+    ['DROP', 'DROP', 'tag_cells.DROP'],
+    ['LOOK', 'LOOK', 870, 'tag_cells.LOOK'],
     ['DATA', 'data_selector.READ', 425, 910, 'DATA'],
     ['TAG', 'tag_selector.READ', 390, 890, 'TAG'],
   ],
@@ -170,17 +174,18 @@ const cacheMemory = (cell: string, lines: number, upperTrits: string, many: stri
       data: pins.value('DATA'),
       writes: pins.on('WRITE') && !clears,
       clears,
+      drops: pins.on('DROP') && !clears,
     };
   },
   drive: () => undefined,
-  faces({ line, place, inUse, tag, data, writes, clears }) {
+  faces({ line, place, inUse, tag, data, writes, clears, drops }) {
     const at = line === null ? null : share(line, lines);
     const across = place === null ? null : share(place, CACHE_PLACES);
     const way = across === null ? null : writes ? 'write' : 'read';
     return {
       entry_decoder: { kind: 'decoder', at, text: `line ${count(line, 3)}` },
       data_cells: { kind: 'cells', reach: [40, 44], row: at, column: across, way, text: writes ? 'takes a new tryte' : 'gives its tryte' },
-      tag_cells: { kind: 'cells', reach: [60, 44], row: at, column: across, way, text: clears ? 'all entries go' : writes ? 'takes a new tag' : 'gives its tag' },
+      tag_cells: { kind: 'cells', reach: [60, 44], row: at, column: across, way, text: clears ? 'all entries go' : drops ? 'one entry goes' : writes ? 'takes a new tag' : 'gives its tag' },
       data_selector: { kind: 'columns', at: across, way, text: `entry ${count(place, 2)}` },
       tag_selector: { kind: 'columns', at: across, way, text: `entry ${count(place, 2)}` },
       entry: { kind: 'rows', rows: [[inUse ? 'in use, tag' : 'not in use, tag', tryteText(tag)], ['data', tryteText(data)]] },
@@ -188,9 +193,67 @@ const cacheMemory = (cell: string, lines: number, upperTrits: string, many: stri
   },
 });
 
-export const CACHE = cacheMemory('CacheSram', 27, '2..4', 'three');
-/** Three times as many entries, for the processor with the large caches. */
-export const LARGE_CACHE = cacheMemory('CacheSramLarge', 81, '2..5', 'four');
+export const CACHE = cacheMemory('CacheSram', 81, '2..5', 'four');
+/** A third of the entries, for the processor with the small caches. */
+export const SMALL_CACHE = cacheMemory('CacheSramSmall', 27, '2..4', 'three');
+
+export interface TagCopyFacts {
+  line: number | null;
+  place: number | null;
+  inUse: boolean;
+  tag: number | null;
+  change: 'clears' | 'drops' | 'writes' | null;
+}
+
+/** The tags once more for the bus listener. */
+const tagCopy = (cell: string, lines: number): Diagram<TagCopyFacts> => ({
+  cell,
+  w: 1296,
+  h: 544,
+  note: `The way of the tags through ${lines} lines is a choice of this drawing.`,
+  nets: {},
+  blocks: {
+    tag_cells: {
+      title: `${lines * CACHE_PLACES} tags, once more`,
+      about: 'The same tags as in the cache memory beside it. INDEX says where a new one goes, LOOK which one comes out.',
+      at: [150, 96, 996, 350],
+      pins: { INDEX: ['W', 40], TAG_IN: ['W', 176], LOOK: ['W', 312], WRITE: ['N', 190], CLEAR: ['N', 490], DROP: ['N', 800], TAG: ['E', 176] },
+    },
+  },
+  wires: [
+    ...['INDEX', 'TAG_IN', 'LOOK'].map((pin): WirePlan => [pin, pin, `tag_cells.${pin}`]),
+    ...['WRITE', 'CLEAR', 'DROP'].map((pin): WirePlan => [pin, pin, 48, `tag_cells.${pin}`]),
+    ['TAG', 'tag_cells.TAG', 'TAG'],
+  ],
+  derive(pins) {
+    const look = pins.value('LOOK');
+    const tag = pins.value('TAG');
+    return {
+      line: look === null ? null : upper(look, CACHE_PLACES),
+      place: look === null ? null : lower(look, CACHE_PLACES),
+      inUse: pins.level('TAG', 8) === LEVEL_PLUS,
+      tag: tag === null ? null : lower(tag, TAG_TRITS),
+      change: pins.on('CLEAR') ? 'clears' : pins.on('DROP') ? 'drops' : pins.on('WRITE') ? 'writes' : null,
+    };
+  },
+  drive: () => undefined,
+  faces({ line, place, inUse, tag, change }) {
+    const words = { clears: 'all entries go', drops: 'this entry goes', writes: 'takes a new tag' };
+    return {
+      tag_cells: {
+        kind: 'cells',
+        reach: [60, 44],
+        row: line === null ? null : share(line, lines),
+        column: place === null ? null : share(place, CACHE_PLACES),
+        way: place === null ? null : 'read',
+        text: change ? words[change] : inUse ? `tag ${tryteText(tag)}, in use` : 'not in use',
+      },
+    };
+  },
+});
+
+export const TAG_COPY = tagCopy('CacheTagCopy', 81);
+export const SMALL_TAG_COPY = tagCopy('CacheTagCopySmall', 27);
 
 // -- The memory of the network chip ---------------------------------------------------------------------------------------
 

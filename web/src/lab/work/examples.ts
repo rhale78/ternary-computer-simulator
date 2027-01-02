@@ -278,6 +278,19 @@ const bus: Sketch = {
   ],
 };
 
+/** The half adder at the pins of the computer. */
+const pins: Sketch = {
+  parts: {
+    a: ['frompin', 0, 0, { value: 0, name: 'A' }],
+    b: ['frompin', 0, 80, { value: 1, name: 'B' }],
+    sum: ['SUM', 200, 0],
+    carry: ['CONS', 200, 100],
+    s: ['topin', 340, 0, { value: 9, name: 'S' }],
+    c: ['topin', 340, 100, { value: 10, name: 'C' }],
+  },
+  wires: ['a.Y > sum.A', 'b.Y > sum.B', 'a.Y > carry.A', 'b.Y > carry.B', 'sum.Y > s.A', 'carry.Y > c.A'],
+};
+
 export const EXAMPLES: readonly Example[] = [
   { id: 'half-adder', title: 'Half adder', about: 'Adds two trits. S is the result, C is carried to the next place. Set both switches to +: 1 + 1 = 2 is written as +-, because 3 - 1 = 2.', sketch: halfAdder },
   { id: 'full-adder', title: 'Full adder', about: 'Adds three trits: two digits and the carry from the place below. The two carries are never opposite, so ANY can join them.', sketch: fullAdder },
@@ -290,6 +303,7 @@ export const EXAMPLES: readonly Example[] = [
   { id: 'shift', title: 'Shift register', about: 'Every clock cycle moves all trits one place to the right. All flip-flops take their input at the same moment, so no trit runs through two of them at once.', sketch: shift },
   { id: 'two-adders', title: 'Ternary and binary full adder', about: 'The same plan twice. SUM matches XOR, CONS matches AND and ANY matches OR. The ternary one tells 7 sums apart, the binary one 4.', sketch: twoAdders },
   { id: 'bus', title: 'A bus with three drivers', about: 'Three senders share one wire. Switch on one driver at a time. With none the wire floats, and with two of different opinion they fight.', sketch: bus },
+  { id: 'pins', title: 'Half adder at the computer', about: 'The same half adder, but a program works it. Open the screen beside the lab and type \\SAMPLES\\TRUTH 2 2: the program puts all nine pairs of trits on A0 and A1, reads B0 and B1, and prints the truth table. Change a gate and start it again. The lab must stay open meanwhile.', sketch: pins },
 ];
 
 export const halfAdderSketch = halfAdder;

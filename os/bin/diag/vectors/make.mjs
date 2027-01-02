@@ -24,6 +24,7 @@ const trits = (n) => {
 };
 const word = (all) => all.reduceRight((sum, trit) => sum * 3n + big(trit), 0n);
 const each = (a, b, f) => word(trits(a).map((t, i) => f(t, trits(b)[i])));
+const dot = (a, b) => trits(a).reduce((all, t, i) => all + big(Number(t) * Number(trits(b)[i])), 0n);
 const count = (n) => Number(mod(n + 13n, 27n) - 13n);
 const shift = (a, n) => word(Array.from({ length: TRITS }, (_, i) => trits(a)[i - n] ?? 0));
 const turn = (a, n) => word(Array.from({ length: TRITS }, (_, i) => trits(a)[(i - n + 2 * TRITS) % TRITS]));
@@ -90,6 +91,7 @@ every(20, 'ROL', shifts, (a, b) => logic(turn(a, count(b))), carries);
 every(21, 'NTI', singles, (a, b) => logic(each(b, 0n, (x) => (x < 0 ? 1 : -1))), carries);
 every(22, 'PTI', singles, (a, b) => logic(each(b, 0n, (x) => (x > 0 ? -1 : 1))), carries);
 every(28, 'CNS', pairs, (a, b) => logic(each(a, b, (x, y) => (x === y ? x : 0))), carries);
+every(31, 'DOT', pairs, (a, b, f) => ({ r: dot(a, b), s: low(f), c: carry(f) }), carries);
 every(23, 'MUL', pairs, (a, b) => sum(a * b), carries);
 every(23, 'MUL', divisions, (a, b) => sum(a * b), carries);
 every(24, 'MULH', pairs, (a, b) => logic(high(a * b)), carries);

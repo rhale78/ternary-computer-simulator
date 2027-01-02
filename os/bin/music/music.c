@@ -58,21 +58,35 @@ static int window;
 /* When this program is killed, the kernel silences the voices. */
 static void sound(int number, int frequency)
 {
-    dos_voice(number - 1, frequency, tones[number], tones[number] == 0 ? 11 : 5);     /* a triangle is quieter than the others */
+    int soft = tones[number] == 0;
+    dos_voice(number - 1, frequency, tones[number], soft ? 11 : 5);        /* a triangle is quieter than the others */
+    if (frequency) {
+        /* Like a string that was struck: quickly softer at first, then slowly. The step that comes first stands on the right. */
+        dos_envelope(number - 1, soft ? 0t0T0000T000T00T0T : 0t0000000T000000T0, 0);
+    }
 }
+
+static int fresh = 1;                  /* nothing sounds yet */
 
 static void silence(void)
 {
     for (int i = 0; i < VOICES; i++) {
         sound(i, 0);
     }
+    fresh = 1;
 }
 
 static void sound_step(void)
 {
+    static int sounds[VOICES];         /* what is heard now; a note over several steps is struck only once */
     for (int i = 0; i < VOICES; i++) {
-        sound(i, notes[i][step] == NONE ? 0 : hertz[notes[i][step]]);
+        int frequency = notes[i][step] == NONE ? 0 : hertz[notes[i][step]];
+        if (fresh || frequency != sounds[i]) {
+            sound(i, frequency);
+        }
+        sounds[i] = frequency;
     }
+    fresh = 0;
 }
 
 /* --- the picture ------------------------------------------------------------------------------------------------------------------ */

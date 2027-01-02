@@ -1,5 +1,6 @@
 using TernarySim.Circuits;
 using TernarySim.Core;
+using TernarySim.Hardware.Cpu;
 using TernarySim.Isa;
 
 namespace TernarySim.Hardware.Tests.Cpu;
@@ -16,6 +17,7 @@ public sealed class CpuBench
 
     private readonly Queue<(int Pc, int[] Registers)> _inFlight = new Queue<(int Pc, int[] Registers)>();
     private readonly MemoryBehavior _behavior;
+    private readonly GuardSram[]? _guard;
     private readonly Queue<(long Cycle, PipelineSnapshot Snapshot)> _trace = new Queue<(long Cycle, PipelineSnapshot Snapshot)>();
     private readonly int[] _direction;
     private readonly int[] _space;
@@ -30,13 +32,15 @@ public sealed class CpuBench
     private bool _pageFaulted;
     private bool _faultIsLater;
 
-    public CpuBench(TestMemory memory, int configuration, int waitStates = 0, bool fastAdder = false, Random? randomWaits = null, bool largeCache = false)
+    public CpuBench(TestMemory memory, int configuration, int waitStates = 0, bool fastAdder = false, Random? randomWaits = null, bool largeCache = false, bool largeGuard = false)
     {
         Memory = memory;
         ReferenceMemory = memory.Clone();
         Reference = new ReferenceCpu(ReferenceMemory);
+        Reference.State.BuildGuard(largeGuard);
+        _guard = largeGuard ? new GuardSram[3] : null;
         _behavior = new MemoryBehavior(memory, waitStates, randomWaits);
-        Simulator = new CircuitSimulator(DesignFor(new CpuOptions(fastAdder, largeCache)), (InstanceNode node) => T18.CreateMacro(node) ?? _behavior);
+        Simulator = new CircuitSimulator(DesignFor(new CpuOptions(fastAdder, largeCache, LargeGuard: largeGuard)), CreateMacro);
         View = new PipelineView(Simulator, "cpu");
         _direction = Simulator.Design.Find("cpu").PortNets("RW").ToArray();
         _space = Simulator.Design.Find("cpu").PortNets("SPACE").ToArray();
@@ -63,6 +67,8 @@ public sealed class CpuBench
 
     public int Traps { get; private set; }
 
+    public int Instructions { get; private set; }
+
     /// <summary>The last cycles in words.</summary>
     public string Trace => string.Join("\n", _trace.Select(((long Cycle, PipelineSnapshot Snapshot) t) => Describe(t.Cycle, t.Snapshot)));
 
@@ -71,6 +77,16 @@ public sealed class CpuBench
     /// nobody can say whether the old or the new one runs.
     /// </summary>
     public bool NextIsUnpredictable => Reference.NextWasChanged;
+
+    private IMacroBehavior CreateMacro(InstanceNode node)
+    {
+        IMacroBehavior? behavior = T18.CreateMacro(node);
+        if (behavior is GuardSram guard)
+        {
+            _guard![PageGuard.GroupOf(node.Path)] = guard;
+        }
+        return behavior ?? _behavior;
+    }
 
     private static Design DesignFor(CpuOptions options)
     {
@@ -147,7 +163,8 @@ public sealed class CpuBench
         if (_pageFaulted && _faultIsLater)
         {
             Check(0, now.Trap ?? 0, "trap before the second page was asked for");
-            _faultIsLater = false;
+            // Without MAP the guard is asked for the second page only when Memory has the bus. A fetch that is on its way ends first, and so does a loan.
+            _faultIsLater = !Reference.WasMapped && (now.Bus == BusUse.Fetch || Simulator.Get("HLDA") > 0);
         }
         else if (_pageFaulted)
         {
@@ -188,6 +205,7 @@ public sealed class CpuBench
             Traps += now.Trap.HasValue ? 1 : 0;
             if (isInstruction)
             {
+                Instructions++;
                 _inFlight.Enqueue((now.Execute.Address, (int[])Reference.Registers.Clone()));
             }
             committed = !_pageFaulted;
@@ -237,10 +255,12 @@ public sealed class CpuBench
         Assert.Fail(Explain($"No HLT within {limit} cycles."));
     }
 
-    /// <summary>Raises HOLD and runs until the chip lets go.</summary>
+    /// <summary>Raises STOP and runs until the pipeline is empty.</summary>
     public void Drain(int limit = 500)
     {
-        Simulator.Set("HOLD", 1);
+        // A chip that still has the bus would keep the last store waiting.
+        Simulator.Set("HOLD", -1);
+        Simulator.Set("STOP", 1);
         for (int i = 0; i < limit; i++)
         {
             if (Step().Held)
@@ -249,12 +269,12 @@ public sealed class CpuBench
                 return;
             }
         }
-        Assert.Fail(Explain("HLDA never came."));
+        Assert.Fail(Explain("STOPPED never came."));
     }
 
     public void Release()
     {
-        Simulator.Set("HOLD", -1);
+        Simulator.Set("STOP", -1);
     }
 
     /// <summary>
@@ -265,7 +285,7 @@ public sealed class CpuBench
     {
         Drain();
         CpuState state = new CpuState();
-        T18.Store(Simulator, "cpu", state);
+        T18.Store(Simulator, "cpu", state, _guard);
         CpuState expected = Reference.State;
         Assert.Equal(expected.Registers, state.Registers);
         Check(expected.Pc, state.Pc, "PC after draining");
@@ -278,7 +298,7 @@ public sealed class CpuBench
         Simulator.Step();
         Simulator.Set("CFLUSH", -1);
         Assert.True(View.Read().Held);
-        T18.Load(Simulator, "cpu", state);
+        T18.Load(Simulator, "cpu", state, _guard);
         Assert.True(View.Read().Held);
         Release();
     }
@@ -288,7 +308,7 @@ public sealed class CpuBench
     {
         Drain();
         state.CopyTo(Reference.State);
-        T18.Load(Simulator, "cpu", state);
+        T18.Load(Simulator, "cpu", state, _guard);
         CheckSpecials();
         _ignoredFor = 0;
         Release();
@@ -308,7 +328,7 @@ public sealed class CpuBench
     {
         CpuState expected = Reference.State;
         CpuState actual = new CpuState();
-        T18.Store(Simulator, "cpu", actual);
+        T18.Store(Simulator, "cpu", actual, _guard);
         Check(expected.Flags, actual.Flags, "FLAGS");
         Check(expected.Epc, actual.Epc, "EPC");
         Check(expected.Efl, actual.Efl, "EFL");
@@ -319,9 +339,15 @@ public sealed class CpuBench
         Check(expected.Scratch1, actual.Scratch1, "SCR1");
         Check(string.Join(' ', expected.Guard), string.Join(' ', actual.Guard), "the page guard");
         Check(expected.GuardNext, actual.GuardNext, "NEXT of the page guard");
-        Check(string.Join(' ', expected.Frames), string.Join(' ', actual.Frames), "the frames of the page guard");
+        // A reset empties the entries of the large guard and leaves the frames in their memory cells, where nobody asks for them any more.
+        Check(string.Join(' ', FramesInUse(expected)), string.Join(' ', FramesInUse(actual)), "the frames of the page guard");
         Check(expected.Frame, actual.Frame, "FRAME of the page guard");
         Check(expected.Halted ? 1 : 0, actual.Halted ? 1 : 0, "HALTED");
+    }
+
+    private IEnumerable<int> FramesInUse(CpuState state)
+    {
+        return state.Frames.Select((int frame, int i) => _guard is null || state.Guard[i] != CpuState.NoPage ? frame : 0);
     }
 
     private void CheckWrites()
@@ -367,7 +393,7 @@ public sealed class CpuBench
     {
         Demand(!Simulator.HasConflict, "Two drivers fight on the data bus.");
         int direction = Simulator.Read(_direction);
-        Demand(!now.Held || direction == 0, "The bus is in use while HLDA is +.");
+        Demand(!now.Held || direction == 0, "The bus is in use while STOPPED is +.");
         Demand(Simulator.Read(_space) != 0, "SPACE has no meaning.");
     }
 
@@ -429,8 +455,8 @@ public sealed class CpuBench
         Sig data = b.Wire("data_bus", 27);
         Sig ready = b.Wire("ready", 1, NetRole.Control, true);
         ModuleInstance cpu = b.Add(T18.Build(options), "cpu",
-            ("READY", ready), ("IRQ", b.Input("IRQ", 1, NetRole.Control, true)), ("VEC", b.Input("VEC", 4)), ("HOLD", b.Input("HOLD", 1, NetRole.Control, true)),
-            ("CFLUSH", b.Input("CFLUSH", 1, NetRole.Control, true)), ("CFG", b.Input("CFG", 5)), ("D", data));
+            ("READY", ready), ("IRQ", b.Input("IRQ", 1, NetRole.Control, true)), ("VEC", b.Input("VEC", 4)), ("HOLD", b.Input("HOLD", 1, NetRole.Control, true)), ("STOP", b.Input("STOP", 1, NetRole.Control, true)),
+            ("CFLUSH", b.Input("CFLUSH", 1, NetRole.Control, true)), ("CDROP", b.Input("CDROP", 1, NetRole.Control, true)), ("CFG", b.Input("CFG", 5)), ("D", data));
         MacroDef memory = new MacroDef("BenchMemory",
         [
             new PortDef("A", PortDirection.In, 18), new PortDef("RW", PortDirection.In), new PortDef("SIZE", PortDirection.In), new PortDef("SPACE", PortDirection.In, 1, NetRole.Control, true),
@@ -439,6 +465,7 @@ public sealed class CpuBench
         ModuleInstance ram = b.Add(memory, "memory", ("A", cpu["A"]), ("RW", cpu["RW"]), ("SIZE", cpu["SIZE"]), ("SPACE", cpu["SPACE"]), ("D", data));
         b.Drive(ready, ram["READY"]);
         b.Output("HLDA", cpu["HLDA"]);
+        b.Output("STOPPED", cpu["STOPPED"]);
         b.Output("HALTED", cpu["HALTED"]);
         b.Output("RETIRE", cpu["RETIRE"]);
         return b.Build();

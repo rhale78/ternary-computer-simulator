@@ -80,11 +80,11 @@ Memory for programs, in trytes
 
 Map of the memory: digits are the last digit of the pid, dots are free or data
 ······························································55444443333322222
-The upper RAM, where programs are slower
+The upper RAM
 ···············································································
 ```
 
-`largest free block` is the one to look at when a program cannot be started: memory may be free in total and still be cut into pieces too small for it. Memory comes in two blocks. The **RAM** is used first. What does not fit there goes to the **upper RAM**, which is larger, but the caches do not keep it: a program that lands there is 1.5 to 3 times slower. (Unless you switch on **Large caches** in **Hardware**: then it is as fast as in the RAM.) The map at the bottom draws the memory from low addresses to high ones: dots are free, the digits show who sits where. In this run the programs sit in the high part of the memory and the low part is free. (The kernel's own part is *not* in the list; it has its own number: `the kernel uses`.) The same numbers, as a picture, are in the **Operating system** view of the web page.
+`largest free block` is the one to look at when a program cannot be started: memory may be free in total and still be cut into pieces too small for it. Memory comes in two blocks. The **RAM** is used first. What does not fit there goes to the **upper RAM**, which is larger and just as fast. (Only when you switch off **Large caches** in **Hardware** is a program there 1.8 to 2.7 times slower, because the small ones do not keep the upper RAM.) The map at the bottom draws the memory from low addresses to high ones: dots are free, the digits show who sits where. In this run the programs sit in the high part of the memory and the low part is free. (The kernel's own part is *not* in the list; it has its own number: `the kernel uses`.) The same numbers, as a picture, are in the **Operating system** view of the web page.
 
 ## MUTEX
 

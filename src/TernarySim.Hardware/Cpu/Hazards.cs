@@ -24,12 +24,14 @@ internal static class Hazards
             Doc = "A register is written three stages after it is computed. In between, the register file holds the old value. There are two ways out.\n\n"
                 + "**Waiting.** Decode holds the instruction until the value has arrived in Writeback. Always right, but it costs up to two cycles per dependency.\n\n"
                 + "**Forwarding.** The value already exists in the Memory or Writeback stage, so Execute takes it from there. "
-                + "Only a load that is used by the very next instruction still costs one cycle, because its value does not exist before Memory has read it.\n\n"
+                + "Only a load that is used by the very next instruction still costs one cycle, because its value does not exist before Memory has read it. The same is true of the second result of MULW and DIVM and of the sum of DOT, which take the way of a loaded word.\n\n"
                 + "The FWD switch in CFG selects between the two, so you can see the difference.",
         };
         Sig forwarding = b.Input("FORWARDING", 1, NetRole.Control, true);
-        Sig loads = b.Input("X_LOADS", 1, NetRole.Control, true);
+        Sig isLoad = b.Input("X_LOADS", 1, NetRole.Control, true);
         Writer execute = ReadWriter(b, "X");
+        // Whoever writes a base register as well has its value for rd only behind Memory, and so has DOT, whose SIZE is +.
+        Sig loads = b.Or("comes_late", isLoad, execute.WritesBase, b.Gate(Gates.IsPlus, "adds_trits", b.Input("X_SIZE", 1, NetRole.Control)));
         Writer memory = ReadWriter(b, "M");
         Writer writeback = ReadWriter(b, "W");
         Sig[] busy = new Sig[2];

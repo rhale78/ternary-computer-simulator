@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using TernarySim.Storage;
 using TernarySim.SystemImage.Tests.Shell;
+using TernarySim.Toolchain;
 
 namespace TernarySim.SystemImage.Tests.Network;
 
@@ -95,6 +96,121 @@ public sealed class ServerTests
         Assert.StartsWith("HTTP/1.0 500 This file has trytes that are no bytes", answers[8]);
         Assert.Contains("10.18.0.2  200  GET /A.TXT HTTP/1.0", group.Stations[0].Screen);
         Stop(group, 1);
+    }
+
+    /// <summary>A program in the directory PROGRAM writes the page. It gets the way of asking, the question, and what was sent.</summary>
+    [Fact]
+    public void Httpd_runs_a_program_for_a_page()
+    {
+        string echo = """
+            #include <stdio.h>
+            int main(int argc, char **argv) {
+                char line[200];
+                printf("<p>%d %s [%s]", argc, argv[1], argv[2]);
+                while (fgets(line, 200, stdin)) printf("(%s)", line);
+                printf("\n");
+                return argv[2][0] == 'b';
+            }
+            """;
+        string plain = "#include <stdio.h>\nint main(void) { printf(\"no page, a text\"); return 0; }";
+        string program = Head + "int main(void) {\n" + Fetch("/program/echo?x=1&y=%41+b") + Fetch("/PROGRAM/ECHO.EXE") + Fetch("/program/plain") + Fetch("/program/echo?bad") + Fetch("/program/echo", "HEAD")
+            + "    ask(80, \"POST /program/echo?q HTTP/1.0\\r\\ncontent-length: 7\\r\\n\\r\\nname=Zo\"); puts(b); puts(\"=====\");\n"
+            + "    ask(80, \"POST /program/echo HTTP/1.0\\r\\n\\r\\n\"); puts(b); puts(\"=====\");\n"
+            + "    ask(80, \"POST /program/echo HTTP/1.0\\r\\nContent-Length: 99999999999\\r\\n\\r\\n\"); puts(b); puts(\"=====\");\n"
+            + "    ask(80, \"POST /A.TXT HTTP/1.0\\r\\nContent-Length: 1\\r\\n\\r\\nx\"); puts(b); puts(\"=====\");\n"
+            + Fetch("/A.TXT") + "return 0; }";
+        NetworkGroup group = Pair(
+            ShellSystem.Boot((@"C:\W\A.TXT", "a"), (@"C:\W\PROGRAM\ECHO.EXE", echo), (@"C:\W\PROGRAM\PLAIN.EXE", plain)),
+            ShellSystem.Boot((@"C:\T\C.EXE", program)), "httpd c:\\w /p", "Everybody on the network can read");
+        group.Run(2, @"\t\c > c:\t\out.txt", 6_000_000_000);
+        string[] answers = Output(group);
+        Assert.StartsWith("HTTP/1.0 200 OK\n", answers[0]);
+        Assert.Contains("Content-Type: text/html; charset=utf-8\n", answers[0]);
+        Assert.Contains("Cache-Control: no-store\n", answers[0]);
+        Assert.Contains("\n\n<p>3 GET [x=1&y=%41+b]\n", answers[0]);
+        Assert.Contains("\n\n<p>3 GET []\n", answers[1]);
+        Assert.Contains("Content-Type: text/plain; charset=utf-8\n", answers[2]);
+        Assert.Contains("\n\nno page, a text\n", answers[2]);
+        Assert.StartsWith("HTTP/1.0 500 The program has failed\n", answers[3]);
+        Assert.StartsWith("HTTP/1.0 200 OK\n", answers[4]);
+        Assert.DoesNotContain("HEAD", answers[4]);
+        Assert.Contains("\n\n<p>3 POST [q](name=Zo)\n", answers[5]);
+        Assert.StartsWith("HTTP/1.0 411 ", answers[6]);
+        Assert.StartsWith("HTTP/1.0 413 ", answers[7]);
+        Assert.StartsWith("HTTP/1.0 405 ", answers[8]);
+        Assert.EndsWith("\n\na\n", answers[9]);
+        Stop(group, 1);
+    }
+
+    /// <summary>The program of the second computer needs a library that only the first one has: docs/spec/14-shared-libraries.md.</summary>
+    [Fact]
+    public void A_missing_library_comes_from_another_computer()
+    {
+        SharedLibrary library = StoreTests.Version("2.0.0");
+        NetworkGroup group = Pair(
+            ShellSystem.Boot(volume => volume.WriteFile(StoreTests.PathOf(library), library.File.ToTrytes())),
+            ShellSystem.Boot(volume => volume.WriteFile(@"C:\T\HELLO.EXE", StoreTests.Hello(library))), @"httpd c:\store", "Everybody on the network can read");
+        Assert.Contains("nowhere to be found", group.Run(2, @"\t\hello", 2_000_000_000), StringComparison.Ordinal);
+        Assert.Contains("What is missing comes from 1", group.Run(2, "store from 1", 2_000_000_000), StringComparison.Ordinal);
+        string answer = group.Run(2, @"\t\hello", 4_000_000_000);
+        Assert.Contains("STDC 2.0.0 is in the store now", answer, StringComparison.Ordinal);
+        Assert.Contains("good day", answer, StringComparison.Ordinal);
+        Assert.Equal(library.File.ToTrytes(), group.Stations[1].CheckedVolume().ReadFile(StoreTests.PathOf(library)));
+        Stop(group, 1);
+    }
+
+    /// <summary>Only a program that lies in the directory itself, only by its name, and only when the owner has said /P.</summary>
+    [Fact]
+    public void Httpd_runs_nothing_else()
+    {
+        string evil = "#include <stdio.h>\nint main(void) { printf(\"RAN\"); return 0; }";
+        string[] urls =
+        [
+            "/program/sub/deep", "/program/../out", "/program/..%5Cout", "/program/%2e%2e/out", "/program/c:%5Cout", "/out", "/out.exe", "/program/note.txt", "/program/echo.", "/program/dir", "/program/ver",
+            "/program/hidden", "/program/sub", "/program/a%20b", "/program/con", "/program/echo.exe/", "/program/echo/x", "/program", "/program/",
+        ];
+        string ask = string.Concat(urls.Select((string url) => $"    ask(80, \"GET {url} HTTP/1.0\\r\\n\\r\\n\"); if (strstr(b, \"RAN\") || !strncmp(b, \"HTTP/1.0 200\", 12)) printf(\"{url.Replace("%", "%%")} -> %.80s\\n\", b);\n"));
+        string program = Head + "int main(void) {\n" + ask + "    puts(\"done\"); return 0; }";
+        string single = Head + "int main(void) {\n" + Fetch("/program/echo") + "return 0; }";
+        NetworkGroup group = Pair(
+            ShellSystem.Boot((@"C:\OUT.EXE", evil), (@"C:\W\OUT.EXE", evil), (@"C:\W\PROGRAM\ECHO.EXE", evil), (@"C:\W\PROGRAM\HIDDEN.EXE", evil), (@"C:\W\PROGRAM\SUB\DEEP.EXE", evil), (@"C:\W\PROGRAM\NOTE.TXT", "a")),
+            ShellSystem.Boot((@"C:\T\C.EXE", program), (@"C:\T\S.EXE", single)), @"attrib +h c:\w\program\hidden.exe", ">");
+        group.Stations[0].Session.Type("httpd c:\\w /p\n");
+        group.Expect(1, "PROGRAM");
+        Assert.Equal("done", group.Run(2, @"\t\c", 8_000_000_000).Trim());
+        Stop(group, 1);
+        group.Expect(1, "^C");
+        group.Stations[0].Session.Type("cls\nhttpd c:\\w\n");
+        group.Expect(1, "Everybody on the network can read");
+        Assert.DoesNotContain("RAN", group.Run(2, @"\t\s", 4_000_000_000));
+    }
+
+    /// <summary>A page that never ends must not hold the server for ever, and must not fill its disk.</summary>
+    [Fact]
+    public void Httpd_ends_a_program_that_does_not_come_to_an_end()
+    {
+        string program = Head + "int main(void) {\n" + Fetch("/program/loop") + Fetch("/program/flood") + Fetch("/A.TXT") + "return 0; }";
+        NetworkGroup group = Pair(
+            ShellSystem.Boot((@"C:\W\A.TXT", "a"), (@"C:\W\PROGRAM\LOOP.EXE", "int main(void) { while (1) ; }"),
+                (@"C:\W\PROGRAM\FLOOD.EXE", "#include <stdio.h>\nint main(void) { while (1) printf(\"0123456789012345678901234567890123456789\"); }")),
+            ShellSystem.Boot((@"C:\T\C.EXE", program)), "httpd c:\\w /p", "Everybody on the network can read");
+        group.Run(2, @"\t\c > c:\t\out.txt", 6_000_000_000);
+        string[] answers = Output(group);
+        Assert.StartsWith("HTTP/1.0 504 The program took too long\n", answers[0]);
+        Assert.StartsWith("HTTP/1.0 500 The page of the program is too long\n", answers[1]);
+        Assert.EndsWith("\n\na\n", answers[2]);
+        Stop(group, 1);
+        group.Expect(1, "^C");
+        string running = group.Run(1, "ps");
+        Assert.DoesNotContain("LOOP", running);
+        Assert.DoesNotContain("FLOOD", running);
+        Assert.DoesNotContain("$$$", group.Run(1, @"dir c:\"));
+    }
+
+    private static string[] Output(NetworkGroup group)
+    {
+        return group.Stations[1].CheckedVolume().ReadFile(@"C:\T\OUT.TXT") is short[] trytes
+            ? string.Concat(trytes.Select(c => (char)c)).Replace("\r", "").Split("=====\n") : [];
     }
 
     [Fact]

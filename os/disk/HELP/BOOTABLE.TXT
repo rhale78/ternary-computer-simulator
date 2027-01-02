@@ -1,0 +1,21 @@
+BOOTABLE program.EXE [target] [/B] [/R] [/A address]
+
+Makes a disk, or a ROM, that starts your program when the computer is
+switched on. TernDOS is not on it. ASM and CC make the program.
+
+  BOOTABLE HELLO.EXE             makes HELLO.TFS, a small disk. The ROM starts
+                                 HELLO from it. Programs in C work, too: the
+                                 ROM has text, keys, time, sound and sectors
+  BOOTABLE HELLO.EXE H:\A.TFS    the same as a file on drive H
+
+  /B   the boot sector loads the program, and nothing else is there. For
+       programs in assembly that do everything themselves
+  /R   makes HELLO.TRYTES, a ROM in place of the BIOS. Also without anything
+  /A   with /B or /R: the address of the program. Without it 1000
+
+The disk in this computer stays as it is. To start the new one, put it on
+drive H, and on the host:
+
+  tern run HELLO.TFS             or    tern run --rom HELLO.TRYTES
+
+To try a program first: put it into C:\BOOT, then RESTART /M.

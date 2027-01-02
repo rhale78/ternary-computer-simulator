@@ -1,6 +1,8 @@
 // Records real cycles of small programs for the tests: node web/src/datapath/fixture/record.mjs <server url> <out.json>
 // Every program is placed in RAM of a private server and stepped cycle by cycle.
 // Run it twice on the same server: the tests expect the caches as the first run leaves them.
+// 2027-01-01: all films but `lent` are still those of 2026-12-25, with the two renamed wires. Since then a machine that stands still has the next
+// instruction in Execute already, so new recordings begin two cycles later, and some tests look at just these two.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { decodeFrame, asBytes, asJson } from '../../net/frames.ts';
 import { findPlaces, MODULES, readLevels } from '../model/signals.ts';
@@ -17,6 +19,8 @@ const PROGRAMS = {
   waiting: { cycles: 16, source: 'MOV SP, 61000\nMOV A, 7\nPUSH A\nMUL A, 6\nHLT' },
   corners: { cycles: 44, source: 'MOV X, 60901\nMOV D, 1000000\nSTT [X], D\nLD X, [X]+\nMOV A, -5\nCMP A, 9\nBR3 one, two\nNOP\none: ADC A, 4\nMFS B, CFG\nMTS CFG, B\ntwo: NOP\nHLT' },
   late: { cycles: 34, key: 7, source: 'MOV A, 3\nEI\nagain: MUL A, 5\nADD A, 1\nJMP again\nRETI' },
+  // The block mover has the bus while a loop from the cache goes on, until a store needs the bus too.
+  lent: { cycles: 96, source: 'MOV A, 62000\nOUT -8, A\nMOV A, 63000\nOUT -7, A\nMOV A, 9\nOUT -6, A\nMOV X, 60950\nMOV A, 1\nOUT -9, A\nADD B, 1\nADD B, 2\nADD B, 3\nMOV A, 9\nOUT -6, A\nMOV A, 1\nOUT -9, A\nST [X], B\nADD B, 1\nHLT' },
   unpiped: { cycles: 25, cfg: 0, source: 'MOV A, 5\nADD A, 1\nMOV B, A\nHLT' },
   // An ordinary program (mode +) with the page guard on: a page the guard does not know, one that is only for reading, and HLT.
   // The guard keeps its entries from one recording to the next, so the first two must not share a page.

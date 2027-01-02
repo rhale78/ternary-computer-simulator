@@ -55,7 +55,7 @@ export const DOTS: Lesson[] = [
         title: 'The shape of a letter',
         text: `The address brings three trytes out of the video memory: a character, its colours, and the next character. The character memory knows nine dots for each line of its shape.
 
-          The part **style** comes behind it. A few gates underline a letter, make it bold or dim, turn it round, or hide it for a moment so that it blinks. The letter in memory stays the
+          The part **style** comes behind it. A few gates underline a letter or strike it through, lean it, make it bold or dim, turn it round, or hide it for a moment so that it blinks. The letter in memory stays the
           same.`,
         task: {
           text: 'Open the part style of the video chip.',

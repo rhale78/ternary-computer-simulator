@@ -198,7 +198,7 @@ static struct node *parse_name(void)
     }
     if (name->text[0] == '_' && name->text[1] == '_') {
         static const char *builtins[] = {
-            "__in", "__out", "__syscall", "__trit", "__nti", "__pti", "__cons", "__mulh", "__swap", NULL
+            "__in", "__out", "__syscall", "__trit", "__nti", "__pti", "__cons", "__dot", "__mulh", "__swap", NULL
         };
         for (int i = 0; builtins[i]; i++) {
             if (strcmp(builtins[i], name->text) == 0) {

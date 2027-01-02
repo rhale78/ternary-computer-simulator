@@ -193,7 +193,26 @@ internal sealed unsafe partial class TimingModel
             data += Count(Math.Max(first, got1), Math.Min(last, got1 + _waits + _more1 - 1));
             Take(execute1 + 1, Math.Min(last, got1 + _waits + _more1 - 1), ready, begin, ref lost, ref blocked, ref reading);
         }
-        causes[(int)CycleCause.Bus] += bus + blocked;
+        long lent = 0;
+        if (_lentUntil > first)
+        {
+            // What would be waiting for the bus is waiting for the chip that has borrowed it. A second loan can follow after a few cycles.
+            foreach ((long lentFrom, long lentUntil) in (ReadOnlySpan<(long, long)>)[(_lentFrom, _lentUntil), _lentBefore])
+            {
+                long Lent(long from, long to) => Count(Math.Max(from, lentFrom), Math.Min(to, lentUntil - 1));
+                lent += Lent(first, Math.Min(last, _busWait3)) + (holds2 ? Lent(Math.Max(first, wants2), Math.Min(last, got2 - 1)) : 0)
+                    + (got1 != long.MaxValue ? Lent(execute1 + 1, Math.Min(last, got1 - 1)) : 0);
+                long from = Math.Max(Math.Max(begins, ready), lentFrom);
+                long to = Math.Min(Math.Min(last, begin - 1), lentUntil - 1);
+                long waits = Count(from, to);
+                waits -= holds2 ? Count(Math.Max(from, Math.Max(begins, wants2)), Math.Min(to, got2 + _waits + _more2 - 1)) : 0;
+                waits -= _extra1 != 0 ? Count(Math.Max(from, execute1 - _extra1), Math.Min(to, execute1 - 1)) : 0;
+                waits -= got1 != long.MaxValue ? Count(Math.Max(from, execute1 + 1), Math.Min(to, got1 + _waits + _more1 - 1)) : 0;
+                lent += waits;
+            }
+        }
+        causes[(int)CycleCause.Lent] += lent;
+        causes[(int)CycleCause.Bus] += bus + blocked - lent;
         causes[(int)CycleCause.Data] += data;
         causes[(int)CycleCause.MulDiv] += slow;
         causes[(int)lostBy] += lost;

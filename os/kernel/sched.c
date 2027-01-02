@@ -20,11 +20,15 @@ int ticks;
 int need_resched;       /* somebody else should run as soon as we are back at a program */
 int kstack_top;         /* read by trap_entry */
 int running_pid;        /* the program, whichever of its threads it is; read by page_missing */
+int stack_low;          /* stackfloor and stacktop of the running process, at hand for trap_entry */
+int stack_high;
+struct proc *proc_end = &proctab[1];    /* behind the last line of the table that was ever used. Nobody has to look further */
 
+static int guarded_pid;                 /* whose pages are in the page guard */
 static int next_pid;
 static struct proc *woken[NPROC];       /* they come before the turn, the last one first ... */
 static int woken_count;                 /* ... until they sleep again or have no ticks left */
-static struct proc *turn = proctab;     /* whose turn it is among those that are ready */
+static struct proc *turn = &proctab[1]; /* whose turn it is among those that are ready */
 
 static void name_lock(struct lock *l, char *name)
 {
@@ -113,6 +117,7 @@ struct proc *proc_new(char *name, int console)
     if (stack == 0) stack = kalloc(KSTACK);
     p->kstack = stack;
     *(int *)stack = 12345;                      /* a mark that a stack overflow would destroy */
+    if (p >= proc_end) proc_end = p + 1;
     do {
         p->pid = next_pid++;
         if (next_pid > 9841) next_pid = 2;
@@ -186,12 +191,13 @@ static struct proc *pick_next(void)
     }
     p = turn;
     if (p->state == PROC_READY && p->slice > 0 && p->pid) return p;
-    for (int i = 0; i < NPROC; i++) {
+    struct proc *last = p;
+    do {
         p++;
-        if (p == &proctab[NPROC]) p = &proctab[1];
+        if (p >= proc_end) p = &proctab[1];
         p->slice = SLICE;
         if (p->state == PROC_READY) return turn = p;
-    }
+    } while (p != last);
     p = win_early();                            /* nobody wants to run: a good time to bring windows up to date */
     if (p != NULL) return p;
     return &proctab[0];
@@ -209,15 +215,39 @@ void schedule(void)
     next->state = PROC_RUNNING;
     if (next == old) return;
     if (old->pid && *(int *)old->kstack != 12345) panic("Kernel stack overflow in process", old->pid);
+    struct proc *program = next->leader;
+    struct proc *before = old->leader;
+    int *own = before->own;
+    if (own) old->own_value = *own;
     current = next;
-    sharing = next->leader->threads;
+    sharing = program->threads;
     kstack_top = next->kstack + KSTACK;
-    running_pid = next->leader->pid;
-    if (old->leader->own) old->own_value = *old->leader->own;
-    if (next->leader->own) *next->leader->own = next->own_value;
-    if (next->leader->me) *next->leader->me = next == next->leader ? MAIN_THREAD : next->pid;
-    if (next->pid) announce(3, next->leader, next->name);
+    stack_low = next->stackfloor;
+    stack_high = next->stacktop;
+    if (program->base) {
+        int pid = program->pid;
+        running_pid = pid;
+        own = program->own;
+        if (own) *own = next->own_value;
+        own = program->me;
+        if (own) *own = next == program ? MAIN_THREAD : next->pid;
+        if (pid != guarded_pid) {               /* 2027-01-01: every switch emptied the guard. Asleep or in turn with its own threads, a program keeps its pages */
+            guarded_pid = pid;
+            guard_clear();
+            for (struct binding *b = BINDINGS(program); b->library; b++) *b->word = b->variables;
+        }
+    }
+    if (next->pid) announce_now(3, program, next->name);
     context_switch(&old->ksp, next->ksp);
+}
+
+/* Would anybody use the time while this one sleeps? */
+int others_ready(void)
+{
+    for (struct proc *p = &proctab[1]; p < proc_end; p++) {
+        if (p->state == PROC_READY && p != current) return 1;
+    }
+    return 0;
 }
 
 void yield(void)
@@ -282,7 +312,8 @@ void wake(struct proc *p)
 void wakeup(void *channel)
 {
     int f = irq_off();
-    for (struct proc *p = proctab; p < &proctab[NPROC]; p++) {
+    struct proc *end = proc_end;
+    for (struct proc *p = proctab; p < end; p++) {
         if (p->channel == (int)channel && (p->state == PROC_SLEEPING || p->state == PROC_WAITING)) wake(p);
     }
     irq_restore(f);
@@ -296,7 +327,7 @@ static void wake_one(void *channel)
     struct proc *p = current;
     for (int i = 0; i < NPROC; i++) {
         p++;
-        if (p == &proctab[NPROC]) p = proctab;
+        if (p >= proc_end) p = proctab;
         if (p->state == PROC_SLEEPING && p->channel == (int)channel) {
             wake(p);
             break;
@@ -311,7 +342,8 @@ void timer_tick(int from_user)
     ticks++;
     current->ticks++;
     note_run(current);
-    for (struct proc *p = &proctab[1]; p < &proctab[NPROC]; p++) {
+    struct proc *end = proc_end;
+    for (struct proc *p = &proctab[1]; p < end; p++) {
         if (p->state == PROC_SLEEPING && p->wake_at && p->wake_at <= ticks) wake(p);
     }
     if (current->slice > 0) current->slice--;
@@ -416,8 +448,10 @@ void proc_exit(int code, int cut_short)
     delete_temporaries(p->pid);
     pins_leave(p->pid);
     voices_leave(p->pid);
+    watch_leave(p->pid);
     if (__trit(p->uses, 0) == 1) con_setmode(&consoles[p->console], 0);
     if (consoles[p->console].mouse_user == p->pid) consoles[p->console].mouse_user = 0;
+    if (__trit(p->uses, 1) == 1) consoles[p->console].writers--;
     con_forget_line(&consoles[p->console], p->pid);
     leave_children(p->pid);
     if (mem_repair(&user_heap, p->pid)) {
@@ -425,6 +459,7 @@ void proc_exit(int code, int cut_short)
         con_puts(&consoles[p->console], " wrote outside the memory it was given.\n");
     }
     mem_free_owner(&user_heap, p->pid);
+    library_leave(BINDINGS(p));
     irq_off();
     announce(2, p, p->name);
     p->state = p->parent ? PROC_ENDED : 0;      /* without a parent nobody will ask for the code */

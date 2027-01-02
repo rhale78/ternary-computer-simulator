@@ -421,7 +421,15 @@ public class MemoryFuzzTests
         {
             return null;
         }
-        CProgram.Result fast = CProgram.Run(text, true, limit: 6_000_000);
+        CProgram.Result fast = plain;
+        foreach ((bool optimize, int inline, bool shared) in CProgram.Levels.Skip(1))
+        {
+            fast = CProgram.Run(text, optimize, limit: 6_000_000, inline: inline, shared: shared);
+            if (plain.Output != fast.Output)
+            {
+                break;
+            }
+        }
         if (plain.Output == fast.Output)
         {
             return null;

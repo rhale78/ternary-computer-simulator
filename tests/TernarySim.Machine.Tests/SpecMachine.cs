@@ -13,7 +13,7 @@ internal sealed class SpecMachine
     private const int RegionSize = 1594323; // 3^13
 
     private readonly Queue<int> _keys = new();
-    private readonly (int Page, bool MayWrite, int Frame)?[] _pages = new (int, bool, int)?[27];
+    private readonly (int Page, bool MayWrite, int Frame)?[] _pages = new (int, bool, int)?[81];
     private int _pending;
     private int _enabled;
     private int _levels;
@@ -49,10 +49,13 @@ internal sealed class SpecMachine
     /// <summary>The frame for the next entry, 12 trits.</summary>
     public int Frame { get; private set; }
 
+    /// <summary>27 sets of three instead of nine.</summary>
+    public bool HasLargeGuard { get; init; }
+
     /// <summary>The frames of the entries that are in use; the others do not matter.</summary>
     public bool HasFrames(int[] frames)
     {
-        return Enumerable.Range(0, 27).All((int i) => _pages[i] is not (int, bool, int frame) || frame == frames[i]);
+        return Enumerable.Range(0, _pages.Length).All((int i) => _pages[i] is not (int, bool, int frame) || frame == frames[i]);
     }
 
     private bool IsMapped => Mode >= 0 && Trit(Cfg, 6) > 0;
@@ -107,6 +110,12 @@ internal sealed class SpecMachine
     /// <summary>When the instruction that follows asks its port or the cycle counter. The pipeline decides that, and this model has none.</summary>
     public long AccessCycle { get; set; }
 
+    /// <summary>
+    /// The instruction before was an OUT that has switched on a line which was asking already, and the next one had left Decode by then. It runs first.
+    /// The pipeline decides that, too. The gates and the fast engine agree about it (InterruptAtWorkTests).
+    /// </summary>
+    public bool RequestIsLate { get; set; }
+
     /// <summary>Lets the timer run up to this cycle, if it is not already further.</summary>
     public void PassTime(long cycle)
     {
@@ -157,7 +166,7 @@ internal sealed class SpecMachine
                 return;
             }
         }
-        if (I > 0 && Irq != 0)
+        if (I > 0 && Irq != 0 && !RequestIsLate)
         {
             if (!Halted && coming is { Op: Op.Hlt, Form: Form.R })
             {
@@ -324,7 +333,7 @@ internal sealed class SpecMachine
         public int Page { get; } = page;
     }
 
-    /// <summary>A word belongs to the page of its first tryte, but a mapped program needs the pages of both.</summary>
+    /// <summary>Both trytes of a word need a page. Until 2026-12-31 only a mapped program needed the second one.</summary>
     private void Guard(int address, bool writes, int size = 2)
     {
         if (Mode < 0 || (Trit(Cfg, 5) <= 0 && !IsMapped))
@@ -340,6 +349,15 @@ internal sealed class SpecMachine
             }
             return;
         }
+        Judge(address, writes);
+        if (size == 2)
+        {
+            Judge(Wrap(address + 1), writes);
+        }
+    }
+
+    private void Judge(int address, bool writes)
+    {
         int page = (address - LowTrits(address, 6)) / 729;
         (int Page, bool MayWrite, int)?[] found = _pages.Where(((int Page, bool, int)? p) => p?.Page == page).ToArray();
         if (found.Length == 0)
@@ -477,6 +495,24 @@ internal sealed class SpecMachine
                 Store(R[s], value, size);
                 return;
             }
+            case Op.Mulw:
+            case Op.Divm:
+            {
+                if (i.Op == Op.Divm && R[d] == 0)
+                {
+                    Traps++;
+                    Trap(-2, here);
+                    return;
+                }
+                (long first, long second) = (R[s], R[d]);
+                int whole = i.Op == Op.Divm ? (int)(first / second) : Wrap(first * second);
+                int rest = (int)(i.Op == Op.Divm ? first % second : ((first * second) - whole) / T3.WordMod);
+                R[s] = rest;
+                R[d] = whole;
+                S = Math.Sign(rest);
+                C = 0;
+                return;
+            }
             case Op.In:
                 PassTime(AccessCycle);
                 R[d] = In(i.Form == Form.R ? R[s] : i.Imm, d);
@@ -582,9 +618,10 @@ internal sealed class SpecMachine
                 }
                 else
                 {
-                    // The groups take turns. A new page drives out the one of its group whose number has the same low two trits.
+                    // The groups take turns. A new page drives out the one of its group whose number has the same low two trits, in the large guard the low three.
                     int page = (value - LowTrits(value, 6)) / 729;
-                    _pages[13 + (9 * NextGroup) + LowTrits(page, 2)] = (page, Trit(value, 0) > 0, Frame);
+                    int place = HasLargeGuard ? 40 + (27 * NextGroup) + LowTrits(page, 3) : 13 + (9 * NextGroup) + LowTrits(page, 2);
+                    _pages[place] = (page, Trit(value, 0) > 0, Frame);
                     NextGroup = NextGroup == 1 ? -1 : NextGroup + 1;
                 }
                 break;
@@ -626,7 +663,7 @@ internal sealed class SpecMachine
             case 64:
                 return _hostRequest;
         }
-        if (port is (>= 29 and <= 103) or (>= 113 and <= 121) or (>= -13 and <= 4))
+        if (port is (>= 29 and <= 121) or (>= -13 and <= 4))
         {
             UnknownInput = register;
         }

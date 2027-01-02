@@ -173,7 +173,7 @@ const WHY: Readonly<Record<string, Why>> = {
     no: unless(3, (moment) => (loads(moment) ? 'the loaded value counts instead' : `${who(moment, 3)} has no result`)),
   },
   return: { yes: () => 'RET sends the PC back to the caller', no: unless(3, (moment) => (is(moment, 'core/executeMemory.RET') ? 'the return address has not arrived yet' : 'there is no RET in Memory')) },
-  'cache-bus': { yes: () => 'Memory has the bus', no: (moment) => (trit(moment, 'bus.RW') === '0' ? 'the bus is quiet' : 'Fetch has the bus') },
+  'cache-bus': { yes: () => 'Memory has the bus', no: (moment) => (is(moment, 'bus.LENT') ? 'another chip has the bus' : trit(moment, 'bus.RW') === '0' ? 'the bus is quiet' : 'Fetch has the bus') },
   'forward-memory1': forwards(1, 3),
   'forward-memory2': forwards(2, 3),
   // Writeback

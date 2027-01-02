@@ -162,7 +162,7 @@ public sealed class CheckedCompilerTests
         byte[] Bytes(string text)
         {
             NativeMachine machine = With(text, out NativeRun compiler);
-            Assert.Equal((0, "T.EXE: 153 trytes\n"), (compiler.ExitCode, compiler.Output));
+            Assert.Equal((0, "T.EXE: 145 trytes\n"), (compiler.ExitCode, compiler.Output));
             ExecutableFile program = ExecutableFile.Parse(machine.Read("T.EXE"));
             Assert.False(program.IsChecked);
             return [.. program.ToTrytes().SelectMany(tryte => BitConverter.GetBytes((int)tryte))];

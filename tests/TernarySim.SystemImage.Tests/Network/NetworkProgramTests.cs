@@ -288,7 +288,7 @@ public sealed class NetworkProgramTests
         group.Stations[0].Session.Type("rude\n");
         group.Expect(1, "ready");
         Assert.Contains(@"Left out, because it is no file name: ..\EVIL.TXT", group.Run(2, @"net copy 1:*.* c:\t\sub"));
-        Assert.Matches(@"DIR\s*\nGET\s+GOOD\.TXT\s+B\s*$", group.Stations[0].Screen);
+        Assert.Matches(@"DIR\s*\nGET\s+GOOD\.TXT\s*$", group.Stations[0].Screen);
         TfsVolume volume = group.Stations[1].CheckedVolume();
         Assert.Equal(3, volume.ReadFile(@"C:\T\SUB\GOOD.TXT").Length);
         Assert.DoesNotContain("EVIL", group.Run(2, @"dir c:\"));

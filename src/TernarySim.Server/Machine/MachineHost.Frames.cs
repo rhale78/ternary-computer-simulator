@@ -227,15 +227,26 @@ public sealed partial class MachineHost
         _status.Where = !_powered ? new WhereInfo { Text = "switched off", Unit = circuits.Source.CpuPath }
             : _onGates ? _where.Describe(Circuit!.Moment(), circuits.Catalog.Design, circuits.Source.CpuPath)
             : _where.Describe(cpu, circuits.Catalog.Design, circuits.Source.CpuPath);
+        if (_running && !_isHeard)
+        {
+            _computer.Sound.PlayFrom(_onGates && Circuit is not null ? Circuit.ReadDevices().Sound : _computer.Sound.State);
+        }
+        _isHeard = _running;
         for (int i = 0; i < _status.Voices.Length; i++)
         {
-            VoiceState voice = _computer.Sound.Voices[i];
+            (VoiceState voice, int note) = _computer.Sound.Played[i];
             bool silent = !_running;
             _status.Voices[i].Frequency = silent ? 0 : voice.Frequency;
             _status.Voices[i].Volume = silent ? 0 : voice.Volume;
             _status.Voices[i].Wave = voice.Wave;
+            _status.Voices[i].Side = voice.Side;
+            _status.Voices[i].Envelope = voice.Envelope;
+            _status.Voices[i].Note = note;
         }
     }
+
+    /// <summary>False when a page may not know how far the notes are: the machine stood still, or the page is new.</summary>
+    private bool _isHeard;
 
     /// <summary>The circuits compute only a few cycles per frame, between long stretches of the fast engine.</summary>
     private bool BurstOnly => _running && CircuitsWanted && !CircuitsOnly;

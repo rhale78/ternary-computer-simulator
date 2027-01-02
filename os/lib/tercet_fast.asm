@@ -21,6 +21,40 @@ t_at:
 .fail:  JMP   t_place                   ; the arguments match, and it says what is wrong
         .endfunc
 
+        .func t_follow                  ; int t_follow(int pointer, int i, int line): struct t_pointer { base, place, count, step }
+t_follow:
+        LD    B, [SP+2]
+        LD    C, [SP+4]
+        LD    D, [B+2]                  ; place
+        ADD   C, D
+        TST   C
+        JLT   .far
+        LD    D, [B+6]                  ; step
+        CMP   D, 1
+        JEQ   .far
+        JGT   .words
+        TST   D
+        JLT   .far                      ; -1: a field
+        LD    B, [B]                    ; 0: a list
+        LD    D, [B]                    ; count
+        CMP   C, D
+        JGE   .far
+        LD    A, [B+4]                  ; at
+        ADD   C, C
+        ADD   A, C
+        LD    A, [A]
+        RET
+.words: LD    D, [B+4]                  ; count
+        CMP   C, D
+        JGE   .far
+        LD    A, [B]
+        ADD   C, C
+        ADD   A, C
+        LD    A, [A]
+        RET
+.far:   JMP   __t_follow_far            ; the arguments match
+        .endfunc
+
         .func t_turn                    ; int t_turn(int a, int n): a <<< n
 t_turn:
         LD    A, [SP+2]

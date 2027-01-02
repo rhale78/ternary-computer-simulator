@@ -20,7 +20,7 @@ tern export verilog u1/core/execute         or by path
 | `files.f` | the list of all these files, for `iverilog -c files.f` |
 | `testbench.v` | the test bench (not for a single module) |
 
-With `--fast-adder` the processor gets its faster adders. Modules that contain one are then called `AluFast`, `T18Fast` and so on; the plain name still finds them. With `--every-gate` the chips for video and memory can be exported as circuits, one at a time (`tern export verilog VideoChip --every-gate`); their arrays come out as black boxes without contents. With `--large-cache` it gets the [large caches](processor.md#small-and-large-caches), and the names end in `Large`, or in `FastLarge` with both.
+With `--fast-adder` the processor gets its faster adders. Modules that contain one are then called `AluFast`, `T18Fast` and so on; the plain name still finds them. With `--every-gate` the chips for video and memory can be exported as circuits, one at a time (`tern export verilog VideoChip --every-gate`); their arrays come out as black boxes without contents. With `--small-cache` it gets the [small caches](processor.md#small-and-large-caches), and the names end in `Small`, or in `FastSmall` with both. With `--large-guard` it gets the [large page guard](processor.md#usual-and-large-page-guard), and the names of the modules around it end in `Guard`.
 
 `--program file.asm` also assembles a program for the test bench and runs it on our own gate-level board, so that there is something to compare with. `tern help export` shows all options.
 
@@ -70,7 +70,7 @@ A word of 18 trits is a vector of 36 bits. Trit *i* is the bits `[2*i+1 : 2*i]`.
 | Flip-flops | a register with one clock edge per cycle, with enable and reset as in the design. They start at their reset value, or at 0, as in our simulator |
 | Modules | the same modules, parts, wires and names as in the design. `u1/core/registers/sp` is `u1.core.registers.sp` |
 | Bus drivers | `z` when they are off. The bus itself is a `tri0` net, which reads 0 when nobody drives it. Where a bus ends at a port of the outermost module, such as `D` when you export `T18` alone, `pulldown` parts do the same. Both are for simulation only |
-| Cache memory (6 × 243 entries, or 6 × 729) | **behaviour**: an array, plus one flip-flop per entry for "in use" |
+| Cache memory (6 × 729 entries, or 6 × 243) | **behaviour**: an array, plus one flip-flop per entry for "in use" |
 | RAM and ROM | **behaviour**: arrays, only for simulation |
 | Devices, video, clock chip, reset button | not in the test bench. No interrupts arrive, and ports read as 0. If you export a module that contains such a part, the part is an empty box |
 

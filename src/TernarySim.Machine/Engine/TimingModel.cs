@@ -89,6 +89,10 @@ internal sealed unsafe partial class TimingModel
     private uint _writes2;
     private uint _writes3;
     private uint _late1;
+
+    // Number 1, and the one that is charged now, was refused although its word was in the data cache.
+    private bool _refusedHit1;
+    private bool _refusedHit0;
     private Redirect _redirect1;
     private int _sequential1;
     private int _guess0 = NoGuess;
@@ -121,12 +125,11 @@ internal sealed unsafe partial class TimingModel
     private long _heldFrom;
     private long _heldTo;
 
-    // No instruction has been counted since the pipeline was empty. What went before has left it at _emptyFrom.
+    // No instruction has been counted since the pipeline was empty.
     private bool _isFresh = true;
 
     // Number 1 went into an empty pipeline, so number 2 is nobody.
     private bool _isFirst;
-    private long _emptyFrom;
 
     // The last stage that number 1 passes.
     private Ending _ends1;
@@ -145,8 +148,108 @@ internal sealed unsafe partial class TimingModel
     /// <summary>For tests: switches the shortcuts off.</summary>
     public bool AlwaysFully { get; set; }
 
-    /// <summary>From this cycle on HOLD keeps Fetch from beginning anything. long.MaxValue when nobody asks for the bus.</summary>
+    /// <summary>
+    /// From this cycle on another chip asks for the bus, or long.MaxValue. It gets it as soon as no transaction is under way, and before a transaction of
+    /// the processor that would begin in the same cycle. Nothing else waits for it.
+    /// </summary>
     public long Hold { get; set; } = long.MaxValue;
+
+    /// <summary>Lends the bus from a cycle on: the other chips have their turn. Returns when it has begun, the first cycle after it, and when the next one asks.</summary>
+    public Func<long, (long From, long Until, long Hold)>? Lend { get; set; }
+
+    /// <summary>The same for a look ahead: nothing happens. IsNew is false for a loan that the devices have had already.</summary>
+    public Func<long, int, (long From, long Until, long Hold, bool IsNew)>? PeekLoan { get; set; }
+
+    // So many of the loans that the devices have had already has this look ahead met.
+    private int _metLoans;
+
+    /// <summary>When the bus was free at the end of the last look ahead.</summary>
+    public long BusFreeAhead { get; private set; }
+
+    /// <summary>The loans that the last look ahead has met, by their first cycle.</summary>
+    public List<long> LoansAhead { get; } = [];
+
+    // The last loan: its first cycle and the first one after it.
+    private long _lentFrom;
+    private long _lentUntil;
+
+    // The one before it.
+    private (long From, long Until) _lentBefore;
+
+    /// <summary>A loan is near or has just been, so each instruction needs the full calculation.</summary>
+    public bool NearLoan => _lentUntil > Now - Window || (Hold != long.MaxValue && Hold <= Now + Window);
+
+    /// <summary>The bus comes back in this cycle, or has come back already.</summary>
+    public long LentUntil => _lentUntil;
+
+    /// <summary>A chip that asks gets the bus in this cycle, if no transaction begins before that has not been fetched for yet.</summary>
+    public long LoanBegins
+    {
+        get
+        {
+            if (Hold == long.MaxValue)
+            {
+                return Hold;
+            }
+            long free = _busFree;
+            if (_pipe && _bus2)
+            {
+                long begin = Math.Max(_leftExecute2 + 1, _busFree);
+                free = begin < Hold ? begin + _waits + _more2 + 1 : free;
+            }
+            return Math.Max(Hold, free);
+        }
+    }
+
+    /// <summary>Somebody asks for the bus and nobody in the processor goes first.</summary>
+    public void TakeLoan()
+    {
+        long from = Math.Max(Hold, _busFree);
+        long until;
+        if (_looksAhead)
+        {
+            (from, until, Hold, bool isNew) = PeekLoan!(from, _metLoans);
+            if (isNew)
+            {
+                LoansAhead.Add(from);
+            }
+            else
+            {
+                _metLoans++;
+            }
+        }
+        else
+        {
+            (from, until, Hold) = Lend!(from);
+        }
+        NoteLoan(from, until);
+    }
+
+    /// <summary>The bus is lent in these cycles.</summary>
+    public void NoteLoan(long from, long until)
+    {
+        _lentBefore = (_lentFrom, _lentUntil);
+        _lentFrom = from;
+        _lentUntil = until;
+        _busFree = Math.Max(_busFree, until);
+        _smooth = false;
+    }
+
+    /// <summary>For processors that do one thing after the other: the cycles that a transaction has to wait.</summary>
+    private long WaitForLoan(long begin)
+    {
+        while (Math.Max(begin, _lentUntil) >= Hold)
+        {
+            TakeLoan();
+        }
+        long waits = Math.Max(0, _lentUntil - begin);
+        _busFree = begin + waits + _waits + 1;
+        _lentHere += waits;
+        return waits;
+    }
+
+    // Cycles of the present instruction that WaitForLoan has added.
+    private long _lentHere;
 
     /// <summary>The first cycle that no finished instruction has used for its fetch.</summary>
     public long Now { get; private set; }
@@ -206,9 +309,7 @@ internal sealed unsafe partial class TimingModel
             _dataCache = (on & 16) != 0;
             _cfg = cfg;
             _waits = waits;
-            long empty = now == Now ? _emptyFrom : now;
             Restart(now);
-            _emptyFrom = empty;
         }
         else if (now != Now)
         {
@@ -222,8 +323,9 @@ internal sealed unsafe partial class TimingModel
         EmptyNow();
         Now = now;
         _isFresh = true;
-        _emptyFrom = now;
-        _busFree = now;
+        // The last transaction may have ended long before the pipeline was empty, and another chip gets the bus from then on. A program that wakes up
+        // during a loan does not have it yet.
+        _busFree = Math.Max(Math.Min(_busFree, now), _lentUntil);
         _leftFetch1 = now - 1;
         _leftExecute2 = now - 1;
         _leftMemory3 = now - 1;
@@ -239,18 +341,20 @@ internal sealed unsafe partial class TimingModel
         _writes2 = 0;
         _writes3 = 0;
         _late1 = 0;
+        _refusedHit1 = false;
+        _refusedHit0 = false;
         _redirect1 = Redirect.None;
         _trap1 = false;
         _extra2 = 0;
         _busWait3 = now - 1;
         _dataWait3 = now - 1;
-        _busBound = !AlwaysFully && _pipe && _forward && !_instructionCache && !_dataCache && _waits >= 1;
         _smooth = false;
         _notBefore0 = 0;
         _notBefore1 = 0;
         _ready1 = 0;
         _heldTo = 0;
-        _cached = !AlwaysFully && _pipe && _forward && _instructionCache;
+        ChooseShortcuts();
+        EmptyWatched();
     }
 
     /// <summary>
@@ -275,6 +379,11 @@ internal sealed unsafe partial class TimingModel
     /// </summary>
     public long LatestDecode(int pc)
     {
+        if (NearLoan)
+        {
+            // Another chip can keep it waiting for a whole burst.
+            return long.MaxValue;
+        }
         // A transfer may have to let the fetch behind it go first.
         int transfers = (_bus1 ? 2 : 0) + (_bus2 ? 2 : 0) + (_redirect1 != Redirect.None ? 2 : 0) + (_instructionCache && _instructions.Holds(pc, 3) ? 0 : 1);
         long busy = Math.Max(Math.Max(Now, _leftExecute2), Math.Max(_busFree, _memoryDone2));
@@ -291,10 +400,12 @@ internal sealed unsafe partial class TimingModel
         Traits traits = _traits[(int)handler];
         uint reads = waits ? ReadsOf(code, traits) : 0;
         Kept? kept = Keep();
+        LoansAhead.Clear();
         TimingModel copy = (TimingModel)MemberwiseClone();
         copy._statistics = _nowhere;
         copy._causes = copy._statistics.RawCauses;
         copy._looksAhead = true;
+        copy._watcher = null;
         Decoded nothing = new Decoded { Handler = Handler.Nop, Length = code->Length };
         copy.Account(&nothing, Handler.Nop, pc, taken: false, address: 0, touchedMemory: false);
         copy._waitsForLoad1 = (reads & _late1) != 0;
@@ -307,142 +418,12 @@ internal sealed unsafe partial class TimingModel
             copy.FollowWrongPath(ref older);
             decode = older.LeftDecode1;
         }
+        BusFreeAhead = copy._busFree;
         ForgetGuesses(kept);
         return decode;
     }
 
-    /// <summary>
-    /// False when the next instruction does not get into the pipeline any more because of <see cref="Hold"/>: a bus transaction that has begun ends,
-    /// but none begins, and the instruction cache is not asked again. Changes nothing here.
-    /// </summary>
-    public bool LetsIn(int pc)
-    {
-        if (!_pipe || Now >= Hold)
-        {
-            return Now < Hold;
-        }
-        Kept? kept = Keep();
-        TimingModel copy = (TimingModel)MemberwiseClone();
-        copy._statistics = _nowhere;
-        copy._causes = copy._statistics.RawCauses;
-        copy._looksAhead = true;
-        Older older = copy.Behind();
-        bool result = copy.TryFetch(pc, ref older, out long _, out long _);
-        ForgetGuesses(kept);
-        return result;
-    }
-
-    /// <summary>
-    /// The first cycle in which HOLD is + and the pipeline is empty, when <see cref="LetsIn"/> has said no. The instructions that are under way
-    /// finish. The cycles until then are shared out.
-    /// </summary>
-    public long Drain(int pc)
-    {
-        long empty;
-        if (!_pipe || _isFresh)
-        {
-            empty = Math.Max(Math.Max(Hold, Now), Math.Max(_emptyFrom, _busFreeAfterHalt));
-            _causes[(int)CycleCause.Lent] += empty - Now;
-        }
-        else
-        {
-            Older older = Behind();
-            TryFetch(pc, ref older, out long ready, out long fetching);
-            if (older.Waiting2)
-            {
-                GrantBus2(ref older);
-            }
-            Settle(ref older);
-            if (_bus1 && !older.Granted1)
-            {
-                GrantBus1(ref older);
-            }
-            else if (!older.Granted1)
-            {
-                older.LeftMemory1 = older.LeftExecute1 + 1;
-            }
-            long last = _ends1 switch
-            {
-                Ending.Writeback => older.LeftMemory1 + 1,
-                Ending.Memory => older.LeftMemory1,
-                // 2026-12-26: now the next chip can ask right after a loan, when an interrupt may be the only thing in the pipeline.
-                _ when _isFirst => older.LeftExecute1,
-                _ => Math.Max(older.LeftExecute1, older.LeftMemory2 + 1),
-            };
-            empty = Math.Max(Math.Max(Hold, last + 1), fetching);
-            // Until HOLD came, and as long as a fetch that began before was on the bus, the cycles belong to what they always belong to.
-            long lent = Math.Max(Hold, fetching);
-            long got2 = _bus2 ? older.LeftMemory2 - _waits - _more2 : long.MaxValue;
-            long got1 = _bus1 ? older.LeftMemory1 - _waits - _more1 : long.MaxValue;
-            Explain(_leftFetch1, empty, older.LeftDecode1, older.LeftExecute1, got2, got1, Math.Min(ready, lent), lent, LostBy1, CycleCause.Lent);
-        }
-        _busFreeAfterHalt = 0;
-        return empty;
-    }
-
-    /// <summary>Follows Fetch as <see cref="AccountFully"/> does, but only as far as HOLD lets it.</summary>
-    /// <param name="ready">When it knew what to fetch.</param>
-    /// <param name="fetching">A fetch that does not lead to an instruction in Decode keeps the bus up to this cycle, or 0.</param>
-    /// <returns>The instruction reaches Decode.</returns>
-    private bool TryFetch(int pc, ref Older older, out long ready, out long fetching)
-    {
-        ready = _leftFetch1 + 1;
-        fetching = 0;
-        if (_redirect1 != Redirect.None)
-        {
-            ready = FollowWrongPath(ref older, out fetching);
-        }
-        EmptyUntil(ready);
-        bool fetchBus = !_instructionCache || !_instructions.Holds(pc, 3);
-        long from = ready;
-        while (true)
-        {
-            Settle(ref older);
-            long begin = fetchBus ? Math.Max(from, _busFree) : from;
-            if (older.Waiting2 && (!fetchBus || older.WantsBus2 <= begin))
-            {
-                GrantBus2(ref older);
-                continue;
-            }
-            if (fetchBus && _bus1 && !older.Granted1 && older.LeftExecute1 < begin)
-            {
-                GrantBus1(ref older);
-                continue;
-            }
-            if (begin >= Hold)
-            {
-                return false;
-            }
-            if (!fetchBus)
-            {
-                if (IsLostInFetch(ref older, out long again))
-                {
-                    from = again;
-                    EmptyUntil(again);
-                    fetchBus = true;
-                    continue;
-                }
-                return older.LeftDecode1 < Hold;
-            }
-            long fetched = begin + _waits;
-            _busFree = fetched + 1;
-            if (fetched >= older.LeftDecode1)
-            {
-                return true;
-            }
-            if (_instructionCache)
-            {
-                EmptyUntil(fetched);
-            }
-            if (Keeps(pc))
-            {
-                FillInstructions(pc);
-                fetchBus = false;
-            }
-            fetching = fetched + 1;
-            from = fetched + 1;
-        }
-    }
+    // 2026-12-31: LetsIn, Drain and TryFetch stood here. They emptied the pipeline before the bus was lent; now the program goes on, see TakeLoan.
 
     /// <summary>The previous instruction stays in Execute for longer than its kind normally does.</summary>
     public long LengthenLast(int cycles)
@@ -472,23 +453,22 @@ internal sealed unsafe partial class TimingModel
         bool nextPipe = (on & 1) != 0;
         bool nextInstructionCache = (on & 8) != 0;
         long now = Now;
-        // It goes through Memory and Writeback like any other. HLT has been counted as something that ends in Execute.
-        long empty = cause == CycleCause.Asleep ? now + 2 : now;
         _survivor = NoGuess;
         _busFreeAfterHalt = 0;
         if (_pipe)
         {
             Older older = Behind();
-            now = FollowWrongPath(ref older, out long fetching);
-            empty = older.LeftExecute1 + 3;
+            now = FollowWrongPath(ref older);
             if (cause == CycleCause.Asleep)
             {
                 _busFreeAfterHalt = now;
                 now = older.LeftExecute1 + 1;
             }
             long got2 = _bus2 ? older.LeftMemory2 - _waits - _more2 : long.MaxValue;
-            long lent = Math.Min(now, Math.Max(Hold, fetching));
-            Explain(_leftFetch1, now, older.LeftDecode1, older.LeftExecute1, got2, long.MaxValue, lent, lent, cause, CycleCause.Lent);
+            // HLT has been counted as something that ends in Execute.
+            TellLast(older.LeftMemory2, older.LeftExecute1, older.LeftExecute1 + 1, _retires1 || cause == CycleCause.Asleep);
+            EmptyWatched();
+            Explain(_leftFetch1, now, older.LeftDecode1, older.LeftExecute1, got2, long.MaxValue, now, now, cause);
             if (!nextPipe && now < older.LeftExecute1 + 3)
             {
                 // The instruction that switched the pipeline off still goes through Memory and Writeback, and Fetch now waits for that.
@@ -496,7 +476,11 @@ internal sealed unsafe partial class TimingModel
                 now = older.LeftExecute1 + 3;
             }
         }
-        else if (nextPipe && cause != CycleCause.Asleep)
+        else if (cause == CycleCause.Asleep)
+        {
+            TellRetire(true, now + 1);
+        }
+        else if (nextPipe)
         {
             // Fetch no longer waits for Memory and Writeback.
             _causes[(int)CycleCause.OneAtATime] -= 2;
@@ -511,8 +495,13 @@ internal sealed unsafe partial class TimingModel
             // The fetch that was still running ends under the new settings.
             _instructions.Fill(_survivor);
         }
+        long busFree = _busFree;
         Restart(now);
-        _emptyFrom = empty;
+        if (cause == CycleCause.Asleep)
+        {
+            // What was fetched behind HLT can take longer than HLT. Or the bus was free long before, while HLT waited behind a multiplication.
+            _busFree = Math.Max(busFree, _lentUntil);
+        }
         return now;
     }
 
@@ -521,6 +510,13 @@ internal sealed unsafe partial class TimingModel
         _emptiedAt.Clear();
         _instructions.Clear();
         _data.Clear();
+    }
+
+    /// <summary>Another chip has written these trytes. The program may go on meanwhile, but what it sees of them then is not defined.</summary>
+    public void Drop(int address, int size)
+    {
+        _instructions.Drop(address, size);
+        _data.Drop(address, size);
     }
 
     /// <summary>
@@ -628,7 +624,7 @@ internal sealed unsafe partial class TimingModel
         FlushCaches();
         Array.Clear(_counters);
         _cfg = int.MinValue;
-        _busFreeAfterHalt = 0;
+        Forget();
     }
 
     /// <summary>
@@ -643,13 +639,28 @@ internal sealed unsafe partial class TimingModel
         waiting1 = _bus1;
         waiting2 = _bus2;
         redirect1 = _redirect1;
-        return _busBound && _extra1 == 0 && _leftExecute2 <= _leftFetch1 && !_trap1 && !Holds;
+        return _busBound && _extra1 == 0 && _leftExecute2 <= _leftFetch1 && !_trap1 && !Holds && !NearLoan;
     }
 
-    private bool Holds => (_notBefore0 | _notBefore1 | _more1 | _more2) != 0 || _isSpecial;
+    private bool Holds => (_notBefore0 | _notBefore1 | _more1 | _more2) != 0 || _isSpecial || _refusedHit1;
+
+    /// <summary>
+    /// The access that is charged next was refused. When its word is in the data cache, that has taken it away from the bus before the guard has spoken.
+    /// So Fetch gets the bus in that one cycle, for a read that nobody needs.
+    /// </summary>
+    public void NoteRefused(int address, int size, bool loads)
+    {
+        _refusedHit0 = loads && _dataCache && _pipe && _data.Holds(address, size);
+    }
 
     /// <summary>Takes the state back from the inner loop.</summary>
-    public void TakeBack(long now, bool waiting1, bool waiting2, Redirect redirect1, bool multiplies)
+    /// <param name="now">The present cycle.</param>
+    /// <param name="waiting1">Number 1 waits for the bus.</param>
+    /// <param name="waiting2">Number 2 waits for the bus.</param>
+    /// <param name="redirect1">Number 1 changed the flow.</param>
+    /// <param name="multiplies">Number 1 stays in Execute until the multiplier is ready.</param>
+    /// <param name="late1">The register that number 1 writes too late for the next one, as a bit.</param>
+    public void TakeBack(long now, bool waiting1, bool waiting2, Redirect redirect1, bool multiplies, uint late1 = 0)
     {
         _isFresh &= now == Now;
         _isFirst = false;
@@ -663,9 +674,9 @@ internal sealed unsafe partial class TimingModel
         _bus2 = waiting2;
         _redirect1 = redirect1;
         _extra1 = multiplies ? MulDivCycles : 0;
-        // Long fetches keep loads and their users apart, so there is nothing to wait for.
+        // Long fetches keep loads and their users apart, so there is nothing to wait for. Behind MULW and DIVM the next one has long been fetched.
         _waitsForLoad1 = false;
-        _late1 = 0;
+        _late1 = late1;
         _extra2 = 0;
         _trap1 = false;
     }
@@ -710,7 +721,15 @@ internal sealed unsafe partial class TimingModel
         }
         int others = (traits & Traits.Dropped) == 0 ? 4 : (traits & Traits.Return) != 0 ? 3 : 2;
         int slow = (traits & Traits.MulDiv) != 0 ? MulDivCycles : 0;
-        long fetch = 1 + ReadMapped(first) + (second is int rest ? 2 + ReadMapped(rest) : 0);
+        _lentHere = 0;
+        long fetch = 1 + ReadMapped(first, Now + 1);
+        if (second is int rest)
+        {
+            fetch += 2 + ReadMapped(rest, Now + fetch + 2);
+        }
+        long lentFetch = _lentHere;
+        // Behind Fetch, Decode and Execute.
+        long memory = Now + fetch + 3 + slow;
         long access = 0;
         if (code->Handler == Handler.Refused)
         {
@@ -719,20 +738,39 @@ internal sealed unsafe partial class TimingModel
         }
         else if ((traits & Traits.Port) != 0)
         {
-            access = _waits;
+            access = WaitForLoan(memory);
+            TellBus(WatchCount.Ports, memory + access);
+            access += _waits;
         }
         else if ((traits & Traits.Memory) != 0 && looks > 0)
         {
             int size = (traits & Traits.Word) != 0 && data2 is null ? 2 : 1;
             bool loads = (traits & Traits.Loads) != 0;
-            access = looks + LoadMapped(data, size, loads) + (data2 is int other ? 1 + LoadMapped(other, 1, loads) : 0);
-            access += code->Handler == Handler.Swp ? (data2 is null ? 1 : 2) * (1 + _waits) : 0;
+            // Look, look, piece, piece. SWP goes through its pieces twice.
+            WatchCount kind = loads || code->Handler == Handler.Swp ? WatchCount.Reads : WatchCount.Writes;
+            // Once Memory has begun with the bus, no other chip gets it before the whole access is done.
+            bool open = false;
+            access = looks + MoveMapped(data, size, loads, kind, memory + looks, ref open);
+            access += data2 is int other ? 1 + MoveMapped(other, 1, loads, kind, memory + access + 1, ref open) : 0;
+            if (code->Handler == Handler.Swp)
+            {
+                TellPiece(data, size, 1, WatchCount.Writes, memory + access + 1);
+                access += 1 + _waits;
+                if (data2 is int last)
+                {
+                    TellPiece(last, 1, 1, WatchCount.Writes, memory + access + 1);
+                    access += 1 + _waits;
+                }
+                _busFree = memory + access + 1;
+            }
         }
+        TellRetire((traits & Traits.Dropped) == 0, memory + access + 1);
         _causes[(int)(isInterrupt ? CycleCause.Trap : CycleCause.Work)]++;
         _causes[(int)CycleCause.OneAtATime] += others;
         _causes[(int)CycleCause.MulDiv] += slow;
-        _causes[(int)CycleCause.Data] += access;
-        _causes[(int)CycleCause.Instructions] += fetch;
+        _causes[(int)CycleCause.Data] += access - (_lentHere - lentFetch);
+        _causes[(int)CycleCause.Instructions] += fetch - lentFetch;
+        _causes[(int)CycleCause.Lent] += _lentHere;
         Now += 1 + others + slow + access + fetch;
         return Now;
     }
@@ -742,7 +780,7 @@ internal sealed unsafe partial class TimingModel
     /// <param name="looks">2 in that case, otherwise 1.</param>
     public long RefuseFetch(int first, int looks)
     {
-        long cycles = looks == 1 ? 1 : 3 + ReadMapped(first);
+        long cycles = looks == 1 ? 1 : 3 + ReadMapped(first, Now + 1);
         _causes[(int)CycleCause.Trap] += cycles;
         Now += cycles;
         return Now;
@@ -752,24 +790,53 @@ internal sealed unsafe partial class TimingModel
     public long LeavesDecodeMapped(int pc, int first, int? second)
     {
         Kept? kept = Keep();
+        LoansAhead.Clear();
         TimingModel copy = (TimingModel)MemberwiseClone();
         copy._statistics = _nowhere;
         copy._causes = copy._statistics.RawCauses;
         copy._looksAhead = true;
+        copy._watcher = null;
         Decoded nothing = new Decoded { Handler = Handler.Nop, Length = 1 };
         long decode = copy.AccountMapped(&nothing, pc, taken: false, first, second, 0, null, 0) - 4;
+        BusFreeAhead = copy._busFree;
         ForgetGuesses(kept);
         return decode;
     }
 
-    private int ReadMapped(int address)
+    /// <param name="address">Where a piece of the instruction is in memory.</param>
+    /// <param name="begin">When the bus would be used, for the bus watcher.</param>
+    private long ReadMapped(int address, long begin)
     {
-        return _instructionCache && InstructionHit(address) ? 0 : _waits;
+        if (_instructionCache && InstructionHit(address))
+        {
+            return 0;
+        }
+        long lent = WaitForLoan(begin);
+        TellFetch(begin + lent);
+        return lent + _waits;
     }
 
-    private int LoadMapped(int address, int size, bool loads)
+    /// <param name="open">This access has used the bus already, and now it does.</param>
+    private long MoveMapped(int address, int size, bool loads, WatchCount kind, long begin, ref bool open)
     {
-        return loads && _dataCache && DataHit(address, size) ? 0 : _waits;
+        if (loads && _dataCache && DataHit(address, size))
+        {
+            // The second piece is there already, but the access that has begun ends only now.
+            _busFree = open ? begin + 1 : _busFree;
+            return 0;
+        }
+        long lent = 0;
+        if (open)
+        {
+            _busFree = begin + _waits + 1;
+        }
+        else
+        {
+            lent = WaitForLoan(begin);
+        }
+        open = true;
+        TellPiece(address, size, loads && _dataCache && _data.Serves(address) ? 3 : size, kind, begin + lent);
+        return lent + _waits;
     }
 
     /// <summary>Charges one finished instruction and returns the new value of <see cref="Now"/>.</summary>
@@ -779,13 +846,22 @@ internal sealed unsafe partial class TimingModel
     /// <param name="taken">It jumped. The hardware does not notice when a jump leads to the next instruction anyway.</param>
     /// <param name="address">Memory address of its load or store.</param>
     /// <param name="touchedMemory">False for a conditional CALL or RET that did not happen.</param>
-    public long Account(Decoded* code, Handler handler, int pc, bool taken, int address, bool touchedMemory)
+    /// <param name="isAcross">
+    /// Its word lies in two pages. It goes past the data cache, as SWP does, and has the bus for one more cycle, in which the page guard is asked
+    /// for the second page. When that one says no, there is no transfer, only this cycle.
+    /// </param>
+    public long Account(Decoded* code, Handler handler, int pc, bool taken, int address, bool touchedMemory, bool isAcross = false)
+    {
+        return _watcher is null ? Charge(code, handler, pc, taken, address, touchedMemory, isAcross) : ChargeWatched(code, handler, pc, taken, address, touchedMemory, isAcross);
+    }
+
+    private long Charge(Decoded* code, Handler handler, int pc, bool taken, int address, bool touchedMemory, bool isAcross)
     {
         Traits traits = _traits[(int)handler];
         // After a change of flow the wrong path comes first, because it may put other code into the cache.
         bool fetchBus = !_instructionCache || (_redirect1 == Redirect.None && !InstructionHit(pc));
-        bool dataBus = false;
-        if ((traits & (Traits.Memory | Traits.Port)) != 0 && touchedMemory)
+        bool dataBus = isAcross;
+        if (!isAcross && (traits & (Traits.Memory | Traits.Port)) != 0 && touchedMemory)
         {
             dataBus = !_dataCache
                 || (traits & Traits.Loads) == 0
@@ -800,6 +876,7 @@ internal sealed unsafe partial class TimingModel
         uint reads = ReadsOf(code, traits);
         uint late = (uint)(traits & Traits.LateResult) >> 6 << code->Rd;
         long more = handler == Handler.Swp ? 1 + _waits : 0;
+        more = !isAcross ? more : handler == Handler.Refused ? 1 - _waits : more + 1;
 
         long left;
         if (!_pipe)
@@ -807,17 +884,39 @@ internal sealed unsafe partial class TimingModel
             // Fetch, Decode, Execute, Memory and Writeback one after the other.
             int others = (traits & Traits.Dropped) == 0 ? 4 : (traits & Traits.Return) != 0 ? 3 : 2;
             int slow = (traits & Traits.MulDiv) != 0 ? MulDivCycles : 0;
-            int data = dataBus ? _waits + (int)more : 0;
-            int fetch = fetchBus ? _waits : 0;
+            _lentHere = 0;
+            int fetch = fetchBus ? _waits + (int)WaitForLoan(Now) : 0;
+            int lentFetch = (int)_lentHere;
+            int data = dataBus ? _waits + (int)more + (int)WaitForLoan(Now + fetch + 3 + slow) : 0;
+            _busFree += dataBus ? more : 0;
+            _causes[(int)CycleCause.Lent] += _lentHere;
             _causes[(int)CycleCause.Work]++;
             _causes[(int)CycleCause.OneAtATime] += others;
             _causes[(int)CycleCause.MulDiv] += slow;
-            _causes[(int)CycleCause.Data] += data;
-            _causes[(int)CycleCause.Instructions] += fetch;
+            _causes[(int)CycleCause.Data] += data - (_lentHere - lentFetch);
+            _causes[(int)CycleCause.Instructions] += fetch - lentFetch;
+            if (_watcher is not null)
+            {
+                // Fetch, Decode, Execute, and then Memory.
+                long memory = Now + fetch + 3 + slow;
+                if (fetchBus)
+                {
+                    TellBus(WatchCount.Fetches, Now + lentFetch);
+                }
+                if (dataBus)
+                {
+                    TellTransfer(_transfer0, memory + _lentHere - lentFetch);
+                    if (IsWatched(_transfer0))
+                    {
+                        TellTouch(_transfer0, memory + data);
+                    }
+                }
+                TellRetire(_retires0, memory + data + 1);
+            }
             Now += 1 + others + slow + data + fetch;
             return Now;
         }
-        if (Holds)
+        if (Holds || NearLoan)
         {
             Now = AccountFully(code, handler, traits, pc, sequential, redirect, reads, late, fetchBus, dataBus, touchedMemory);
             _more1 = more;
@@ -879,6 +978,8 @@ internal sealed unsafe partial class TimingModel
         _bus1 = dataBus;
         _redirect1 = redirect;
         _trap1 = redirect != Redirect.None && IsTrap(handler);
+        _refusedHit1 = _refusedHit0;
+        _refusedHit0 = false;
         _ends1 = EndingOf(traits);
         _isFirst = _isFresh;
         _isFresh = false;
@@ -888,7 +989,7 @@ internal sealed unsafe partial class TimingModel
         }
         _sequential1 = sequential;
         _extra1 = (traits & Traits.MulDiv) != 0 ? MulDivCycles : 0;
-        _smooth = _forward && !AlwaysFully && !dataBus && !_bus2 && redirect == Redirect.None && !_waitsForLoad1 && _extra1 == 0
+        _smooth = _forward && !AlwaysFully && _watcher is null && !dataBus && !_bus2 && redirect == Redirect.None && !_waitsForLoad1 && _extra1 == 0
             && _busFree <= left + 1 && _leftExecute2 <= left + 1 && _memoryDone2 <= left + 1;
         Now = left + 1;
         return Now;
@@ -1029,7 +1130,13 @@ internal sealed unsafe partial class TimingModel
                 GrantBus1(ref older);
                 continue;
             }
+            if (begin >= Hold)
+            {
+                TakeLoan();
+                continue;
+            }
             fetched = begin + _waits;
+            TellFetch(begin);
             _busFree = fetched + 1;
             if (_instructionCache && _emptiedAt.Count > 0 && _emptiedAt.Peek() <= fetched)
             {
@@ -1083,6 +1190,10 @@ internal sealed unsafe partial class TimingModel
             }
             _reads1 = reads;
         }
+        if (_watcher is not null)
+        {
+            MoveWatched(older.LeftMemory2);
+        }
         _leftMemory3 = older.LeftMemory2;
         _leftExecute2 = older.LeftExecute1;
         _memoryDone2 = older.Granted1 ? older.LeftMemory1 : 0;
@@ -1093,6 +1204,8 @@ internal sealed unsafe partial class TimingModel
         _bus1 = dataBus;
         _redirect1 = redirect;
         _trap1 = redirect != Redirect.None && IsTrap(handler);
+        _refusedHit1 = _refusedHit0;
+        _refusedHit0 = false;
         _ends1 = EndingOf(traits);
         _isFirst = _isFresh;
         _isFresh = false;
@@ -1101,7 +1214,7 @@ internal sealed unsafe partial class TimingModel
             _guess1 = _guess0;
         }
         _sequential1 = sequential;
-        _smooth = !AlwaysFully && _forward && !dataBus && !_bus2 && extra == 0 && redirect == Redirect.None && !_waitsForLoad1
+        _smooth = !AlwaysFully && _watcher is null && _forward && !dataBus && !_bus2 && extra == 0 && redirect == Redirect.None && !_waitsForLoad1
             && _busFree <= leftFetch + 1 && _leftExecute2 <= leftFetch + 1 && _memoryDone2 <= leftFetch + 1;
         Now = leftFetch + 1;
         return Now;
@@ -1129,27 +1242,30 @@ internal sealed unsafe partial class TimingModel
     /// An interrupt wakes the CPU. The trap enters the empty pipeline at Decode and ends in Execute, with the pipeline
     /// switched on or off; returns when the next fetch begins.
     /// </summary>
-    public long WakeUp(long now, long hold)
+    public long WakeUp(long now)
     {
         _causes[(int)CycleCause.Trap]++;
-        // The block mover may ask for the bus in the cycle in which Fetch would begin again. It is not what Fetch waits for while a useless
-        // fetch from before HLT is still on the bus.
-        bool isLent = hold <= now + 1 && _busFreeAfterHalt <= now + 1;
-        _causes[(int)(!_pipe ? CycleCause.OneAtATime : isLent ? CycleCause.Lent : CycleCause.Trap)]++;
+        _causes[(int)(!_pipe ? CycleCause.OneAtATime : CycleCause.Trap)]++;
         long start = Math.Max(now + 2, _busFreeAfterHalt);
         _causes[(int)CycleCause.Trap] += start - now - 2;
+        if (_busFreeAfterHalt >= now + 2)
+        {
+            // A fetch from before HLT still has the bus. The first of these cycles passes before the trap can go on, and counts as sleep.
+            _causes[(int)CycleCause.Trap]--;
+            _causes[(int)CycleCause.Asleep]++;
+        }
         _busFreeAfterHalt = 0;
         Restart(start);
         return Now;
     }
 
-    /// <summary>The first cycle in which nothing of what went before HLT is in the pipeline or on the bus.</summary>
-    public long AsleepFrom => Math.Max(_emptyFrom, _busFreeAfterHalt);
-
-    /// <summary>The cycle counter has been set back.</summary>
+    /// <summary>The cycle counter has been set back. What is known by its cycle means nothing any more, or the program would wait for it.</summary>
     public void Forget()
     {
         _busFreeAfterHalt = 0;
+        (_lentFrom, _lentUntil, _lentBefore) = (0, 0, default);
+        LoansAhead.Clear();
+        BusFreeAhead = 0;
     }
 
     /// <summary>
@@ -1165,23 +1281,31 @@ internal sealed unsafe partial class TimingModel
         {
             memory = Now - 2;
             execute = memory - 1 - (usesBus ? _waits : 0);
+            LoansAhead.Clear();
+            BusFreeAhead = _busFree;
             return;
         }
         long busFree = _busFree;
+        (long hold, long lentFrom, long lentUntil, (long, long) lentBefore) = (Hold, _lentFrom, _lentUntil, _lentBefore);
+        LoansAhead.Clear();
         int survivor = _survivor;
         Redirect redirect = _redirect1;
         long stalls = _statistics.RawLoadUseStalls;
         Kept? kept = Keep();
+        _watcher?.ForgetGuesses();
         _redirect1 = Redirect.Memory;
         _looksAhead = true;
         Older older = Behind();
         FollowWrongPath(ref older);
         execute = older.LeftExecute1;
         memory = older.LeftMemory1;
+        TellLast(older.LeftMemory2, older.LeftExecute1, older.LeftMemory1, _retires1);
         _looksAhead = false;
         _redirect1 = redirect;
         _survivor = survivor;
+        BusFreeAhead = _busFree;
         _busFree = busFree;
+        (Hold, _lentFrom, _lentUntil, _lentBefore, _metLoans) = (hold, lentFrom, lentUntil, lentBefore, 0);
         _statistics.RawLoadUseStalls = stalls;
         ForgetGuesses(kept);
     }
@@ -1228,14 +1352,27 @@ internal sealed unsafe partial class TimingModel
 
     private void GrantBus2(ref Older older)
     {
-        older.LeftMemory2 = Math.Max(older.WantsBus2, _busFree) + _waits + _more2;
+        // Two chips can come first, one after the other.
+        while (Math.Max(older.WantsBus2, _busFree) >= Hold)
+        {
+            TakeLoan();
+        }
+        long begin = Math.Max(older.WantsBus2, _busFree);
+        TellTransfer(_transfer2, begin);
+        older.LeftMemory2 = begin + _waits + _more2;
         _busFree = older.LeftMemory2 + 1;
         older.Waiting2 = false;
     }
 
     private void GrantBus1(ref Older older)
     {
-        older.LeftMemory1 = Math.Max(older.LeftExecute1 + 1, _busFree) + _waits + _more1;
+        while (Math.Max(older.LeftExecute1 + 1, _busFree) >= Hold)
+        {
+            TakeLoan();
+        }
+        long begin = Math.Max(older.LeftExecute1 + 1, _busFree);
+        TellTransfer(_transfer1, begin);
+        older.LeftMemory1 = begin + _waits + _more1;
         _busFree = older.LeftMemory1 + 1;
         older.Granted1 = true;
     }
@@ -1331,9 +1468,14 @@ internal sealed unsafe partial class TimingModel
                 start = Math.Max(follows + 1, fetchFree);
                 continue;
             }
-            if (begin >= Hold || begin > (_redirect1 == Redirect.Decode ? older.LeftDecode1 : older.LeftExecute1))
+            if (begin > (_redirect1 == Redirect.Decode ? older.LeftDecode1 : _refusedHit1 ? older.LeftExecute1 + 1 : older.LeftExecute1))
             {
                 break;
+            }
+            if (usesBus && begin >= Hold)
+            {
+                TakeLoan();
+                continue;
             }
             long fetched = begin;
             if (!usesBus && delivered && guess == NoGuess && _instructionCache && _emptiedAt.Count > 0)
@@ -1349,6 +1491,7 @@ internal sealed unsafe partial class TimingModel
             }
             if (usesBus)
             {
+                TellFetch(begin);
                 fetched += _waits;
                 _busFree = fetched + 1;
                 fetchFree = _busFree;

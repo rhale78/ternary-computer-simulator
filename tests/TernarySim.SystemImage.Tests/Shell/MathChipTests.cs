@@ -57,7 +57,9 @@ public sealed class MathChipTests(ITestOutputHelper output)
     {
         ShellSystem system = ShellSystem.Boot((@"C:\BIN\SUMS.EXE", Source));
         system.Session.Type("cls\nsums 1 4000 back &\nsums 0 4000 front\n");
-        Assert.True(system.Session.RunUntil(s => s.Screen.Contains("back: ") && s.Screen.Contains("front: "), 4_000_000_000), system.Screen);
+        // Both lines to their ends, not only their beginnings.
+        Assert.True(system.Session.RunUntil(s => s.Screen.Split(" wrong, chip ").Length > 2, 4_000_000_000), system.Screen);
+        system.Session.RunFor(100_000);
         output.WriteLine(system.Screen);
         Assert.Contains("back: 0 wrong, chip 1", system.Screen);
         Assert.Contains("front: 0 wrong, chip 1", system.Screen);
@@ -72,6 +74,10 @@ public sealed class MathChipTests(ITestOutputHelper output)
         for (int i = 0; i < 400; i++)
         {
             system.Session.RunFor(30_011);
+            for (int k = 0; k < 1000 && system.Session.Computer.Cpu.I <= 0; k++)
+            {
+                system.Session.RunFor(7);           // not in the middle of an order; the server waits for that, too
+            }
             system.Session.Computer.HasMathChip = i % 2 == 1;
         }
         system.Expect("one: 0 wrong, chip", 2_000_000_000);

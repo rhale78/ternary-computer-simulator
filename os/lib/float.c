@@ -31,6 +31,13 @@
 #define MANTISSA(x) ((x) @ MOST)       /* the mask keeps the low 14 trits */
 #define EXPONENT(x) ((x) >> 14)        /* the shift drops them */
 
+int __math_chip;                       /* for mathchip.asm: 1 there is one, -1 there is none, 0 nobody has asked yet */
+
+void __math_found(int how)
+{
+    __math_chip = how;
+}
+
 /* The float nearest to m * 3^(e - 13), for any word m. */
 int __fpack(int m, int e)
 {

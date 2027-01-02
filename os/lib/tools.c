@@ -65,13 +65,15 @@ int tool_has(int letter)
     return memchr(seen, letter, seen_count) != NULL;
 }
 
+int __line(FILE *f, char *line, int room);                         /* stdio.c */
+
 char *tool_line(FILE *f, int *length)
 {
     static char *line;
     static int room;
     int count = 0;
-    int c;
-    while ((c = getc(f)) != EOF) {
+    int part = 1;
+    while (part && (count == 0 || line[count - 1] != '\n')) {
         if (count + 1 >= room) {
             char *larger = realloc(line, 3 * room + 729);
             if (larger == NULL) {
@@ -81,10 +83,8 @@ char *tool_line(FILE *f, int *length)
             line = larger;
             room = 3 * room + 729;
         }
-        line[count++] = c;
-        if (c == '\n') {
-            break;
-        }
+        part = __line(f, line + count, room - 1 - count);
+        count += part;
     }
     *length = count;
     if (count == 0) {

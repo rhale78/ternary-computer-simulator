@@ -26,11 +26,14 @@ export const OPERATIONS: Readonly<Record<number, { name: string; sign: string; u
   25: { name: 'divide', sign: '÷' },
   26: { name: 'remainder', sign: 'mod' },
   28: { name: 'consensus', sign: 'CNS' },
+  31: { name: 'multiply trit by trit', sign: 'DOT' },
   29: { name: 'decimal adjust after adding', sign: 'DAA', unary: true },
   30: { name: 'decimal adjust after subtracting', sign: 'DAS', unary: true },
+  33: { name: 'multiply, both words', sign: '× wide' },
+  35: { name: 'divide, quotient and remainder', sign: '÷ mod' },
 };
 
-const WORDS: Readonly<Record<string, string>> = { B: 'pass', '+': 'add', '−': 'sub', '+ C +': 'adc', '+ C −': 'sbb', '×': 'mul', '× high': 'mulh', '÷': 'div' };
+const WORDS: Readonly<Record<string, string>> = { B: 'pass', '+': 'add', '−': 'sub', '+ C +': 'adc', '+ C −': 'sbb', '×': 'mul', '× high': 'mulh', '÷': 'div', '× wide': 'mulw', '÷ mod': 'divm' };
 /** The operation as a short word. A sign would look like the level of the line. */
 export function operationWord(value: number): string {
   const operation = OPERATIONS[value];
@@ -68,7 +71,7 @@ export const CONTROL_LINES: readonly ControlLine[] = [
   { name: 'WRITES_RD', about: 'The result goes into rd', says: yesNo('yes', 'no register gets a result'), used: [4] },
   { name: 'WRITES_BASE', about: 'The stepped address goes back', says: yesNo('into the register it came from', 'no'), used: [4] },
   { name: 'ACCESS', about: 'Memory or port', says: { '-': 'write', '0': 'nothing', '+': 'read' }, used: [3] },
-  { name: 'SIZE', about: 'How much', says: { '-': 'one tryte', '0': 'a word', '+': 'three trytes' }, used: [3], matters: accesses },
+  { name: 'SIZE', about: 'How much', says: { '-': 'one tryte', '0': 'a word', '+': 'nothing, but its trits are added up' }, used: [2, 3], matters: (read) => accesses(read) || read('SIZE') === '+' },
   { name: 'MEMORY', about: 'Where', says: yesNo('memory', 'a port'), used: [3], matters: accesses },
   { name: 'ADDRESS_A', about: 'Which address', says: yesNo('operand A as it is', 'the result of the ALU'), used: [2], matters: accesses },
   { name: 'JUMP', about: 'A jump or call', says: yesNo('yes', 'no'), used: [1, 2] },

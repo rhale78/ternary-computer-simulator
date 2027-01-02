@@ -109,6 +109,40 @@ public sealed class HostLimitTests : IDisposable
         }
     }
 
+    /// <summary>On Windows a virus scanner or the search index looks into a new file, and for some milliseconds nobody can rename or replace it.</summary>
+    [Theory]
+    [InlineData("rename")]
+    [InlineData("replace")]
+    [InlineData("save")]
+    public async Task A_short_look_of_another_program_does_no_harm(string what)
+    {
+        foreach (string name in new[] { "new.txt", "old.txt" })
+        {
+            File.WriteAllText(Path.Combine(_shared, name), "text");
+        }
+        string looked = Path.Combine(_shared, what == "rename" ? "new.txt" : "old.txt");
+        FileStream look = new FileStream(looked, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        Task end = Task.Factory.StartNew(() =>
+        {
+            Thread.Sleep(60);
+            look.Dispose();
+        }, TaskCreationOptions.LongRunning);
+        int result;
+        if (what == "save")
+        {
+            int handle = _host.Open("old.txt", 1, true);
+            Assert.True(handle > 0, $"{handle}");
+            Assert.Equal(3, _host.Write(handle, new short[3]));
+            result = _host.Close(handle);
+        }
+        else
+        {
+            result = what == "rename" ? _host.Rename("new.txt", "third.txt") : _host.Replace("new.txt", "old.txt");
+        }
+        await end;
+        Assert.Equal(0, result);
+    }
+
     [Fact]
     public void Files_of_the_owner_do_not_count()
     {

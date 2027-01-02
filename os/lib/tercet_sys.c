@@ -459,6 +459,9 @@ static int somebody_waits(void)
     }
     for (int *s = sites; *s; s++) {
         struct t_site *site = (struct t_site *)*s;
+        if (site->kind == T_REGION) {      /* behind the last line the program itself writes nowhere any more */
+            continue;
+        }
         if (site->first && (site->poll || site->wakes || site->kind >= T_EVERY && site->kind <= T_TICKS || site->kind == T_KEY
                             || site->kind == T_INPUT && site->data[0] >= 'a' || site->kind == T_IDLE)) {
             return 1;
@@ -684,7 +687,7 @@ int t_mouse(int part)
 int t_screen(int part)
 {
     struct coninfo c;
-    dos_coninfo(&c);
+    dos_consize(&c);
     return ((int *)&c)[part];
 }
 

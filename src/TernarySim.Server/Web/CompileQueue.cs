@@ -1,6 +1,7 @@
 using System.Globalization;
 using TernarySim.Server.Debug;
 using TernarySim.Server.Protocol;
+using TernarySim.Toolchain;
 
 namespace TernarySim.Server.Web;
 
@@ -28,8 +29,7 @@ internal sealed class CompileQueue(TimeSpan patience)
         await _places.WaitAsync(aborted);
         try
         {
-            using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(aborted);
-            stop.CancelAfter(patience);
+            using TimeLimit stop = new TimeLimit(patience, aborted);
             return await Task.Run(() => CompileApi.Compile(request, library, share, stop.Token), stop.Token);
         }
         catch (OperationCanceledException) when (!aborted.IsCancellationRequested)

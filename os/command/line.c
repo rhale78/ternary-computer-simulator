@@ -44,6 +44,11 @@ int interrupted(void)
     if (!interactive) {
         return 0;                          /* the system ends us by itself, and the keys belong to somebody else */
     }
+    /* 2026-12-31: keys that found no room here were lost. They wait in the system now, until the line that is ahead of them has run.
+       Ctrl+C behind more than 81 keys is then seen only after that. */
+    if (typeahead_count == TYPEAHEAD) {
+        return 0;
+    }
     key = dos_readkey(0);
     if (key <= 0) {
         return 0;
@@ -54,9 +59,7 @@ int interrupted(void)
         broken = 1;
         return 1;
     }
-    if (typeahead_count < TYPEAHEAD) {
-        typeahead[typeahead_count++] = key;
-    }
+    typeahead[typeahead_count++] = key;
     return 0;
 }
 
@@ -317,7 +320,7 @@ static void complete(int backwards)
 static void start_line(void)
 {
     struct coninfo info;
-    dos_coninfo(&info);
+    dos_consize(&info);
     cols = info.cols;
     rows = info.rows;
     start_col = info.col;
@@ -336,7 +339,7 @@ static void come_back(void)
     struct coninfo info;
     int cell = start_col + at;
     int row = start_row + cell / cols;
-    dos_coninfo(&info);
+    dos_consize(&info);
     if (info.cols == cols && (row < 0 || info.row == row && info.col == cell % cols)) {
         rows = info.rows;
         return;
@@ -348,7 +351,7 @@ static void come_back(void)
     }
     show_prompt();
     fflush(stdout);
-    dos_coninfo(&info);
+    dos_consize(&info);
     start_col = info.col;
     start_row = info.row;
     drawn = 0;

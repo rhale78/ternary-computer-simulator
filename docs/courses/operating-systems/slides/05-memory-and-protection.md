@@ -30,7 +30,7 @@ Memory for programs, in trytes
 
 Map of the memory: digits are the last digit of the pid, dots are free or data
 ······························································55444443333322222
-The upper RAM, where programs are slower
+The upper RAM
 ···············································································
 H:\>
 ```
@@ -44,17 +44,17 @@ Where is the kernel? Where is your shell? Where is free memory?
 | Arena | Size | Notes |
 |---|---|---|
 | RAM | 1,594,323 trytes | the kernel (about 275,000) and programs |
-| upper RAM | 4,782,969 trytes | programs only; slower with the small caches (about 1.5 times for the compiler, about 3 times for loops) |
+| upper RAM | 4,782,969 trytes | programs only; slower with the small caches (1.8 times for the compiler, 2.7 times for loops) |
 
 A program gets one block for code, data and stack. The block table keeps who owns what; when a program ends its block is freed.
 
-> **Compare with binary.** Allocating blocks from a free list is the same on every machine. What is odd here is that memory has two speeds, because the small caches do not cover the upper RAM; a real chip would pay for large caches with a slower array. The numbers are the machine's own (see the book).
+> **Compare with binary.** Allocating blocks from a free list is the same on every machine. What is odd here is that memory had two speeds until the large caches became the standard: the small ones do not cover the upper RAM. A real chip would pay for large caches with a slower array. The numbers are the machine's own (see the book).
 
 ## The page guard
 
 Memory is divided in **pages of 729 trytes**. For a program in ordinary mode, the guard looks every access up in a small table of pages the program may use (27 entries, 3 places each). **No entry: trap -4.** A store to a read-only page: trap -5.
 
-The kernel fills the guard when the program starts and after every switch. When the guard has no entry, `page_missing` looks in the block table: the page is the program's? then it is entered and the access is tried again. If not, the program is stopped.
+The kernel fills the guard when the program starts and after every switch to another program. When the guard has no entry, `page_missing` looks in the block table: the page is the program's? then it is entered and the access is tried again. If not, the program is stopped.
 
 > **Notes.** Draw a program's block: code and constants (read-only), data and stack (read and write). The point of read-only code is that a stray pointer cannot change the program itself.
 

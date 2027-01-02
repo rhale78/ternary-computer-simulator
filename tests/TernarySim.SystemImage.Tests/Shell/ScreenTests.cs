@@ -276,7 +276,7 @@ public sealed class ScreenTests
         {
             using HostFolder host = new HostFolder(folder, new HostLimits { Growth = 5000, Spare = 0 });
             ShellSystem system = ShellSystem.Boot(host);
-            Assert.Contains("disk is full", system.Run(@"copy c:\bin\more.exe h:\"));
+            Assert.Contains("disk is full", system.Run(@"copy c:\bin\edit.exe h:\"));
             Assert.InRange(Directory.GetFiles(folder).Sum(file => new FileInfo(file).Length), 0, 5000);
             Assert.EndsWith("1 file copied", system.Run(@"copy c:\autoexec.bat h:\"));
         }

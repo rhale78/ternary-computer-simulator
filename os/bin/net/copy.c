@@ -3,8 +3,7 @@
 #include "netcmd.h"
 
 static struct stream server;
-static char block[STREAM_BYTES];
-static int plain;                          /* that station does not know PUTB */
+static char block[PIECE];
 
 /* Is that the name of a place on another computer? One letter is a drive. */
 static int is_remote(const char *place)
@@ -54,7 +53,7 @@ static int broken(int station)
     return 0;
 }
 
-/* The first word of an answer: 1 for OK. A NO is shown, except when it only means that we should ask in the old way: -1. */
+/* The first word of an answer: 1 for OK. A NO is shown. */
 static int heard_ok(int station, char *line)
 {
     if (stream_gets(&server, line, LINE) <= 0) {
@@ -62,10 +61,6 @@ static int heard_ok(int station, char *line)
     }
     if (strncmp(line, "OK\t", 3) == 0) {
         return 1;
-    }
-    if (plain == 0 && strcmp(line, "NO\t" STRANGE) == 0) {
-        stream_close(&server);
-        return -1;
     }
     fprintf(stderr, "Station %d says: %s\n", station, line[0] && line[1] && line[2] ? line + 3 : "?");
     stream_close(&server);
@@ -198,20 +193,17 @@ static int get(int station, const char *path, const char *target)
     char line[LINE];
     int size;
     int count;
-    int bytes;
-    if (ask(station, "GET", path, "B", line) <= 0) {
+    if (ask(station, "GET", path, NULL, line) <= 0) {
         return 0;
     }
     size = atoi(line + 3);
-    line[LINE - 1] = 0;
-    bytes = strcmp(line + 3 + strcspn(line + 3, "\t"), "\tB") == 0;
     if (!part_begin(&part, target, line)) {
         fprintf(stderr, "%s: %s\n", target, line);
         stream_abort(&server);
         stream_close(&server);
         return 0;
     }
-    while ((count = bytes ? stream_read_bytes(&server, block, STREAM_BYTES) : stream_read(&server, block, STREAM_BLOCK)) > 0) {
+    while ((count = part_hear(&server, block)) > 0) {
         if (!part_write(&part, block, count)) {
             int error = errno;             /* the disk is full, or drive H cannot hold such a tryte */
             part_give_up(&part);
@@ -243,26 +235,17 @@ static int put(int station, const char *source, const char *path)
     struct dirent entry;
     int sent = 0;
     int count;
-    int answer = -1;
     FILE *f;
     if (path_isdir(source) || (f = fopen(source, "r")) == NULL || dos_stat(source, &entry) < 0) {
         fprintf(stderr, "%s cannot be read\n", source);
         return 0;
     }
     entry_name(&entry, name);
-    if (!plain) {
-        answer = ask(station, "PUTB", path, name, line);
-        plain = answer < 0;
-    }
-    if (answer < 0) {
-        answer = ask(station, "PUT", path, name, line);
-    }
-    if (answer <= 0) {
+    if (ask(station, "PUT", path, name, line) <= 0) {
         fclose(f);
         return 0;
     }
-    while ((count = fread(block, 1, plain ? STREAM_BLOCK : STREAM_BYTES, f)) > 0 &&
-           (plain ? stream_write(&server, block, count) : stream_write_bytes(&server, block, count)) > 0) {
+    while ((count = fread(block, 1, PIECE, f)) > 0 && stream_write(&server, block, count) > 0) {
         sent += count;
         progress(name, sent, entry.size, 0);
     }

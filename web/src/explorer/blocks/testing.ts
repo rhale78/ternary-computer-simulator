@@ -63,8 +63,10 @@ export const PARTS: Readonly<Record<string, CellDto>> = Object.fromEntries(
     partOf('RamBank', 'ROW 12, SELECT 1, READ 1, WRITE 1, D 9, Q 9 out'),
     partOf('UpperRamBank', 'ROW 13, SELECT 1, READ 1, WRITE 1, D 9, Q 9 out'),
     partOf('Rom', 'ROW0 8, ROW1 8, ROW2 8, SELECT 3, READ 1, Q0 9 out, Q1 9 out, Q2 9 out'),
-    memory('CacheSramLarge', 'Cache memory bank', 'INDEX 6 address, DATA_IN 9 data, TAG_IN 9 address, WRITE 1 control, CLEAR 1 control', 'DATA 9 data, TAG 9 address'),
-    memory('CacheSram', 'Cache memory bank', 'INDEX 5 address, DATA_IN 9 data, TAG_IN 9 address, WRITE 1 control, CLEAR 1 control', 'DATA 9 data, TAG 9 address'),
+    memory('CacheSram', 'Cache memory bank', 'INDEX 6 address, DATA_IN 9 data, TAG_IN 9 address, WRITE 1 control, CLEAR 1 control, LOOK 6 address, DROP 1 control', 'DATA 9 data, TAG 9 address'),
+    memory('CacheSramSmall', 'Cache memory bank', 'INDEX 5 address, DATA_IN 9 data, TAG_IN 9 address, WRITE 1 control, CLEAR 1 control, LOOK 5 address, DROP 1 control', 'DATA 9 data, TAG 9 address'),
+    memory('CacheTagCopySmall', 'Second copy of the tags', 'INDEX 5 address, TAG_IN 9 address, WRITE 1 control, CLEAR 1 control, LOOK 5 address, DROP 1 control', 'TAG 9 address'),
+    memory('CacheTagCopy', 'Second copy of the tags', 'INDEX 6 address, TAG_IN 9 address, WRITE 1 control, CLEAR 1 control, LOOK 6 address, DROP 1 control', 'TAG 9 address'),
     memory(
       'NetworkMemory',
       'Frame memory',
@@ -80,7 +82,7 @@ export const PARTS: Readonly<Record<string, CellDto>> = Object.fromEntries(
     circuit(
       partOf(
         'DiskController',
-        'RST 1, REG 2, SELECT 1, READY 1, HOLD_IN 1, HLDA_IN 1, LENT 1, RW 1 inout, D 27 inout, A 18 out, SIZE 1 out, HOLD_OUT 1 out, HLDA_OUT 1 out, IRQ 1 out, FLUSH 1 out, ACTIVE 1 out, CLK 1',
+        'RST 1, REG 2, SELECT 1, READY 1, HOLD_IN 1, HLDA_IN 1, LENT 1, RW 1 inout, D 27 inout, HALTED 1, A 18 out, SIZE 1 out, HOLD_OUT 1 out, HLDA_OUT 1 out, IRQ 1 out, DROP 1 out, ACTIVE 1 out, CLK 1',
       ),
       [],
     ),
@@ -96,7 +98,7 @@ export const PARTS: Readonly<Record<string, CellDto>> = Object.fromEntries(
     hostBridge(),
     memory('HostFolder', 'Shared folder', 'REQUEST 18 address, RUN 1 control', 'DONE 1 control'),
     memory('TimeReceiver', 'Time receiver', 'HOLD 1 control, TOUCHED 1 control, FOLLOW 1 control, TIME 14 data, DATE 18 data', 'LEADS 1 control, LOAD 1 control, HOST_TIME 14 data, HOST_DATE 18 data, MILLIS 18 data'),
-    circuit(partOf('SystemPort', 'RST 1, REG 2, SEL_SOUND 1, SEL_SYSTEM 1, RW 1, READY 1, D 18 inout, SPEAKER 1 out, CLK 1'), []),
+    circuit(partOf('SystemPort', 'RST 1, REG 2, SEL_SOUND 1, SEL_SYSTEM 1, RW 1, READY 1, D 18 inout, LEFT 1 out, RIGHT 1 out, CLK 1'), []),
     memory(
       'SystemOutside',
       'Way to the real computer',
@@ -232,7 +234,7 @@ export const DEVICES: DevicesBlock = {
   disk: { status: 0, sector: 0, address: 0, count: 0, command: 0, trytesLeft: 0, totalSectors: 19683 },
   host: { requestAddress: 0, lastOperation: null, lastResult: 0 },
   clock: { milliseconds: 1000, time: '2026-12-25 08:09:10', alarm: null, held: false, rang: false },
-  sound: { voice: 0, voices: [-1, 0, 1].map((wave) => ({ frequency: 0, volume: 0, wave: wave as -1 | 0 | 1 })) },
+  sound: { voice: 0, voices: [-1, 0, 1].map((wave) => ({ frequency: 0, volume: 0, wave: wave as -1 | 0 | 1, side: 0 as const, envelope: 0, note: 0 })) },
   system: { postCode: 0, random: 0, power: 0, clockKilohertz: 5000 },
   serial: { waiting: 0, rate: 81, control: 0 },
   network: { station: 0, waiting: 0, sending: false, length: 0, lengths: [0, 0, 0] },

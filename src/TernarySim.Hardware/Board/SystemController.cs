@@ -13,7 +13,7 @@ internal static class SystemController
     [
         ("PINS", 0), ("INTERRUPTS", 1), ("TIMER", 2), ("KEYBOARD", 3), ("MOUSE", 4), ("VIDEO", 5),
         ("DISK", 6), ("HOST", 7), ("CLOCK", 8), ("SOUND", 9), ("SERIAL", 10), ("SYSTEM", 11), ("NETWORK", 12),
-        ("COUNTERS", 13), ("BLOCKS", -1), ("INTERRUPTS2", 14), ("MATH", 16),
+        ("COUNTERS", 13), ("BLOCKS", -1), ("INTERRUPTS2", 14), ("MATH", 16), ("WATCH", 17), ("BINARY", 15),
     ];
 
     private static readonly Lazy<ModuleDef> ClockModule = new(CreateClock);
@@ -21,6 +21,7 @@ internal static class SystemController
     private static readonly Lazy<ModuleDef> DecoderModule = new(CreateDecoder);
     private static readonly Lazy<ModuleDef> ActiveModule = new(CreateActive);
     private static readonly Lazy<ModuleDef> LevelsModule = new(CreateLevels);
+    private static readonly Lazy<ModuleDef> NumberModule = new(CreateNumber);
 
     private static ModuleDef Create()
     {
@@ -30,7 +31,7 @@ internal static class SystemController
             Title = "Clock, reset and port select",
             Summary = "Makes the clock and the reset signal, and wakes the chip whose port is being used.",
             Doc = "The small jobs that every chip on the board relies on, together in one place: the clock comes from the crystal, the reset from the button, "
-                + "the select lines from the address bus, and the cache flush from the four devices that write memory without the processor. A reset empties the caches too.\n\n"
+                + "the select lines from the address bus, and two wires for the caches, because four devices write memory without the processor. CDROP: a chip writes over the bus now, drop what stands there. CFLUSH: the host bridge may have written anywhere, empty everything; a reset does that, too.\n\n"
                 + "REG is a stronger copy of the two lowest address trits for all chips with ports. They only need those two to pick a register, and the address bus has a dozen readers less to charge. PORT_RW is the same for the direction.",
         };
         Sig crystal = b.Input("XI", 1, NetRole.Clock);
@@ -38,10 +39,10 @@ internal static class SystemController
         Sig address = b.Input("A", 18, NetRole.Address);
         Sig space = b.Input("SPACE", 1, NetRole.Control, true);
         Sig direction = b.Input("RW", 1, NetRole.Control);
-        Sig flushDisk = b.Input("FLUSH_DISK", 1, NetRole.Control, true);
+        Sig dropDisk = b.Input("DROP_DISK", 1, NetRole.Control, true);
         Sig flushHost = b.Input("FLUSH_HOST", 1, NetRole.Control, true);
-        Sig flushNetwork = b.Input("FLUSH_NETWORK", 1, NetRole.Control, true);
-        Sig flushBlocks = b.Input("FLUSH_BLOCKS", 1, NetRole.Control, true);
+        Sig dropNetwork = b.Input("DROP_NETWORK", 1, NetRole.Control, true);
+        Sig dropBlocks = b.Input("DROP_BLOCKS", 1, NetRole.Control, true);
 
         ModuleInstance clock = b.Add(ClockModule.Value, "oscillator", ("XI", crystal));
         b.Output("XO", clock["XO"], NetRole.Clock);
@@ -57,7 +58,10 @@ internal static class SystemController
         b.Output("REG", b.Gate(Gates.Buf, "register_amplifier", address[0..2]), NetRole.Address);
         // 2026-12-26: with U25 the wire RW had become so slow that every access to memory felt it.
         b.Output("PORT_RW", b.Gate(Gates.Buf, "direction_amplifier", direction), NetRole.Control);
-        b.Output("CFLUSH", b.Or("flush", flushDisk, flushHost, flushNetwork, flushBlocks, reset), NetRole.Control, true);
+        // 2026-12-31: U12, U16 and U19 emptied the caches as well. They say which trytes they write, so only those have to go.
+        // b.Output("CFLUSH", b.Or("flush", flushDisk, flushHost, flushNetwork, flushBlocks, reset), NetRole.Control, true);
+        b.Output("CFLUSH", b.Or("flush", flushHost, reset), NetRole.Control, true);
+        b.Output("CDROP", b.Or("drop", dropDisk, dropNetwork, dropBlocks), NetRole.Control, true);
         return b.Build();
     }
 
@@ -115,13 +119,29 @@ internal static class SystemController
         // 2026-12-26: device numbers had three trits, and all of them were in use.
         ModuleInstance active = b.Add(ActiveModule.Value, "active", ("UPPER", address[5..18]), ("SPACE", space), ("RW", direction));
         string[] levels = ["MINUS", "ZERO", "PLUS"];
-        // 2026-12-26: one reader on each of these address wires, not three.
-        Sig numbers = b.Gate(Gates.Buf, "number_amplifier", address[2..5]);
-        ModuleInstance[] trits = Enumerable.Range(0, 3).Select((int i) => b.Add(LevelsModule.Value, "trit" + i, ("T", numbers[i]))).ToArray();
+        // 2027-01-01: the detectors of the three trits stood here one by one. With U27 the level had more parts than a picture can show well.
+        ModuleInstance digits = b.Add(NumberModule.Value, "number", ("DEVICE", address[2..5]));
         foreach ((string name, int number) in Devices)
         {
-            Sig[] match = Enumerable.Range(0, 3).Select((int i) => trits[i][levels[Core.T3.GetTrit(number, i) + 1]]).ToArray();
+            Sig[] match = Enumerable.Range(0, 3).Select((int i) => digits[levels[Core.T3.GetTrit(number, i) + 1]][i]).ToArray();
             b.Output(name, b.And("select_" + name.ToLowerInvariant(), active[number > 13 ? "HIGH" : "ACTIVE"], match[0], match[1], match[2]), NetRole.Control, true);
+        }
+        return b.Build();
+    }
+
+    private static ModuleDef CreateNumber()
+    {
+        ModuleBuilder b = new ModuleBuilder("DeviceNumber")
+        {
+            Title = "Device number",
+            Summary = "Looks at the three lower trits of the device number, each by itself.",
+            Doc = "Nine answers for three trits. Every device picks the three that fit its number: device 4 is 011, so it waits for \"trit 2 is 0, trit 1 is +, trit 0 is +\".",
+        };
+        Sig device = b.Input("DEVICE", 3, NetRole.Address);
+        ModuleInstance[] trits = Enumerable.Range(0, 3).Select((int i) => b.Add(LevelsModule.Value, "trit" + i, ("T", device[i]))).ToArray();
+        foreach (string level in (string[])["MINUS", "ZERO", "PLUS"])
+        {
+            b.Output(level, Sig.Concat(trits[0][level], trits[1][level], trits[2][level]), NetRole.Control, true);
         }
         return b.Build();
     }
@@ -134,7 +154,8 @@ internal static class SystemController
             Summary = "Three yes-or-no answers about one trit: is it -, is it 0, is it +?",
             Doc = "Exactly one of the three outputs is + at any time. A binary decoder needs two answers for each wire, a ternary one three. In return three trits tell 27 devices apart, where three bits tell 8.",
         };
-        Sig trit = b.Input("T", 1, NetRole.Address);
+        // 2026-12-26: one reader on each of these address wires, not three.
+        Sig trit = b.Gate(Gates.Buf, "amplifier", b.Input("T", 1, NetRole.Address));
         b.Output("MINUS", b.Gate(Gates.Nti, "is_minus", trit), NetRole.Control, true);
         b.Output("ZERO", b.Gate(Gates.IsZero, "is_zero", trit), NetRole.Control, true);
         b.Output("PLUS", b.Gate(Gates.IsPlus, "is_plus", trit), NetRole.Control, true);

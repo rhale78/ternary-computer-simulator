@@ -69,7 +69,7 @@ Only loads, stores and port instructions do anything here. One trit, ACCESS, say
 
 The result goes to the register file. A second write port writes a **stepped address** back to its base register: that is how `PUSH`, `POP`, `CALL` and `RET` change SP and do their memory access in one pass.
 
-> **Exactly (College).** Counts from the elaborated design: Fetch 254 gates, Decode 231, Execute 1,645 (ALU 835, multiplier 346), Memory 47, Writeback 19 (counted in the exported netlist of the board with ripple adders, 2026-12-27). The whole chip has 4,821 gates (4,868 when its bus drivers are counted, too), 1,506 flip-flops and 155,809 transistors (with ripple adders); the page guard alone has 47,034 of those transistors ([processor.md](../../hardware/processor.md)).
+> **Exactly (College).** Counts from the elaborated design: Fetch 254 gates, Decode 254, Execute 1,702<!--=u1/core/execute.gates--> (ALU 835, multiplier 383), Memory 162, Writeback 19 (the board with ripple adders, `tern bench --sizes`, 2026-12-31). The whole chip has 5,031 gates (5,078 when its bus drivers are counted, too), 1,506 flip-flops and 159,520 transistors (with ripple adders); the page guard alone has 47,034<!--=u1/core/guard.transistors--> of those transistors ([processor.md](../../hardware/processor.md)).
 
 ## A film of a real loop
 

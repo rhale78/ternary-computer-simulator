@@ -19,11 +19,12 @@ public sealed class RandomProgram
 
     private static readonly Op[] AluOps =
     [
-        Op.Mov, Op.Add, Op.Sub, Op.Adc, Op.Sbb, Op.Cmp, Op.And, Op.Or, Op.Xor, Op.Msk, Op.Cns, Op.Shl, Op.Shr, Op.Rol,
+        Op.Mov, Op.Add, Op.Sub, Op.Adc, Op.Sbb, Op.Cmp, Op.And, Op.Or, Op.Xor, Op.Msk, Op.Cns, Op.Dot, Op.Shl, Op.Shr, Op.Rol,
     ];
 
     private static readonly Op[] UnaryOps = [Op.Neg, Op.Abs, Op.Sgn, Op.Nti, Op.Pti, Op.Daa, Op.Das];
     private static readonly Op[] SlowOps = [Op.Mul, Op.Mulh, Op.Div, Op.Mod];
+    private static readonly Op[] PairOps = [Op.Mulw, Op.Divm];
     private static readonly Op[] OffsetOps = [Op.Ld, Op.St, Op.Ldt, Op.Stt, Op.Swp];
     private static readonly Op[] AbsoluteOps = [Op.Lda, Op.Sta, Op.Ldta, Op.Stta];
     private static readonly Op[] StepOps = [Op.Ldp, Op.Stp, Op.Ldm, Op.Stm, Op.Ldtp, Op.Sttp, Op.Ldtm, Op.Sttm];
@@ -113,7 +114,11 @@ public sealed class RandomProgram
         else if (kind < 64)
         {
             Op op = Pick(SlowOps);
-            if (_random.Next(2) == 0)
+            if (_random.Next(3) == 0)
+            {
+                _writer.R(Pick(PairOps), Pick(Work), Pick(Work));
+            }
+            else if (_random.Next(2) == 0)
             {
                 _writer.R(op, Pick(Work), Pick(Work));
             }
@@ -201,8 +206,8 @@ public sealed class RandomProgram
                 _writer.R(Pick(OffsetOps), Pick(Work), pointer);
                 break;
             case 4:
-                // Now and then an address that falls on the same rows of the cache.
-                _writer.L(Pick(AbsoluteOps), Pick(Work), Reg.A, _data + _random.Next(-30, 60) + (729 * Math.Max(0, _random.Next(-3, 3))));
+                // Now and then an address that falls on the same rows of the cache, of either size.
+                _writer.L(Pick(AbsoluteOps), Pick(Work), Reg.A, _data + _random.Next(-30, 60) + (2187 * Math.Max(0, _random.Next(-3, 3))));
                 break;
             case 5 or 6:
                 _writer.R(Pick(StepOps), Pick(Work), pointer);
@@ -388,7 +393,7 @@ public sealed class RandomProgram
                 _writer.L(Op.Div, Pick(Work), Pick(Work), 0);
                 break;
             default:
-                _writer.Put(new Instruction((Op)_random.Next(31, 41), (Form)_random.Next(-1, 2), _random.Next(-4, 5), _random.Next(-4, 5), 0));
+                _writer.Put(new Instruction((Op)(_random.Next(4) switch { 0 => 31, 1 => 34, _ => _random.Next(36, 41) }), (Form)_random.Next(-1, 2), _random.Next(-4, 5), _random.Next(-4, 5), 0));
                 break;
         }
     }

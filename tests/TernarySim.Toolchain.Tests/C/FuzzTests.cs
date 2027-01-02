@@ -55,7 +55,9 @@ public class FuzzTests
 
     internal sealed class Generator(int seed)
     {
-        private readonly Random _random = new(seed);
+        private Random _random = new(seed);
+
+        private readonly Random _endings = new(seed + 1_000_003);
         private readonly List<Function> _functions = [];
         private readonly List<Place> _places = [];
         private readonly StringBuilder _declarations = new();
@@ -74,8 +76,15 @@ public class FuzzTests
                 text.Append(MakeFunction("f" + i, _random.Next(0, 4), true));
             }
             text.Append(MakeFunction("work", 0, false));
-            text.Append("int main() { int i; show(work()); show(g0); show(g1); show(gc); show(gt);\n");
-            text.Append($"for (i = 0; i < {ArraySize}; i++) {{ show(ga[i]); show(gs[i]); }}\nshow(st.a); show(st.b); show(st.c); return 0; }}\n");
+            List<(Function Function, int[] Arguments)> relays = [.. Enumerable.Range(0, 4).Select(i => MakeRelay("t" + i, text))];
+            text.Append("int main() { int i; int (*go)(); show(work()); show(g0); show(g1); show(gc); show(gt);\n");
+            text.Append($"for (i = 0; i < {ArraySize}; i++) {{ show(ga[i]); show(gs[i]); }}\nshow(st.a); show(st.b); show(st.c);\n");
+            foreach ((Function function, int[] arguments) in relays)
+            {
+                // Through a pointer, so that it is not written in place.
+                text.Append($"go = (int (*)()){function.Name}; show(go({string.Join(", ", arguments)}));\n");
+            }
+            text.Append("return 0; }\n");
             State state = new();
             int result = _functions[^1].Run(state, []);
             foreach (int value in (int[])[result, state.Globals[0], state.Globals[1], state.Globals[2], state.Globals[3]])
@@ -90,7 +99,59 @@ public class FuzzTests
             {
                 state.Output.Append(value).Append(' ');
             }
+            foreach ((Function function, int[] arguments) in relays)
+            {
+                state.Output.Append(function.Run(state, arguments)).Append(' ');
+            }
             return (text.ToString(), state.Output.ToString());
+        }
+
+        /// <summary>A function that only changes a parameter and hands everything on. In the large ones nearly every parameter is also read, and that hid the errors.</summary>
+        private (Function Function, int[] Arguments) MakeRelay(string name, StringBuilder text)
+        {
+            int parameters = _endings.Next(1, 4);
+            _pure = true;
+            _places.Clear();
+            _declarations.Clear();
+            _localCount = 0;
+            List<string> header = [];
+            for (int i = 0; i < parameters; i++)
+            {
+                AddLocal("p" + i, (Kind)(_endings.Next(4) == 0 ? 1 : 0), false);
+                header.Add((_places[^1].Kind == Kind.Char ? "char p" : "int p") + i);
+            }
+            Kind[] kinds = [.. _places.Select(place => place.Kind)];
+            (string before, Action<Frame> prepare, Expression result) = LastCall(parameters);
+            if (_endings.Next(3) == 0)
+            {
+                // Quotient and remainder of the same two numbers, one or the other first: with -O2 one DIVM.
+                Place number = _places[_endings.Next(parameters)];
+                Place other = _places[_endings.Next(parameters)];
+                Expression call = result;
+                string divisor = $"(({other.Text} @ 13) + 20)";
+                bool quotientFirst = _endings.Next(2) == 0;
+                string quotient = $"{number.Text} / {divisor}";
+                string remainder = $"{number.Text} % {divisor} * 2";
+                result = new Expression($"({(quotientFirst ? quotient : remainder)} + {call.Text} + {(quotientFirst ? remainder : quotient)})", f =>
+                {
+                    int by = T3.Mask(other.Read(f), 13) + 20;
+                    int n = number.Read(f);
+                    return T3.Wrap18((long)call.Run(f) + (n / by) + (n % by * 2));
+                });
+            }
+            int count = _localCount;
+            text.Append($"int {name}({string.Join(", ", header)}) {{ {before}return {result.Text}; }}\n");
+            Function function = new(name, parameters, (state, arguments) =>
+            {
+                Frame frame = new(state, count);
+                for (int i = 0; i < arguments.Length; i++)
+                {
+                    frame.Locals[i] = Fit(arguments[i], kinds[i]);
+                }
+                prepare(frame);
+                return result.Run(frame);
+            });
+            return (function, [.. Enumerable.Range(0, parameters).Select(_ => _endings.Next(-100_000, 100_000))]);
         }
 
         private string MakeFunction(string name, int parameters, bool pure)
@@ -127,6 +188,32 @@ public class FuzzTests
                 return body.Run(frame) == Exit.Return ? state.Result : result.Run(frame);
             }));
             return $"int {name}({string.Join(", ", header)}) {{\n{_declarations}{body.Text}return {result.Text};\n}}\n";
+        }
+
+        /// <summary>
+        /// A parameter gets a new value, and the parameters, new and old, go on to another function: what -O2 makes a jump of. Three errors of 2027-01-01
+        /// were here. It has random numbers of its own, so that the programs with the old numbers stay as they were.
+        /// </summary>
+        private (string Before, Action<Frame> Prepare, Expression Result) LastCall(int parameters)
+        {
+            Random usual = _random;
+            _random = _endings;
+            Place changed = _places[_random.Next(parameters)];
+            Expression value = Value(1);
+            Function function = _functions[_random.Next(_functions.Count)];
+            Expression[] arguments = new Expression[function.Parameters];
+            for (int i = 0; i < arguments.Length; i++)
+            {
+                Place place = _places[_random.Next(2) == 0 ? Math.Min(i, parameters - 1) : _random.Next(parameters)];
+                arguments[i] = _random.Next(5) == 0 ? Value(1) : new Expression(place.Text, place.Read);
+            }
+            Expression call = new($"{function.Name}({string.Join(", ", arguments.Select(item => item.Text))})", f =>
+            {
+                Tick(f);
+                return function.Run(f.State, [.. arguments.Select(item => item.Run(f))]);
+            });
+            _random = usual;
+            return ($"{changed.Text} = {value.Text};\n", f => changed.Write(f, value.Run(f)), call);
         }
 
         private static int Fit(int value, Kind kind)
@@ -366,6 +453,7 @@ public class FuzzTests
                 ("&&", (x, y) => x != 0 && y != 0 ? 1 : 0),
                 ("||", (x, y) => x != 0 || y != 0 ? 1 : 0),
                 ("__cons", T3.Consensus),
+                ("__dot", T3.Dot),
                 ("__mulh", (x, y) => (int)((((long)x * y) - T3.Wrap18((long)x * y)) / T3.WordMod)),
             ];
             (string op, Func<int, int, int> run) = operators[_random.Next(operators.Length)];
@@ -760,13 +848,13 @@ public class FuzzTests
         {
             return null;
         }
-        foreach (bool optimize in (bool[])[false, true])
+        foreach ((bool optimize, int inline, bool shared) in CProgram.Levels)
         {
             string actual;
             try
             {
                 // On its own task, so that a compiler that never finishes is reported with its program.
-                Task<string> run = Task.Run(() => CProgram.Run(CProgram.Prelude + text, optimize, limit: 3_000_000).Output);
+                Task<string> run = Task.Run(() => CProgram.Run(CProgram.Prelude + text, optimize, limit: 3_000_000, inline: inline, shared: shared).Output);
                 actual = run.Wait(TimeSpan.FromSeconds(10)) ? run.Result : "no end after 10 seconds";
             }
             catch (Exception error)
@@ -775,7 +863,7 @@ public class FuzzTests
             }
             if (actual != expected)
             {
-                return $"{text}\nseed {seed}, optimize={optimize}\nexpected: {expected}\nactual:   {actual}";
+                return $"{text}\nseed {seed}, optimize={optimize}, inline={inline}, shared={shared}\nexpected: {expected}\nactual:   {actual}";
             }
         }
         return null;

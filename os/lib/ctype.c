@@ -66,6 +66,9 @@ static int small_step(int c)
 
 int toupper(int c)
 {
+    if (c < 128) {
+        return c >= 'a' && c <= 'z' ? c - 32 : c;
+    }
     return c - small_step(c);
 }
 

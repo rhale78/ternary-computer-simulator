@@ -4,38 +4,6 @@ using TernarySim.Server.Protocol;
 
 namespace TernarySim.Server.Web;
 
-/// <summary>A refusal with a reason the user can read.</summary>
-public sealed class ApiException(int status, string message) : Exception(message)
-{
-    public int Status { get; } = status;
-
-    public static ApiException NotFound(string message)
-    {
-        return new ApiException(StatusCodes.Status404NotFound, message);
-    }
-
-    public static ApiException Bad(string message)
-    {
-        return new ApiException(StatusCodes.Status400BadRequest, message);
-    }
-
-    public static ApiException Conflict(string message)
-    {
-        return new ApiException(StatusCodes.Status409Conflict, message);
-    }
-
-    /// <summary>The request is fine, but its content is damaged or cannot be written in the form that was asked for.</summary>
-    public static ApiException Unfit(string message)
-    {
-        return new ApiException(StatusCodes.Status422UnprocessableEntity, message);
-    }
-
-    public static ApiException TooLarge(string message)
-    {
-        return new ApiException(StatusCodes.Status413PayloadTooLarge, message);
-    }
-}
-
 /// <summary>Reading and writing JSON bodies.</summary>
 internal static class Answer
 {

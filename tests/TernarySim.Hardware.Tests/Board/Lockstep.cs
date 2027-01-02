@@ -166,8 +166,8 @@ internal sealed class Lockstep
         BoardDisk = new TestDisk(sectors, 5);
         ReferenceDisk = new TestDisk(sectors, 5);
         options ??= new CpuOptions();
-        Computer = Create(program, cfg, waits, options.LargeCache, BoardDisk);
-        Reference = Create(program, cfg, waits, options.LargeCache, ReferenceDisk);
+        Computer = Create(program, cfg, waits, options.LargeCache, BoardDisk, options.LargeGuard);
+        Reference = Create(program, cfg, waits, options.LargeCache, ReferenceDisk, options.LargeGuard);
         _reference = new FastEngine(Reference) { ExactTiming = false };
         _fast = new FastEngine(Computer);
         Engine = new GateEngine(Computer, options, level);
@@ -179,14 +179,14 @@ internal sealed class Lockstep
         _name = name;
         BoardDisk = new TestDisk(source.Disk.Store!);
         ReferenceDisk = new TestDisk(source.Disk.Store!);
-        Computer = Create((MemorySystem _) => { }, source.Switches, source.WaitStates, source.LargeCache, BoardDisk);
-        Reference = Create((MemorySystem _) => { }, source.Switches, source.WaitStates, source.LargeCache, ReferenceDisk);
+        Computer = Create((MemorySystem _) => { }, source.Switches, source.WaitStates, source.LargeCache, BoardDisk, source.LargeGuard);
+        Reference = Create((MemorySystem _) => { }, source.Switches, source.WaitStates, source.LargeCache, ReferenceDisk, source.LargeGuard);
         byte[] snapshot = Snapshot.Save(source);
         Snapshot.Restore(Computer, snapshot);
         Snapshot.Restore(Reference, snapshot);
         _reference = new FastEngine(Reference) { ExactTiming = false };
         _fast = new FastEngine(Computer);
-        Engine = new GateEngine(Computer, new CpuOptions(LargeCache: source.LargeCache));
+        Engine = new GateEngine(Computer, new CpuOptions(LargeCache: source.LargeCache, LargeGuard: source.LargeGuard));
         StopReferenceClocks();
     }
 
@@ -284,8 +284,7 @@ internal sealed class Lockstep
         }
         if (_transfer is not null && Engine.ReadDevices().Disk is DiskState disk && (disk.Status != DiskController.Busy || disk.Address != _transfer.Address))
         {
-            // The disk controller has the bus only when the pipeline is empty, so the reference has done everything that came before. A copy on the disk needs no bus.
-            Assert.True(IsLevel || _transfer.Command == 3, $"{_name}: the disk moves while instructions are under way.");
+            // Instructions can be under way in the pipeline. They go on from the caches, and the programs keep away from what the disk is moving.
             FollowTransfer(disk);
         }
         IsDone = _seen.Halted && _seen.I <= 0 && IsLevel;
@@ -306,15 +305,18 @@ internal sealed class Lockstep
     public void HandBack()
     {
         // The engine finishes the pipeline by itself, so the checks for those instructions are made cycle by cycle here.
-        Engine.Simulator.Set("HOLD", 1);
+        Engine.Simulator.Set("STOP", 1);
         Engine.Simulator.Settle();
-        for (int i = 0; Engine.Simulator.Get("HLDA") <= 0; i++)
+        for (int i = 0; Engine.Simulator.Get("STOPPED") <= 0; i++)
         {
             Assert.True(i < 1000, $"{_name}: the pipeline does not empty.");
             Cycle();
         }
         Assert.True(IsLevel);
         Assert.True(Engine.Store());
+        // In the middle of a copy the two have moved different parts of it. Both finish it, and then all of the memory is compared.
+        FinishBlocks(Computer.Dma);
+        FinishBlocks(Reference.Dma);
         CompareAll();
     }
 
@@ -418,7 +420,7 @@ internal sealed class Lockstep
         }
     }
 
-    private static Computer Create(Action<MemorySystem> program, int cfg, int waits, bool largeCache, ISectorStore disk)
+    private static Computer Create(Action<MemorySystem> program, int cfg, int waits, bool largeCache, ISectorStore disk, bool largeGuard)
     {
         Computer computer = new Computer(new ComputerOptions
         {
@@ -428,6 +430,7 @@ internal sealed class Lockstep
             WaitStates = waits,
             Switches = cfg,
             LargeCache = largeCache,
+            LargeGuard = largeGuard,
             RandomSeed = 7,
         });
         program(computer.Memory);
@@ -446,6 +449,10 @@ internal sealed class Lockstep
         int address = cpu.Pc;
         Instruction instruction = default;
         int port = int.MinValue;
+        if (Reference.Dma.IsBusy && Engine.ReadDevices().Mover.Status != DmaDevice.Busy)
+        {
+            FinishBlocks(Reference.Dma);
+        }
         if (next.Kind == EventKind.Interrupt)
         {
             Interrupts++;
@@ -481,7 +488,7 @@ internal sealed class Lockstep
             {
                 cpu.Registers[instruction.Rd + 4] = T3.FromPlanes((uint)enabled, 0);
             }
-            else if (reads || timed)
+            else if (reads || timed || (instruction.Op == Op.In && port == DmaDevice.Base && _seen.Registers[instruction.Rd + 4] == DmaDevice.Busy))
             {
                 cpu.Registers[instruction.Rd + 4] = _seen.Registers[instruction.Rd + 4];
             }
@@ -491,6 +498,19 @@ internal sealed class Lockstep
         {
             Assert.Fail($"{_name}: after {next.Kind} {instruction} at {address} (number {Instructions}) S C I EPC EFL IVEC CFG CAUSE SCR0 SCR1 MODE NEXT GUARD should be "
                 + $"{string.Join(' ', Special(cpu))} and are {string.Join(' ', next.Special)}.");
+        }
+    }
+
+    /// <summary>
+    /// The board says that the block mover has finished, so the one of the reference finishes, too. Since 2027-01-01 the processor goes on while a copy
+    /// runs, and how many instructions fit in between is a question of cycles, which the reference does not count.
+    /// </summary>
+    private static void FinishBlocks(DmaDevice mover)
+    {
+        while (mover.IsBusy)
+        {
+            mover.State = mover.State with { Wants = true, Owns = true };
+            mover.Advance(100_000, lent: true);
         }
     }
 
@@ -518,7 +538,7 @@ internal sealed class Lockstep
             if (_transfer.Command == 3)
             {
                 // A copy on the disk goes on by sectors, without the bus: the last cycle of one.
-                disk.State = _transfer with { Wants = false, Owns = false, Beat = 13, Burst = 4, Round = 4 };
+                disk.State = _transfer with { Wants = false, Owns = false, Beat = 13, Burst = 4, Round = 1 };
                 disk.Master.Advance(1, lent: false);
             }
             else

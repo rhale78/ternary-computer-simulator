@@ -163,13 +163,18 @@ union cell *do_wait_key(union cell *sp)
     return sp;
 }
 
-/* In pieces, so that Ctrl+C is heard */
-void beep(int hertz, int time)
+/* In pieces, so that Ctrl+C is heard. A note with an envelope is one piece. */
+void beep(int hertz, int time, int side, int steps)
 {
+    if (hertz && steps) {
+        dos_note(hertz, time, side, steps);
+        collect();
+        return;
+    }
     while (time > 0) {
         int part = time > 200 ? 200 : time;
         if (hertz) {
-            dos_beep(hertz, part);
+            dos_note(hertz, part, side, 0);
         } else {
             dos_sleep(part);
         }
@@ -182,7 +187,7 @@ union cell *do_beep(union cell *sp)
 {
     out_flush();
     if (music_behind()) {
-        tone(800, 200, 0);
+        tone(800, 200, 0, 0, 0);
     } else {
         dos_beep(800, 200);
     }
@@ -191,17 +196,22 @@ union cell *do_beep(union cell *sp)
 
 union cell *do_sound(union cell *sp)
 {
-    int hertz = sp[-1].whole;
-    int time = sp->whole;
+    int hertz = sp[-3].whole;
+    int time = sp[-2].whole;
+    int side = sp[-1].whole;
+    int steps = sp->whole;
     if (hertz < 0 || time < 0) {
         fail("SOUND needs a frequency in hertz and a time in milliseconds");
+    }
+    if (side < -1 || side > 1 || steps < -21523360 || steps > 21523360) {
+        fail("The side goes from -1 to 1, and an envelope has 16 trits");
     }
     out_flush();
     if (music_behind() && time == 0) { /* as in QBasic: be quiet */
         music_quiet();
     }
-    tone(hertz, time, 0);
-    return sp - 2;
+    tone(hertz, time, 0, side, steps);
+    return sp - 4;
 }
 
 /* --- editing a line --- */
@@ -221,7 +231,7 @@ static void redraw(const char *line, int length, int blank, int at)
     while (blank-- > 0) {
         dos_write(1, " ", 1);
     }
-    dos_coninfo(&info);                /* the screen may have moved up */
+    dos_consize(&info);                /* the screen may have moved up */
     start_row = info.row - (total - info.col) / info.cols;
     dos_gotoxy((start_col + at) % info.cols, start_row + (start_col + at) / info.cols);
 }
@@ -271,7 +281,7 @@ int read_line(char *line, int size, int with_history)
     if (graphics) {
         return picture_line(line, size);
     }
-    dos_coninfo(&info);
+    dos_consize(&info);
     start_col = info.col;
     start_row = info.row;
     for (;;) {

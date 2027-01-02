@@ -21,6 +21,7 @@ This part is for readers who want to know *why*, and who want to check. Every ch
 | 11 | [Noise margins of three levels](11-noise-margins.md) | College | The price of the middle level, in volts and in error rates |
 | 12 | [Ternary computing, then and now](12-ternary-history-and-today.md) | College | A careful history, where three values are used today, each claim marked checked or recalled |
 | 13 | [Open problems and things to try](13-open-problems.md) | Research | Nine problems, with what is already known |
+| 14 | [One job on six levels](14-one-job-on-six-levels.md) | College, Advanced | A checksum from the textbook down to a chip, each step measured, and when a step is not worth it |
 
 ## How to use the exercises
 
@@ -32,7 +33,7 @@ Every number that was computed for this part comes from a small Node program (no
 
 | File | Chapter | What it shows |
 |---|---|---|
-| [`guard-overhang.asm`](examples/guard-overhang.asm) | 9 | A word access at the last tryte of a granted page reaches into the next page |
+| [`guard-overhang.asm`](examples/guard-overhang.asm) | 9 | A word access at the last tryte of a granted page, which once reached into the next page and is stopped now |
 | [`cache-tryte-scan.asm`](examples/cache-tryte-scan.asm), [`cache-tryte-same.asm`](examples/cache-tryte-same.asm) | 8 | A walk over trytes against reading one tryte again and again |
 | [`cache-word-scan.asm`](examples/cache-word-scan.asm), [`cache-word-same.asm`](examples/cache-word-same.asm) | 8 | The same for words: the walk never hits |
 | [`cache-conflict-729.asm`](examples/cache-conflict-729.asm), [`cache-no-conflict.asm`](examples/cache-no-conflict.asm) | 8 | Two words 729 trytes apart against two words 6 trytes apart |

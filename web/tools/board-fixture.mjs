@@ -1,6 +1,6 @@
 // Records the board for the tests of its drawing, src/explorer/layout/board.fixture.json: the board and one entry for every kind of part.
 // node tools/board-fixture.mjs <address of a running server>
-// Needed after a change of the board or of a chip's pins. The recording is of the plain board: standard adder, small caches, no gates for ROM and disk.
+// Needed after a change of the board or of a chip's pins. The recording is of the plain board: standard adder, large caches, no gates for ROM and disk.
 // A server starts with the fast adder, so this asks for the plain board first, and for the settings of a new server at the end. So use a server of your own.
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

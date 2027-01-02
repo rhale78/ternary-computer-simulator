@@ -168,7 +168,7 @@ A table of what it costs (from [instruction-set.md](../../hardware/instruction-s
 | `BR3` taken | 2 empty slots |
 | `RET` | 3 empty slots |
 | load-use | 1 stall cycle |
-| MUL, MULH, DIV, MOD | 20 cycles in Execute |
+| MUL, MULH, DIV, MOD, MULW, DIVM | 20 cycles in Execute |
 | division by zero | trap entered in the second Execute cycle |
 | a store or a call uses the bus; the next fetch waits | 1 empty slot, when the fetch needs the bus |
 | no pipeline at all (CFG 0) | 5 cycles per instruction |

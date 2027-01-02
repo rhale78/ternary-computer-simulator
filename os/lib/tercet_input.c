@@ -252,47 +252,7 @@ static int begin(struct t_watch *w)
 
 /* --- keys --- */
 
-static const struct { int code; char *name; } names[] = {
-    { KEY_BACKSPACE, "backspace" }, { KEY_TAB, "tab" }, { KEY_ENTER, "enter" }, { KEY_ESC, "esc" }, { KEY_PGUP, "pgup" },
-    { KEY_PGDN, "pgdn" }, { KEY_END, "end" }, { KEY_HOME, "home" }, { KEY_LEFT, "left" }, { KEY_UP, "up" }, { KEY_RIGHT, "right" },
-    { KEY_DOWN, "down" }, { KEY_INS, "ins" }, { KEY_DEL, "del" },
-};
-
-/* a, B, up, f1, ctrl+s, alt+x; 0 for Shift alone and the like */
-int __t_key_name(int key)
-{
-    char text[27];
-    int code = KEY_CODE(key);
-    int letter = KEY_CHAR(key);
-    char *name = NULL;
-    text[0] = 0;
-    for (int i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
-        if (names[i].code == code) {
-            name = names[i].name;
-        }
-    }
-    if (HAS_CTRL(key) && !(HAS_ALT(key) && letter >= ' ')) {
-        strcpy(text, "ctrl+");
-    } else if (HAS_ALT(key) && !HAS_CTRL(key)) {
-        strcpy(text, "alt+");
-    } else if (name == NULL && letter >= ' ') {
-        text[0] = letter;
-        return t_text(text, 1);
-    }
-    if (name) {
-        strcat(text, name);
-    } else if (code >= KEY_F1 && code < KEY_F1 + 12) {
-        strcat(text, "f");
-        itoa(code - KEY_F1 + 1, text + strlen(text), 10);
-    } else if (code >= '0' && code <= 'Z') {
-        int length = strlen(text);
-        text[length] = code >= 'A' ? code + 32 : code;
-        text[length + 1] = 0;
-    } else {
-        return 0;
-    }
-    return t_textz(text);
-}
+/* 2026-12-31: the names of the keys and __t_key_name() are in tercet_key.c now, so that held() works without the events. */
 
 /* The simple editor for a line while the keys belong to the program: 1 when Enter came. */
 static int type(struct line *l, int key)

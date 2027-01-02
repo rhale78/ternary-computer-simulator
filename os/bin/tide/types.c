@@ -44,6 +44,8 @@ static void item_of(char *type)
         part = type + 7;
     } else if (strncmp(type, "map of ", 7) == 0 && strstr(type, " to ")) {
         part = strstr(type, " to ") + 4;
+    } else if (strncmp(type, "pointer to ", 11) == 0) {
+        part = type + 11;
     } else if (strcmp(type, "text") == 0) {
         return;
     }
@@ -263,7 +265,8 @@ static const struct { const char *name; const char *type; } gives[] = {
     { "last", "i" }, { "pop", "i" }, { "least", "i" }, { "most", "i" }, { "sum", "i" }, { "get", "i" }, { "keys", "k" }, { "values", "v" },
     { "chosen", "text" }, { "items", "list of text" }, { "how", "text" }, { "kind", "text" }, { "device", "text" },
     { "pad", "text" }, { "pad_left", "text" }, { "to_csv", "text" }, { "check", "text" }, { "from_csv", "list of list of text" },
-    { "shuffle", "l" }, { "sort_by", "l" }, { "to_list", "k" }, { "to_set", "s" }
+    { "shuffle", "l" }, { "sort_by", "l" }, { "to_list", "k" }, { "to_set", "s" },
+    { "buffer", "pointer to tryte" }, { "pointer", "pointer to tryte" }, { "to_text", "text" }
 };
 
 /* A function of the language, called with this in front of it. */
@@ -393,6 +396,14 @@ static void expression(const char *s, int line, char *type, int deep)
     if (i >= count) {
         return;
     }
+    if (own[i].kind == '@') {
+        char shown[TYPE_SIZE];
+        expression(s + own[i].at + 1, line, shown, deep + 1);
+        if (shown[0]) {
+            snprintf(type, TYPE_SIZE, "pointer to %s", shown);
+        }
+        return;
+    }
     if (own[i].kind == '"') {
         strcpy(type, "text");
         i++;
@@ -496,6 +507,8 @@ static void expression(const char *s, int line, char *type, int deep)
                 symbol_type(member, type, deep + 1);
             } else if (strcmp(name, "text") == 0) {
                 strcpy(type, "text");
+            } else if (strcmp(name, "value") == 0 && strncmp(type, "pointer to ", 11) == 0) {
+                item_of(type);
             } else {
                 given(name, type);
             }

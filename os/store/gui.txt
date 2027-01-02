@@ -1,0 +1,16 @@
+; GUI - windows for WIN, drawing, letters.
+
+name    GUI
+version 1.0.0
+uses    STDC
+
+file    graph.c
+file    graphtwo.c
+file    font.c
+file    draw.asm
+file    fine.asm
+file    gui.c
+file    guitext.c
+file    guikey.c
+file    guiask.c
+file    guifile.c

@@ -8,7 +8,9 @@
 
 #include <sys.h>
 
-#define STREAM_BLOCK 243                         /* most trytes in one block */
+#define STREAM_BLOCK 243                         /* so many trytes in one block can everybody take */
+#define STREAM_LARGE 354                         /* and so many a computer since 2027-01-01: a datagram is full then */
+#define STREAM_SMALL 528                         /* most characters in one block when all of them lie between -364 and 364 */
 #define STREAM_WINDOW 3                          /* most blocks under way in one direction. A power of three */
 #define STREAM_BYTES 420                         /* most bytes in one block of stream_write_bytes */
 
@@ -23,22 +25,30 @@ struct stream {
     int  id;                                     /* both sides put it in every block of this conversation */
     int  sending;                                /* number of the block that goes out next */
     int  waiting;                                /* so many before it are not confirmed yet */
+    int  block;                                  /* most trytes in a block that both sides can take */
+    int  fast;                                   /* both know the packing and the sum of words */
     int  wait;                                   /* milliseconds, the patience of the clock, */
-    int  alarm;                                  /* when it rings, */
+    int  runs;                                   /* 0: it begins with the next look at the time */
+    int  alarm;                                  /* when it rings */
     int  tries;                                  /* and how often it has rung since the last ACK */
     int  hurried;                                /* they were sent again because the other side has asked for them */
+    int  silent;                                 /* the block that went out last wants no ACK */
     int  refused;                                /* a block came while data was full */
     int  expected;                               /* number of the block that must come in next */
     int  ended;                                  /* we have said that nothing more comes from us */
     int  finished;                               /* the other side has said it */
     int  error;                                  /* once something is broken, it stays broken */
-    int  have;                                   /* received trytes in data, and how many of them were read */
+    int  have;                                   /* characters in the block that came last, and how many of them were read */
     int  taken;
-    char data[STREAM_BLOCK];
+    int  packed;                                 /* they lie in it three in two trytes, */
+    int  loosened;                               /* or are in data already */
+    char data[STREAM_SMALL];
     int  loose_have;                             /* the same for stream_read_bytes: what is unpacked already */
     int  loose_taken;
     char loose[STREAM_BYTES + 27];
-    struct netmsg in;
+    struct netmsg *in;                           /* where the next datagram goes, */
+    struct netmsg *held;                         /* and the block that came last */
+    struct netmsg room[2];
     struct netmsg out[STREAM_WINDOW];            /* block n is in n % STREAM_WINDOW until it is confirmed */
 };
 
@@ -52,7 +62,7 @@ int  stream_write(struct stream *s, const void *from, int count);
 int  stream_flush(struct stream *s);             /* waits until the other side has everything: 0, or an error */
 int  stream_puts(struct stream *s, const char *text);
 int  stream_read(struct stream *s, void *to, int most);  /* waits for at least one tryte; 0: the other side has ended */
-/* The same for files and messages of bytes: 7 bytes travel in 4 trytes, 420 in one block instead of 243. Other trytes arrive
+/* The same for files and messages of bytes: 7 bytes travel in 4 trytes. It spares the wire and costs time. Other trytes arrive
    as well, but save nothing. Both sides must use these two for the same part of the conversation; stream_read_bytes gives
    E_DAMAGED for what the other one cannot have written. */
 int  stream_write_bytes(struct stream *s, const void *from, int count);

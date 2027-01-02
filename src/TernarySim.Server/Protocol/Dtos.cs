@@ -266,8 +266,11 @@ public sealed record Features
 
     public bool FastAdder { get; init; }
 
-    /// <summary>Caches with 729 entries in each bank instead of 243, which keep the upper RAM too. Like the adder a part of the processor, not a bit of CFG.</summary>
-    public bool LargeCache { get; init; }
+    /// <summary>Caches with 729 entries in each bank, which keep the upper RAM too; false: 243, for the RAM only. Like the adder a part of the processor, not a bit of CFG.</summary>
+    public bool LargeCache { get; init; } = true;
+
+    /// <summary>A page guard with 81 entries in memory cells; false: 27 in flip-flops. Like the caches a part of the processor.</summary>
+    public bool LargeGuard { get; init; }
 
     /// <summary>Video controller and memory chips made of gates instead of quick parts. Programs notice no difference; only the circuit is another one.</summary>
     public bool EveryGate { get; init; }
@@ -293,7 +296,7 @@ public sealed record Features
     /// <summary>The processor that these settings ask for.</summary>
     public CpuOptions ToCpu()
     {
-        return new CpuOptions(FastAdder, LargeCache, EveryGate);
+        return new CpuOptions(FastAdder, LargeCache, EveryGate, LargeGuard);
     }
 
     /// <summary>The switches of the board, which the CFG special register starts with. The guard is not among them.</summary>
@@ -364,6 +367,12 @@ public sealed class ClientMessage
 
     /// <summary>What is connected to the header J10: a level for each contact, null for an open one.</summary>
     public int?[]? Levels { get; set; }
+
+    /// <summary>The contact that the first of the levels belongs to. The others follow, and all that are not named stay as they are.</summary>
+    public int First { get; set; }
+
+    /// <summary>These wires belong to the browser: they come off when it leaves.</summary>
+    public bool Held { get; set; }
 }
 
 public sealed record WatchItem(int Id, string Path, string Kind);

@@ -54,6 +54,34 @@ public sealed class MusicTests
         ExpectSilence(system);
     }
 
+    /// <summary>SOUND hertz, milliseconds, side, envelope: both may be left out, and both work behind the program, too.</summary>
+    [Fact]
+    public void A_sound_has_a_side_and_an_envelope()
+    {
+        BasicSystem system = Run("""
+            SOUND 500, 200, -1
+            SOUND 600, 200, 1, 0tTTT
+            PLAY "MB": SOUND 700, 200, , 0tT0T
+            SOUND 800, 200
+            DO WHILE PLAY(0): LOOP
+            ON ERROR GOTO wrong
+            SOUND 900, 100, 2
+            wrong: PRINT "over"; ERR
+            """);
+        List<(int, int, bool)> heard = [];
+        system.Session.Computer.Sound.Changed += (int voice, VoiceState state) =>
+        {
+            if (state.Frequency != 0)
+            {
+                bool shaped = state.Row != 0 || heard.Any(h => h.Item1 == state.Frequency && h.Item3);
+                heard.RemoveAll(h => h.Item1 == state.Frequency);
+                heard.Add((state.Frequency, state.Side, shaped));
+            }
+        };
+        system.Expect("over 5");
+        Assert.Equal([(500, -1, false), (600, 1, true), (700, 0, true), (800, 0, false)], heard);
+    }
+
     [Fact]
     public void Foreground_waits_for_what_plays_and_a_tune_needs_no_settings()
     {

@@ -69,7 +69,7 @@ Lessons 1 to 14. Closed book. A calculator is allowed. A sheet with the tables o
 
    (d) A loop of 10 instructions runs 1,000 rounds. A fetch from the bus costs 3 cycles, a hit 1. About how many cycles does the instruction cache save? ______ (4 points)
 
-7. The bus and the block mover. The mover needs 55 cycles to set up and 1.4 cycles per tryte; a loop of `STT` and `DJNZ` needs 4 cycles per tryte and no set-up. (10 points)
+7. The bus and the block mover. The mover needs 45 cycles to set up and 1.3 cycles per tryte; a loop of `STT` and `DJNZ` needs 4 cycles per tryte and no set-up. (10 points)
 
    (a) From which number of trytes is the mover faster? ______ (3 points)
 
@@ -77,7 +77,7 @@ Lessons 1 to 14. Closed book. A calculator is allowed. A sheet with the tables o
 
    (c) A bus transaction takes 1 + W cycles. A program fetches 4,000 instructions from memory (no cache) at W = 1. How many cycles of bus time is that? ______ (2 points)
 
-   (d) The processor and the mover work at the same time on this board. What did we measure, and what does it say about "DMA is free"? ______ (3 points)
+   (d) The processor works in a loop while the mover fills memory. What did we measure with the caches on, and what without them? What does that say about "DMA is free"? ______ (3 points)
 
 8. Interrupts. (10 points)
 
@@ -111,4 +111,4 @@ Lessons 1 to 14. Closed book. A calculator is allowed. A sheet with the tables o
 
     (a) An ordinary program loads from page 41, which has no entry. What does the handler read from CAUSE? ______ (3 points)
 
-    (b) Describe the one hole of the guard that we measured, and one repair. ______ (3 points)
+    (b) Describe the hole of the guard that was found and closed, and one repair. ______ (3 points)

@@ -1,0 +1,18 @@
+; NUMBERS - the numbers of binary machines: bytes, words and texts as they have them, sums that check a file, packing.
+; "tables": what complete programs work out for themselves is a constant here, see LibraryTables.cs.
+
+name    NUMBERS
+version 1.0.0
+uses    STDC
+uses    MATH
+
+tables
+file    bits.c
+file    bitfast.asm
+file    binchip.asm
+file    bintext.c
+file    binnum.c
+file    binreal.c
+file    bincode.c
+file    binsum.c
+file    binsha.asm

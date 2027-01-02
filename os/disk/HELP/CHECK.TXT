@@ -1,0 +1,19 @@
+CHECK [exercise [program]]
+
+Exercises for programmers that look at your answer themselves.
+
+  CHECK                    lists them
+  CHECK DIGITS             shows what is to be done
+  CHECK DIGITS MY.BAS      runs your program with several inputs and compares
+
+The program can be in BASIC (.BAS), Tercet (.TCT), C or assembly. It reads
+what is typed and writes the answer. It may ask, for example "Which number? ":
+only the last words that it writes are compared. Capital letters and blanks
+make no difference.
+
+CHECK stops at the first test that is not right yet and shows what was typed,
+what was expected and what came. The exit code is 0 when all is right, 1 when
+not. Nothing leaves this computer.
+
+An exercise is a text in C:\EXERCISE with the lines title, task, test, give,
+want and why. Copy one and change it: that is all it takes to make your own.

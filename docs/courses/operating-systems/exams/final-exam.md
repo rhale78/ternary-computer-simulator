@@ -15,7 +15,7 @@ You may use the book chapters and your lab sheets. No machine.
 
    ______
 
-3. A slice is 9 ticks of 10 ms. A context switch costs about 1,168 cycles on a 5 MHz machine. (8 points)
+3. A slice is 9 ticks of 10 ms. A context switch costs about 460 cycles on a 5 MHz machine. (8 points)
    - a) How many cycles are in one slice? ______
    - b) What part of a slice does one switch cost? ______
    - c) The slice becomes 1 tick. The same part? ______

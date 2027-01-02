@@ -42,8 +42,8 @@ public sealed record ControlWord
     /// <summary>+1 read, 0 nothing, -1 write. The same code travels on the bus as RW.</summary>
     public int? Access { get; init; } = 0;
 
-    /// <summary>-1 one tryte, 0 a word.</summary>
-    public int? Size { get; init; }
+    /// <summary>-1 one tryte, 0 a word. Without an access, +1 tells the Memory stage to add up the trits of the result.</summary>
+    public int? Size { get; init; } = 0;
 
 
     /// <summary>+1 memory, -1 ports.</summary>
@@ -108,7 +108,7 @@ public static class ControlTable
         new("WRITES_BASE", 1, true, true, (ControlWord w) => w.WritesBase, "The stepped address goes back to its register."),
         new("ACCESS", 1, false, true, (ControlWord w) => w.Access, "Memory or port access: + read, 0 none, - write."),
 
-        new("SIZE", 1, false, true, (ControlWord w) => w.Size, "Access size: - tryte, 0 word."),
+        new("SIZE", 1, false, true, (ControlWord w) => w.Size, "Access size: - tryte, 0 word. +: no access, but DOT, which adds up trits."),
         new("MEMORY", 1, true, true, (ControlWord w) => w.Memory, "+ memory, - ports."),
         new("ADDRESS_A", 1, true, true, (ControlWord w) => w.AddressFromA, "The address is operand A before the step."),
         new("JUMP", 1, true, true, (ControlWord w) => w.Jump, "JMP or CALL."),
@@ -166,6 +166,22 @@ public static class ControlTable
                     Uses2 = register ? 1 : -1,
                     WritesRd = 1,
                     SetsFlags = op == Op.Mov ? -1 : 1,
+                };
+
+            case Op.Mulw or Op.Divm:
+                // Operand A comes from rs, because the second result goes back to where operand A came from.
+                return new ControlWord
+                {
+                    Port1 = 1,
+                    Uses1 = 1,
+                    Port2 = 1,
+                    Uses2 = 1,
+                    AluOp = (int)op,
+                    OperandB = -1,
+                    Result = 1,
+                    SetsFlags = 1,
+                    WritesRd = 1,
+                    WritesBase = 1,
                 };
 
             case Op.Jmp:
@@ -229,8 +245,9 @@ public static class ControlTable
                     AluOp = (int)op,
                     OperandB = register ? -1 : 0,
                     Result = op is Op.Mul or Op.Mulh or Op.Div or Op.Mod ? 1 : 0,
-                    SetsFlags = 1,
+                    SetsFlags = op == Op.Dot ? -1 : 1,
                     WritesRd = op == Op.Cmp ? -1 : 1,
+                    Size = op == Op.Dot ? 1 : 0,
                 };
         }
     }
@@ -278,9 +295,10 @@ public static class ControlTable
             ["OPERAND_B", "STEP"]),
         ("compute", "Computation control", "Says what the ALU or the multiplier does.",
             "For arithmetic the operation code itself is the ALU's operation, so most of these wires pass straight through. Loads and stores use the same adder to work out their address, and need ADD or MOV instead.",
-            ["ALU_OP", "RESULT", "SETS_FLAGS"]),
+            ["ALU_OP", "RESULT"]),
         ("results", "Result control", "Says which registers an instruction writes.",
-            "An instruction can write two registers: its result goes to rd, and a stepped address goes back to the register it came from. The hazard unit watches the same two signals.",
+            "An instruction can write two registers: its result goes to rd, and a stepped address goes back to the register it came from. The hazard unit watches the same two signals. "
+                + "MULW and DIVM use the second way for the high word or the remainder.",
             ["WRITES_RD", "WRITES_BASE"]),
         ("memory", "Memory control", "Says whether an instruction reads or writes memory or a port, and how much.",
             "ACCESS is one trit with three meanings: + read, 0 nothing, - write. It travels down the pipeline and out to the bus unchanged, where it is called RW. "
@@ -292,9 +310,9 @@ public static class ControlTable
         ("traps", "Trap control", "Recognizes INT, RETI and codes that are not instructions.",
             "ILLEGAL is + for every combination of operation and form that is not in the instruction set. Such a code traps to vector -1 and does nothing else, so no other piece needs to look out for it.",
             ["INT", "ILLEGAL", "RETI"]),
-        ("system", "System control", "Recognizes the instructions for special registers, flags and HLT.",
-            "Each of these signals belongs to one instruction. SET shares its path to rd with MFS, which is why it has a signal here: it says which of the two values to take.",
-            ["SET", "SEI", "MTS", "HALT"]),
+        ("system", "System control", "Recognizes the instructions for special registers and HLT, and those that change the flags.",
+            "SETS_FLAGS is + for everything that calculates. Each of the other signals belongs to one instruction. SET shares its path to rd with MFS, which is why it has a signal here: it says which of the two values to take.",
+            ["SET", "SETS_FLAGS", "SEI", "MTS", "HALT"]),
     ];
 
     private static ModuleDef Create()

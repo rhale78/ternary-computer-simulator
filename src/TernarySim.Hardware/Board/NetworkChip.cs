@@ -179,7 +179,7 @@ internal static class NetworkChip
         ]);
         b.DriveBus("drive_data", bus[0..6], access["READS"], chosen["Q"]);
         b.Output("IRQ", b.Or("request", b.And("frame_waits", settings["LISTEN"], waits), b.And("sender_rests", settings["TELL"], free)), NetRole.Control, true);
-        b.Output("FLUSH", pins["FLUSH"], NetRole.Control, true);
+        b.Output("DROP", pins["DROP"], NetRole.Control, true);
         return b.Build();
     }
 

@@ -25,7 +25,7 @@ static int cursor_hidden;              /* by LOCATE , , 0 */
 void screen_begin(void)
 {
     struct coninfo info;
-    dos_coninfo(&info);
+    dos_consize(&info);
     column = info.col;
     background = (info.attr >> 3) - (info.attr >> 6) * 27;         /* trits 3 to 5 */
     foreground = info.attr - (info.attr >> 3) * 27;                /* trits 0 to 2 */
@@ -100,7 +100,7 @@ union cell *do_width(union cell *sp)
         widths[file] = cols;
         return sp - 3;
     }
-    dos_coninfo(&info);
+    dos_consize(&info);
     if (cols != NO_COLOR && (cols < 1 || cols > info.cols) || rows != NO_COLOR && (rows < 1 || rows > info.rows)) {
         failf("The screen has %d rows and %d columns", info.rows, info.cols);
     }
@@ -314,7 +314,7 @@ void screen_again(void)
 {
     struct coninfo info;
     dos_setcolor(ATTR(foreground, background));
-    dos_coninfo(&info);
+    dos_consize(&info);
     column = info.col;
 }
 
@@ -332,7 +332,7 @@ union cell *do_locate(union cell *sp)
         return sp - 5;
     }
     out_flush();
-    dos_coninfo(&info);
+    dos_consize(&info);
     if (shape != NO_COLOR) {
         dos_cursor(shape ? 0 : -1);
         cursor_hidden = shape == 0;

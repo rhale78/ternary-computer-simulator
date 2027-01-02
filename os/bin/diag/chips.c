@@ -2,6 +2,8 @@
    numbers, the orders of the disk controller and their limits, two chips on the bus at once, and wires on the header.
    The test of a new chip has its place at the end of this file; diag.h says what else it needs. */
 #include "diag.h"
+#include <binary.h>
+#include <bits.h>
 #include <pins.h>
 
 /* Waits until a trit of a port has this level, for at most `cycles`. */
@@ -854,4 +856,135 @@ void test_math(void)
     __out(PORT_PENDING2, 9);
     interrupts_on();
     note("%d results as the library has them, line 11", 7 * (count * count + 2 * rounds));
+}
+
+/* --- the binary coprocessor --- */
+
+#define BIN          135
+#define BIN_NUMBER   136
+#define BIN_SECOND   137
+#define BIN_HALF     138
+#define BIN_BYTES    134
+#define BIN_LOW      133
+#define BIN_UPPER    132
+#define BIN_THERE    131
+
+static void binary(int port, int value)
+{
+    int start = read_cycles();
+    __out(port, value);
+    while (__in(BIN) > 0) {
+        if (read_cycles() - start > 1000) {
+            fail("A write of %d to port %d never ends", value, port);
+            return;
+        }
+    }
+}
+
+/* One order with two numbers of 32 bits. The kernel uses the chip as well, for other programs, so interrupts are off. */
+static void binary_order(int *r, const int *a, const int *b, int order)
+{
+    interrupts_off();
+    for (int i = 1; i >= 0; i--) {
+        binary(BIN_HALF, a[i]);
+        binary(BIN_HALF + 1, b[i]);
+    }
+    binary(BIN, order);
+    for (int i = 1; i >= 0; i--) {
+        binary(BIN, -3);
+        r[i] = __in(BIN_NUMBER);
+    }
+    interrupts_on();
+}
+
+static void same_bits(const char *what, const int *a, const int *b, const int *is, const int *right)
+{
+    if (is[0] != right[0] || is[1] != right[1]) {
+        fail("%04x%04x %s %04x%04x is %04x%04x, not %04x%04x", a[1], a[0], what, b[1], b[0], is[1], is[0], right[1], right[0]);
+    }
+}
+
+void test_binary(void)
+{
+    static const char text[] = "12345678";     /* its CRC-32 is 9AE0DAAF on every computer */
+    int rounds = quick ? 60 : 600;
+    int a[2], b[2], r[2], right[2], places[2];
+    if (__in(BIN_THERE) != 32) {
+        fail("Port %d is %d, not 32", BIN_THERE, __in(BIN_THERE));
+    }
+    for (int i = 0; i < rounds; i++) {
+        int n = rand() * 2 - 193710244;
+        for (int k = 0; k < 2; k++) {
+            a[k] = i < 4 ? 65535 * ((k ? i / 2 : i) % 2) : rand() % 65536;
+            b[k] = i < 4 ? 65535 - a[k] : rand() % 65536;
+        }
+        binary_order(r, a, b, 1);
+        u32_and(right, a, b);
+        same_bits("and", a, b, r, right);
+        binary_order(r, a, b, 2);
+        u32_or(right, a, b);
+        same_bits("or", a, b, r, right);
+        binary_order(r, a, b, 3);
+        u32_xor(right, a, b);
+        same_bits("exclusive or", a, b, r, right);
+        binary_order(r, a, b, 5);
+        u32_add(right, a, b);
+        same_bits("+", a, b, r, right);
+        binary_order(r, a, b, 6);
+        u32_sub(right, a, b);
+        same_bits("-", a, b, r, right);
+        places[0] = i % 32;
+        places[1] = 0;
+        binary_order(r, a, places, 12);
+        u32_rol(right, a, i % 32);
+        same_bits("turned by", a, places, r, right);
+
+        /* quotient * b + rest is a again, for all sizes of b */
+        b[0] = b[0] % (i % 4 ? 256 : 65536) + 1;
+        b[1] = i % 3 ? 0 : b[1];
+        interrupts_off();
+        binary(BIN_HALF, a[1]);
+        binary(BIN_HALF, a[0]);
+        binary(BIN_HALF + 1, b[1]);
+        binary(BIN_HALF + 1, b[0]);
+        binary(BIN, 8);
+        binary(BIN, 13);                   /* the rest */
+        for (int k = 1; k >= 0; k--) {
+            binary(BIN, -3);
+            places[k] = __in(BIN_NUMBER);
+        }
+        interrupts_on();
+        if (u32_compare(places, b) >= 0) {
+            fail("The rest of %04x%04x / %04x%04x is too large", a[1], a[0], b[1], b[0]);
+        }
+        binary_order(r, a, b, 8);
+        binary_order(r, r, b, 7);
+        u32_add(r, r, places);
+        same_bits("divided and multiplied by", a, b, r, a);
+
+        /* a whole number on its way in and out */
+        interrupts_off();
+        binary(BIN_NUMBER, n);
+        binary(BIN, -2);
+        n -= __in(BIN_NUMBER);
+        interrupts_on();
+        if (n) {
+            fail("A whole number comes back from binary with a difference of %d", n);
+        }
+        progress(i, rounds);
+    }
+    interrupts_off();
+    __out(BIN_LOW, 21523360);              /* 16 ones */
+    __out(BIN_UPPER, 21523360);
+    for (int i = 0; i < 8; i += 2) {
+        binary(BIN_BYTES, text[i] + text[i + 1] * 19683);
+    }
+    binary(BIN, 4);
+    r[0] = __in(BIN_LOW);
+    r[1] = __in(BIN_UPPER);
+    interrupts_on();
+    if (r[0] != bits(0xDAAF) || r[1] != bits(0x9AE0)) {
+        fail("The checksum of eight bytes is %t %t", r[1], r[0]);
+    }
+    note("%d results as the library has them, CRC-32", 9 * rounds);
 }

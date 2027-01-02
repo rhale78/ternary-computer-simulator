@@ -86,7 +86,7 @@ internal static class ConvertCommand
         return Path.GetExtension(target).ToUpperInvariant() switch
         {
             TritFile.Extension => FileForm.Trits,
-            ".EXE" or ".PIC" or ".PAK" => FileForm.Trytes,
+            ".EXE" or ".LIB" or ".PIC" or ".PAK" => FileForm.Trytes,
             ".HEX" => FileForm.Hex,
             ".B64" => FileForm.Base64,
             ".TXT" => FileForm.Text,

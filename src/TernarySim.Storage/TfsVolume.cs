@@ -30,6 +30,9 @@ public sealed class TfsVolume
     private const int EntriesPerSector = SectorSize / TfsEntry.Length;
     private const int ParameterStart = 9;
     private const int ParameterEnd = 47;
+
+    /// <summary>Behind the boot code: what somebody has chosen on the page of settings in the ROM (struct settings in os/bios/rom.h).</summary>
+    private const int SettingsStart = 700;
     private const int LabelOffset = 31;
     private const int LabelLength = 16;
 
@@ -384,7 +387,17 @@ public sealed class TfsVolume
         short[] boot = new short[SectorSize];
         code.CopyTo(boot);
         old.AsSpan(ParameterStart..ParameterEnd).CopyTo(boot.AsSpan(ParameterStart));
+        KeepSettings(old, boot);
         _store.WriteSector(0, boot);
+    }
+
+    /// <summary>Takes the settings of the ROM along into a new sector 0, unless its boot code needs the place.</summary>
+    public static void KeepSettings(ReadOnlySpan<short> old, Span<short> boot)
+    {
+        if (old[SettingsStart] == 'S' && old[SettingsStart + 1] == 'E' && !boot[SettingsStart..].ContainsAnyExcept((short)0))
+        {
+            old[SettingsStart..].CopyTo(boot[SettingsStart..]);
+        }
     }
 
     public void InstallKernel(ReadOnlySpan<short> image, int loadAddress, int entryAddress)

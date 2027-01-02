@@ -12,9 +12,11 @@ There are two compilers for the same language: `tern cc` on the host (C#) and `C
 
 | | `tern cc` (host) | `CC.EXE` (inside TernDOS) |
 |---|---|---|
-| Call | `tern cc in.c [more.c more.asm ...] [-o out.exe] [-S] [-B] [-O0] [--lib folder]` | `CC file.c [more.c ...] [-S] [/B] [-o name.exe] [-I folder] [-D name=value]` |
+| Call | `tern cc in.c [more.c more.asm ...] [-o out.exe] [-S] [-B] [-O0 \| -O2] [--lib folder]` | `CC file.c [more.c ...] [-S] [/B] [-o name.exe] [-I folder] [-D name=value]` |
 | `-S` | stop at the assembly of one source: write it to `-o`, or to the screen | stop at assembly |
+| `-N name` | none | labels that other files do not see end with `__name`. `TCT` uses it for [files in C beside a Tercet program](tercet.md#functions-in-c-and-assembly) |
 | `-O0` | no optimisation: code that follows the source line by line | none; by reading `os/bin/cc/main.c`, `-O0` would be taken as `-o` with the name `0` |
+| `-O2` | faster code that is harder to follow: tiny functions are written where they are called, a last call becomes a jump ([how](compiler-inside.md#the-level--o2)) | none |
 | Checks | `-B`: see [index checks](#index-checks) | `/B` or `-B`, the same |
 | Output | the first source with `.exe`, plus `.sym` beside it | `NAME.EXE` in the folder of the first source |
 | When there are mistakes | nothing is written; the program from before stays | the program from before stays. The same holds for `NAME.ASM` with `-S` |
@@ -504,6 +506,7 @@ These names begin with two underscores and are part of the compiler, not of a li
 | `__nti(x)` | negative inverter on all 18 trits: `+` where `x` has `-`, else `-` | `NTI` |
 | `__pti(x)` | positive inverter: `-` where `x` has `+`, else `+` | `PTI` |
 | `__cons(a, b)` | tritwise consensus: the trit where both agree, else 0 | `CNS` |
+| `__dot(a, b)` | the sum of the 18 products, trit by trit, -18 to 18: a sum with weights of -1, 0 and +1 | `DOT` |
 | `__mulh(a, b)` | the high word of the 36-trit product | `MULH` |
 | `__swap(&x, v)` | puts `v` into the word `x` and returns what was there, in one step that no interrupt can split. `x` is any type of two trytes: an `int`, a `float` or a pointer | `SWP` |
 | `va_start`, `va_arg`, `va_end` | variable argument lists, as in `<stdarg.h>` | |

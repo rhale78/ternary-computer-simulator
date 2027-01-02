@@ -2,7 +2,7 @@
 
 **A complete computer that counts in threes, from a balance scale to the transistors and back.**
 
-The TERN-1 is a computer built on **balanced ternary**: every wire, every memory cell and every number uses three values, *minus*, *nothing* and *plus*, instead of the two of an ordinary computer. It has a processor with a five-stage pipeline (the T18), a board of twenty-five chips, an operating system (TernDOS), a desktop, four programming languages (BASIC, Tern C, assembly and Tercet) and a simulator that runs all of it, from a program on the screen down to every transistor.
+The TERN-1 is a computer built on **balanced ternary**: every wire, every memory cell and every number uses three values, *minus*, *nothing* and *plus*, instead of the two of an ordinary computer. It has a processor with a five-stage pipeline (the T18), a board of twenty-seven chips, an operating system (TernDOS), a desktop, four programming languages (BASIC, Tern C, assembly and Tercet) and a simulator that runs all of it, from a program on the screen down to every transistor.
 
 This book teaches the whole machine. It is written for readers of **very different ages and backgrounds**, from a child with a pencil to a researcher, and it is built so that each of them can start at the right place, stop when they like, and still take something *true* away.
 
@@ -114,7 +114,7 @@ BASIC, Tern C, assembly, and programs without an operating system. **Tercet**, t
 | [Tercet 9: windows and graphics](3-programming/tercet/9-windows-and-graphics.md) | College | windows, buttons, canvas, a game |
 | [Tercet 10: how it works inside](3-programming/tercet/10-inside.md) | Advanced to Research | Tern C output, collector, cost of watches, three-valued laws, open questions |
 | [Tercet 11: cheat sheet](3-programming/tercet/11-cheat-sheet.md) | all | Tercet, Python, C# and BASIC side by side |
-| [A tour of the samples](3-programming/samples.md) | all | all 62 programs of `C:\SAMPLES`, with a recipe to add more |
+| [A tour of the samples](3-programming/samples.md) | all | all 72 programs of `C:\SAMPLES`, with a recipe to add more |
 
 ### Part 4. The machine · *School, College, Advanced* · [schematics](4-machine/schematics/README.md)
 
@@ -178,6 +178,7 @@ Proofs, models and measurements: why base three, why balanced numerals work, whi
 | 11 | [Noise margins of three levels](6-deep/11-noise-margins.md) | College |
 | 12 | [Ternary computing, then and now](6-deep/12-ternary-history-and-today.md) | College |
 | 13 | [Open problems and things to try](6-deep/13-open-problems.md) | Research |
+| 14 | [One job on six levels](6-deep/14-one-job-on-six-levels.md) | College, Advanced |
 
 ## Where the truth comes from
 
@@ -206,4 +207,4 @@ Every number, name and example was checked there or by running the machine (`ter
 
 - Every program of `C:\BIN` has a section in Part 2 ([the index](2-using/programs/README.md)); `HELP name` in the machine is always the newest word. Tercet has its own book in Part 3, but it describes only what works now.
 - Some pictures in Part 4 are drawn by hand or from rules, not generated; [the schematics page](4-machine/schematics/README.md) says which.
-- Part 6, chapter 13 lists what the book did not solve, and chapters 8 and 9 report two findings (a data-cache fill rule that never hits on word walks, and a one-tryte overhang of the page guard, harmless under TernDOS) that the machine still has.
+- Part 6, chapter 13 lists what the book did not solve, and chapter 8 reports a data-cache fill rule that never hits on word walks, which the machine still has. Chapter 9 tells of a hole in the page guard that was found while the book was written, and closed.

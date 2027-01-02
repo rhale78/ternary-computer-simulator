@@ -7,6 +7,7 @@ import { leadLength, lookOf, traceBody, traceDetail } from '../../explorer/draw/
 import type { Camera } from '../../explorer/scene/camera';
 import { endKey, JOINT, newPart, type Circuit, type End, type Part, type Wire } from '../model/circuit';
 import { boxOf, STEP, type Box, type Spot } from '../model/geometry';
+import { contactName, freshContact, isContact } from '../model/contacts';
 import { INPUTS, isInstrument, shortName, type Pin, type Shape } from '../model/library';
 import { PHASES } from '../sim/simulator';
 import { signOf } from '../sim/words';
@@ -113,7 +114,7 @@ export class Painter {
       }
     }
     if (marks.ghost) {
-      this.part(newPart(-1, marks.ghost.type, marks.ghost.x, marks.ghost.y), 0.65, () => false);
+      this.part(newPart(-1, marks.ghost.type, marks.ghost.x, marks.ghost.y, isContact(marks.ghost.type) ? { value: freshContact(circuit, marks.ghost.type) } : {}), 0.65, () => false);
     }
     this.flush();
     this.handles(circuit);
@@ -524,6 +525,22 @@ export class Painter {
         this.chart(part, body, alpha);
         outer(part.name);
         break;
+      case 'frompin':
+      case 'topin': {
+        this.body(body, part.y + 4, shape.w - 10, 32, alpha, MASK_DEEP);
+        const from = part.type === 'frompin';
+        const level = part.id < 0 ? LEVEL_ZERO : from ? value + 1 : this.levelAt({ part: part.id, pin: 'A' });
+        const size = Math.min(22, 14 * this.k);
+        // The square is the contact on the header, on the side away from the wire.
+        const left = from !== flipX;
+        this.frame(this.x(body + (left ? 5 : 55)), this.y(part.y + 15), 10 * this.k, 10 * this.k, alpha, 1.5, this.dim);
+        this.texts.add(contactName(part.value ?? 0), this.x(body + 35), this.y(part.y + 20) + size * 0.35, size, 2, SILK, alpha, 'center');
+        if (level <= LEVEL_PLUS) {
+          this.sign(level, body + (left ? 60 : 10), part.y + 20, 18, alpha);
+        }
+        outer(part.name);
+        break;
+      }
       case 'text':
         this.texts.add(part.name, this.x(part.x + 5), this.y(part.y + 14), 12 * this.k, 0, SILK, alpha, 'left');
         break;
@@ -673,7 +690,7 @@ export class Painter {
 }
 
 /** Inputs have their name on the left, outputs on the right, away from their wires. */
-export const nameIsLeft = (part: Part): boolean => (INPUTS.has(part.type) || part.type === 'level' || part.type === 'clock') !== part.mirror;
+export const nameIsLeft = (part: Part): boolean => (INPUTS.has(part.type) || part.type === 'level' || part.type === 'clock' || part.type === 'frompin') !== part.mirror;
 
 /** What a pin is called when somebody points at it. */
 export function pinWords(part: Part, pin: Pin): string {

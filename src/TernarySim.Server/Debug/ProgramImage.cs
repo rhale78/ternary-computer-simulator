@@ -34,6 +34,9 @@ public sealed class ProgramImage
         }
     }
 
+    /// <summary>The shared part of a shared library. The kernel gives it its address as a negative process number; once it is gone it has none.</summary>
+    public bool IsLibrary => Path.EndsWith(".LIB", StringComparison.OrdinalIgnoreCase);
+
     public bool Contains(int address)
     {
         return address >= Base && address < Base + Size;

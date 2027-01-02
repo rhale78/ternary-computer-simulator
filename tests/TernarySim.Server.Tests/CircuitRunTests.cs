@@ -36,7 +36,7 @@ public sealed class CircuitRunTests(SystemFixture fixture, ITestOutputHelper out
         await SystemFixture.Order(socket, @"{'t':'text','text':'CLS\nECHO still fine\n'}");
         await socket.NextBlock(Block.Screen, 0, (byte[] b) => SystemFixture.ScreenText(b).Contains("\nstill fine "), 60_000);
         await SystemFixture.Order(socket, "{'t':'subscribe','fps':30,'blocks':['caches']}");
-        Assert.Equal(3 * 243 * 2 * 2, (await socket.NextBlock(Block.Cache, 0)).Length);
+        Assert.Equal(3 * 729 * 2 * 2, (await socket.NextBlock(Block.Cache, 0)).Length);
         JsonElement design = await fixture.Server.Get("/api/design");
         output.WriteLine(design.ToString()[..500]);
         Assert.Equal("u1", design.GetProperty("cpu").GetString());
@@ -70,9 +70,29 @@ public sealed class CircuitRunTests(SystemFixture fixture, ITestOutputHelper out
         await socket.NextBlock(Block.Screen, 0, (byte[] b) => !SystemFixture.ScreenText(b).Contains(@"C:\>"), 30_000);
     }
 
+    /// <summary>The features as after the start. The tests share one server, and come in any order.</summary>
+    private async Task Restore()
+    {
+        using TestSocket socket = await fixture.Server.Connect();
+        await SystemFixture.Order(socket, "{'t':'subscribe','fps':30,'blocks':['status']}");
+        await SystemFixture.Order(socket, "{'t':'engine','mode':'auto'}");
+        await SystemFixture.Order(socket, "{'t':'features'}");
+        for (int i = 0; i < 600; i++)
+        {
+            if ((await fixture.Server.Get("/api/design")).GetProperty("top").GetString() == "TERN1Fast")
+            {
+                return;
+            }
+            await Task.Delay(100);
+        }
+        Assert.Fail("The circuits of the start did not come back.");
+    }
+
+    /// <summary>An order for the features without any means those of the start.</summary>
     [Fact]
     public async Task TheComputerStartsWithTheFasterAdder()
     {
+        await Restore();
         JsonElement design = await fixture.Server.Get("/api/design");
         Assert.Equal("TERN1Fast", design.GetProperty("top").GetString());
     }
@@ -80,6 +100,7 @@ public sealed class CircuitRunTests(SystemFixture fixture, ITestOutputHelper out
     [Fact]
     public async Task ChangingTheAdderRebuildsTheCircuit()
     {
+        await Restore();
         using TestSocket socket = await fixture.ConnectAtPrompt("'status','screen'");
         string before = (await fixture.Server.Get("/api/design")).GetProperty("hash").GetString()!;
         await SystemFixture.Order(socket, "{'t':'watch','items':[{'id':3,'path':'u1/core/execute/alu/adder','kind':'nets'}]}");

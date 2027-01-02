@@ -10,8 +10,8 @@ public sealed class BusTransferTests
     private const int DiskStatus = 58;
     private const int To = 5000;
 
-    /// <summary>What the processor gets between two bursts of the disk. 27 until 2026-12-26: a program had a quarter of its speed then.</summary>
-    private const int DiskPause = 162;
+    /// <summary>What the processor gets between two bursts of the disk. 27 until 2026-12-26: a program without caches had a quarter of its speed then. 162 until 2027-01-01.</summary>
+    private const int DiskPause = 81;
 
     /// <summary>Preparation, nine bursts of one cycle for the change of drivers and 27 moves each, eight pauses between them, and the cycle in which the chip looks what is next.</summary>
     [Theory]
@@ -19,7 +19,7 @@ public sealed class BusTransferTests
     [InlineData(2, 1)]
     [InlineData(2, 3)]
     [InlineData(8, 2)]
-    public void A_sector_takes_its_time_when_the_processor_sleeps(int waits, int sectors)
+    public void A_sector_takes_its_time_when_the_processor_is_awake(int waits, int sectors)
     {
         TestDisk disk = Numbered(20);
         Computer computer = Asm.NewComputer(waits: waits, disk: disk);
@@ -29,6 +29,77 @@ public sealed class BusTransferTests
         Assert.Equal((0, 9), (computer.ReadPort(DiskStatus), computer.ReadPort(9)));
         Assert.True(disk.Data.AsSpan(4 * 729, 729 * sectors).SequenceEqual(computer.Memory.Ram.AsSpan(MemorySystem.RamMax + To, 729 * sectors)));
         Assert.Equal((4 + sectors, To + (729 * sectors), 0), (computer.ReadPort(55), computer.ReadPort(56), computer.ReadPort(57)));
+    }
+
+    /// <summary>2027-01-01: nobody needs the bus then, so the nine bursts of a sector follow each other at once. Before the next sector the disk takes its 81 cycles all the same.</summary>
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(2, 1)]
+    [InlineData(2, 3)]
+    [InlineData(8, 2)]
+    public void Without_a_pause_when_the_processor_sleeps(int waits, int sectors)
+    {
+        TestDisk disk = Numbered(20);
+        Computer computer = Asm.NewComputer(waits: waits, disk: disk);
+        computer.Cpu.Halted = true;
+        Order(computer, 1, 4, To, sectors);
+        Assert.Equal((sectors * (81 + 1 + (243 * (1 + waits)))) + 1, Asm.PassTransfers(computer));
+        Assert.True(disk.Data.AsSpan(4 * 729, 729 * sectors).SequenceEqual(computer.Memory.Ram.AsSpan(MemorySystem.RamMax + To, 729 * sectors)));
+    }
+
+    /// <summary>An interrupt ends that: what was decided at the beginning of a burst holds for the next one, and then the processor has its pause.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Who_is_woken_gets_the_bus_back_after_two_bursts_at_most(bool exact)
+    {
+        for (int reload = 300; reload < 700; reload += 7)
+        {
+            Computer computer = Asm.NewComputer(Computer.AllFeatures, 2, Numbered(20));
+            Asm program = new Asm(computer.Memory, 1000);
+            program.L(Op.Mov, Asm.A, Asm.A, 30_000).R(Op.Mts, Asm.A, (int)SpecialReg.Ivec);
+            foreach ((int port, int value) in new[] { (19, reload), (10, 1), (20, 1), (55, 2), (56, To), (57, 3), (54, 1) })
+            {
+                program.L(Op.Mov, Asm.A, Asm.A, value).I(Op.Out, Asm.A, Asm.A, port);
+            }
+            program.R(Op.Sei, Asm.A, 1).R(Op.Hlt);
+            Asm handler = new Asm(computer.Memory, 30_000 - 90);
+            handler.I(Op.Ld, Asm.B, Asm.SP, 0).R(Op.Hlt);
+            computer.Cpu.Registers[Asm.SP + 4] = 60_000;
+            FastEngine engine = new(computer) { ExactTiming = exact };
+            while (!computer.Cpu.Halted)
+            {
+                engine.Step();
+            }
+            while (computer.Cpu.Pc > 20_000 == false)
+            {
+                engine.Step();
+            }
+            long woken = computer.Cpu.Cycles;
+            engine.Step();
+            Assert.InRange(computer.Cpu.Cycles - woken, 1, 2 * 82 + 30);
+        }
+    }
+
+    /// <summary>The gates hand over in the middle of a burst, and a request is there already. An engine that has never run must not take the processor for asleep.</summary>
+    [Fact]
+    public void A_new_engine_knows_that_the_processor_is_waking_up()
+    {
+        Computer computer = Asm.NewComputer(Computer.AllFeatures, 2, Numbered(20));
+        computer.Cpu.Halted = true;
+        Order(computer, 1, 2, To, 1);
+        Asm.Pass(computer, 80);
+        computer.Advance(1);
+        computer.Cpu.I = 1;
+        computer.Cpu.Ivec = 30_000;
+        new Asm(computer.Memory, 30_000 - 90).R(Op.Hlt);
+        computer.Disk.State = computer.Disk.State with { Wants = true, Owns = true, Stays = true, Beat = 5 };
+        computer.WritePort(10, 1);
+        computer.WritePort(19, 100_000);
+        computer.Interrupts.Pulse(0);
+        Assert.True(computer.InterruptPending);
+        new FastEngine(computer).Run(3);
+        Assert.InRange(computer.Disk.State.Burst, -3, -2);
     }
 
     [Fact]
@@ -85,7 +156,7 @@ public sealed class BusTransferTests
         Assert.Equal((command == 1 ? 1 : 7, 7), (computer.Memory.ReadTryte(To + 728), computer.Memory.ReadTryte(To + 729)));
     }
 
-    /// <summary>J2, U12, U16, U19: whoever stands in front goes first, a burst is never cut off, and between two bursts of a chip the processor has 27 cycles, or 162 from the disk.</summary>
+    /// <summary>J2, U12, U16, U19: whoever stands in front goes first, a burst is never cut off, and between two bursts of a chip the processor has 27 cycles, or 81 from the disk.</summary>
     [Fact]
     public void Three_chips_take_turns_and_leave_the_processor_its_share()
     {
@@ -258,6 +329,40 @@ public sealed class BusTransferTests
         Assert.Equal(Asm.PassTransfers(computers[0]), Asm.PassTransfers(computers[1]));
         Assert.True(computers[0].Memory.Ram.AsSpan().SequenceEqual(computers[1].Memory.Ram));
         Assert.Equal((0, 5), (computers[1].ReadPort(DiskStatus), computers[1].ReadPort(55)));
+    }
+
+    /// <summary>Until 2027-01-01 six pauses of 27 cycles lay between two bursts, and the chip counted up to 4. Such a snapshot goes on with the count of today.</summary>
+    [Theory]
+    [InlineData(-4)]
+    [InlineData(0)]
+    [InlineData(4)]
+    public void A_snapshot_from_the_time_of_longer_pauses_goes_on(int round)
+    {
+        Computer[] computers = [Asm.NewComputer(disk: Numbered(20)), Asm.NewComputer(disk: Numbered(20))];
+        Order(computers[0], 1, 3, To, 2);
+        Asm.Pass(computers[0], 300);
+        computers[0].Disk.State = computers[0].Disk.State with { Round = round };
+        Snapshot.Restore(computers[1], Snapshot.Save(computers[0]));
+        Assert.InRange(computers[1].Disk.State.Round, -1, 1);
+        Asm.PassTransfers(computers[1]);
+        Assert.True(computers[1].Memory.Ram.AsSpan(MemorySystem.RamMax + To, 1458).SequenceEqual(Numbered(20).Data.AsSpan(3 * 729, 1458)));
+        computers[1].Disk.State = computers[1].Disk.State with { Round = round };
+        Snapshot.Restore(computers[0], Snapshot.Save(computers[1]));
+        Assert.Equal(-1, computers[0].Disk.State.Round);
+    }
+
+    /// <summary>While the chip had the bus the old count stood at 4. Today it is -1 there, and nothing sets it at the end of a burst.</summary>
+    [Fact]
+    public void An_old_snapshot_from_the_last_burst_leaves_the_count_at_the_beginning()
+    {
+        Computer[] computers = [Asm.NewComputer(disk: Numbered(20)), Asm.NewComputer(disk: Numbered(20))];
+        Order(computers[0], 1, 3, To, 1);
+        Asm.Pass(computers[0], 81 + (8 * (82 + DiskPause)) - 5);
+        Assert.Equal((4, false), (computers[0].Disk.State.Burst, computers[0].Disk.State.Owns));
+        computers[0].Disk.State = computers[0].Disk.State with { Wants = true, Owns = true, Beat = -13, Round = 4 };
+        Snapshot.Restore(computers[1], Snapshot.Save(computers[0]));
+        Asm.PassTransfers(computers[1]);
+        Assert.Equal((0, -1), (computers[1].ReadPort(DiskStatus), computers[1].Disk.State.Round));
     }
 
     private static string Describe(Computer computer)

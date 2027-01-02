@@ -217,6 +217,8 @@ public sealed class SerialDriverTests
         }
         system.Session.RunUntil(_ => system.Session.KeysWaiting == 0, 400_000_000);
         system.Session.RunFor(100_000_000);
+        system.Session.Type("\n");                 // the shell tells about the end of BUSY before its next prompt
+        system.Session.RunFor(1_000_000);
         Assert.Contains("14580 back, 0 wrong, damaged 0, lost 0, full 0.", system.Run(@"type c:\t\busy.txt"));
     }
 

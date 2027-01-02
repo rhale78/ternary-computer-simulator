@@ -17,5 +17,6 @@ it.each(Object.keys(LEGS))('ties the pads of %s to the side of their legs, so th
 });
 
 it('takes a design for the same, whichever options it was built with', () => {
-  expect(['CoreFast', 'TERN1Large', 'TERN1FastLargeEveryGate', 'TERN1EveryGate'].map(familyOf)).toEqual(['Core', 'TERN1', 'TERN1', 'TERN1']);
+  expect(['CoreFast', 'TERN1Small', 'TERN1FastSmallEveryGate', 'TERN1EveryGate'].map(familyOf)).toEqual(['Core', 'TERN1', 'TERN1', 'TERN1']);
+  expect(['CoreGuard', 'CoreFastGuard', 'T18Guard', 'TERN1FastSmallGuardEveryGate', 'PageGuard'].map(familyOf)).toEqual(['Core', 'Core', 'T18', 'TERN1', 'PageGuard']);
 });

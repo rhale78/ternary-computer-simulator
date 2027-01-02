@@ -143,6 +143,24 @@ static union cell *f_log(union cell *sp)
     return sp;
 }
 
+static union cell *f_cbrt(union cell *sp)
+{
+    real_cbrt(&sp->real);
+    return sp;
+}
+
+static union cell *f_log2(union cell *sp)
+{
+    real_log2(&sp->real);
+    return sp;
+}
+
+static union cell *f_log3(union cell *sp)
+{
+    real_log3(&sp->real);
+    return sp;
+}
+
 /* --- colours for graphics mode --- */
 
 static union cell *f_rgb(union cell *sp)
@@ -162,6 +180,7 @@ static union cell *f_rgb(union cell *sp)
 const struct function math_functions[] = {
     { "ABS", "n", REAL, f_abs, f_abs_whole },
     { "ATN", "r", REAL, f_atn, NULL },
+    { "CBRT", "r", REAL, f_cbrt, NULL },
     { "CDBL", "r", REAL, NULL, NULL },
     { "CINT", "n", WHOLE, f_cint, NULL },
     { "CLNG", "n", WHOLE, f_cint, NULL },
@@ -171,6 +190,8 @@ const struct function math_functions[] = {
     { "FIX", "n", REAL, f_fix, NULL },
     { "INT", "n", REAL, f_int, NULL },
     { "LOG", "r", REAL, f_log, NULL },
+    { "LOG2", "r", REAL, f_log2, NULL },
+    { "LOG3", "r", REAL, f_log3, NULL },
     { "PI", "", REAL, f_pi, NULL },
     { "RGB", "www", WHOLE, f_rgb, NULL },
     { "RND", "?p", REAL, f_rnd, NULL },

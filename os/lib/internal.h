@@ -49,17 +49,24 @@ int __big_nearest(int *top, int *bottom, int count, int *e);    /* the mantissa 
 extern int (*__show_float)(int value, char *to, int kind, int precision);
 
 /* binary.h: bits as trits, one each, for the logic of binary machines. The tables are empty before __bits_ready(). */
-extern char __coded[256];              /* a byte as 8 trits of 0 or 1 */
-extern char __plain[3281];             /* and back */
+#ifdef __SHARED__                      /* in a shared library they are constants, once for all programs: see LibraryTables.cs */
+#define TABLE const char
+#else
+#define TABLE char
+#endif
+extern TABLE __coded[256];             /* a byte as 8 trits of 0 or 1 */
+extern TABLE __plain[3281];            /* and back */
 void __bits_ready(void);
 int __u16_code(int half);              /* the same for 16 bits */
 int __u16_decode(int coded);
 #define __SHA_SUMS 1800                /* the largest sum of bytes is 7 * 255 and a carry */
-extern char __sha_sums[6561];          /* for the SHA sums, see binsha.asm. Empty before __sha_tables() */
-extern char __sha_code[__SHA_SUMS];
-extern char __sha_low[__SHA_SUMS];
-extern char __sha_carry[__SHA_SUMS];
+extern TABLE __sha_sums[6561];         /* for the SHA sums, see binsha.asm. Empty before __sha_tables() */
+extern TABLE __sha_code[__SHA_SUMS];
+extern TABLE __sha_low[__SHA_SUMS];
+extern TABLE __sha_carry[__SHA_SUMS];
 void __sha_tables(void);
+/* With the binary coprocessor, see binchip.asm: 1, 0 when something is no byte, or less than 0 when there is nobody to ask. */
+int __checksum(int *sum, const char *bytes, int count);
 
 /* bounds.c and heap.c: programs built with CC /B or with heap.h */
 void _start(void);                     /* where the program begins, in crt0.asm */

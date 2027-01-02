@@ -39,7 +39,7 @@ public sealed class EveryGateTests
         long before = bench.Computer.Cpu.Instructions;
         bench.Pass(50);
         Assert.True(bench.Computer.Cpu.Instructions > before, "The program stands still.");
-        Switch(bench, client, new Features { FastAdder = true, LargeCache = true, EveryGate = true }, "TERN1FastLargeEveryGate");
+        Switch(bench, client, new Features { FastAdder = true, LargeCache = false, EveryGate = true }, "TERN1FastSmallEveryGate");
         Switch(bench, client, new Features(), "TERN1");
         Assert.False(bench.StatusAfter(client, 200).GetProperty("features").GetProperty("everyGate").GetBoolean());
     }

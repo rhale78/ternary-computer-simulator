@@ -4,7 +4,7 @@ import { Button, Dialog, Empty, IconButton, toast } from '../design';
 import { connection } from '../net/client';
 import type { FileEntry } from '../net/protocol';
 import { sizeText } from './model/paths';
-import { complain, downloadUrl, readFile, writeText } from './transfer';
+import { complain, download, readFile, writeText } from './transfer';
 
 export interface EditorProps {
   entry: FileEntry;
@@ -132,9 +132,7 @@ export function Editor({ entry, onClose, onDirty }: EditorProps) {
         <Empty
           title="This is not a text"
           action={
-            <a className="key key-plain key-m" href={downloadUrl(entry.path)} download={entry.name}>
-              Download
-            </a>
+            <Button onClick={() => void download(entry).catch((error: unknown) => complain(error, 'It could not be downloaded.'))}>Download</Button>
           }
         >
           {entry.name} holds {sizeText(entry)} of a program or of data. Programs can be read in the code view while they run.

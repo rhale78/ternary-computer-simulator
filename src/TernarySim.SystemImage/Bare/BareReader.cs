@@ -120,6 +120,10 @@ public static partial class BareReader
     /// <exception cref="BareProgramException">It does not fit, or there is no such start.</exception>
     public static BareProgram FromExecutable(string name, ExecutableFile file, SymbolFile? symbols, int? address = null, string? start = null)
     {
+        if (file.Libraries.Count > 0)
+        {
+            throw new BareProgramException($"{name} needs the shared library {file.Libraries[0].Name} {file.Libraries[0].Version}, and without TernDOS nobody loads it. Build the program without --shared.");
+        }
         int first = address ?? BareProgram.UsualAddress;
         CheckAddress(first, 0);
         int size = file.Image.Length + file.BssSize;

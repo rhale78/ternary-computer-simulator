@@ -117,6 +117,7 @@ public sealed class LargeBlockTests(ITestOutputHelper log)
         // 2026-12-25: copy-81 was 318 and copy-243 was 790. The start code of the library grew for threads, which moves the program in the cache: 321 and 797.
         // 2026-12-25: look-243 had the limit 2600. The process table grew by 108 trytes. The same code needs 2,435 to 2,710 cycles, depending on where the kernel's data lies.
         // 2026-12-25, evening: mutexes with a name came, 2,615 to 2,780 for the same code at five places. look-243 had 2750, compare-243 3200 (3,195 measured).
+        // 2027-01-01: the kernel protects the answer of a search until it is read: 3,358 to 3,471 and 2,916 to 2,941. The limits were 3350 and 2900.
         // 2026-12-25, night: copy-729 had 2110. The byte forms of drive H came into the kernel; memcpy is the same and lies elsewhere in the cache: 2,163.
         string[] lines = Run("""
             #define TIME(what, limit, x) { int best = 1000000; for (int k = 0; k < 6; k++) { int t = now(); x; t = now() - t; if (t < best) best = t; } fprintf(out, "%s %d %d\n", what, best, limit); }
@@ -140,12 +141,12 @@ public sealed class LargeBlockTests(ITestOutputHelper log)
                 TIME("fill-39366", 62000, memset(a, 0, 39366))
                 TIME("compare-9", 200, memcmp(b, a, 9))
                 TIME("compare-81", 1300, memcmp(b, a, 81))
-                TIME("compare-243", 3350, memcmp(b, a, 243))
+                TIME("compare-243", 3600, memcmp(b, a, 243))
                 TIME("compare-729", 4800, memcmp(b, a, 729))
                 TIME("compare-13122", 36000, memcmp(b, a, 13122))
                 TIME("look-9", 172, memchr(b, 5, 9))
                 TIME("look-81", 1000, memchr(b, 5, 81))
-                TIME("look-243", 2900, memchr(b, 5, 243))
+                TIME("look-243", 3000, memchr(b, 5, 243))
                 TIME("look-13122", 22000, memchr(b, 5, 13122))
                 fclose(out);
                 return 0;

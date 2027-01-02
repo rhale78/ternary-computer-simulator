@@ -11,7 +11,7 @@
 | # | Problem | Needs | Difficulty |
 |---|---|---|---|
 | 1 | A fill rule for the data cache that suits 2-tryte words | chapter 8 | College project |
-| 2 | Repair the page-guard word overhang and prove the result | chapter 9 | Advanced |
+| 2 | Prove that the guard is now complete (the overhang is repaired) | chapter 9 | Advanced |
 | 3 | A combined figure of merit for radix: devices and noise | chapters 1, 11 | Research |
 | 4 | A carry-free or prefix adder inside the T18: depth against transistors | chapter 5 | Advanced |
 | 5 | A tree multiplier from the ternary full adder | chapters 5, 7 | Advanced |
@@ -27,15 +27,18 @@
 | Fill rule | tryte, stride 1 | word, stride 2 | word, stride 1 | fetch of 3, stride 1 |
 |---|---|---|---|---|
 | three from the address (the machine) | 100 | 300 | 150 | 300 |
+| three from the first missing one | 100 | 200 | 101 | 101 |
 | four from the address | 75 | 150 | 100 | 150 |
 | aligned quadruple | 75 | 150 | 150 | 225 |
 | two from the address | 150 | 300 | 300 | 300 |
 
-The table shows what any answer must do: **a word walk can only hit if a fill brings in at least two whole words (four trytes).** A fill of four halves the misses of the word walk. The circuit reads three banks at once, so four trytes would need a second bus transaction on every miss, and the model does not count that cost. The problem: find the rule (length, alignment, perhaps different for the two caches) with the lowest total time on the programs in `os/`, with the cost of the extra transfer included, and show it with the gate-level board.
+A fill of four halves the misses of the word walk. The circuit reads three banks at once, so four trytes would need a second bus transaction on every miss, and the model does not count that cost.
 
-### 2. Repair the guard overhang
+Until 2027-01-01 this page said that a word walk can only hit when a fill brings two whole words. That was wrong, as the second row shows. When the first tryte of a word is there already, left over from the fill before, it need not be fetched again: the fill can begin at the first tryte that is **missing**, and the three it brings are all new. That costs no bus transaction more. In the fast engine (not in the circuit) this rule made real programs 1 to 13 % faster, nearly all of it in the **instruction** cache: `cc` 9 %, `grep` 9 %, `asm` 7 %, `tree` 13 %, `sort` 2 %. In the data cache alone it gave at most 1 %. The problem: find the rule (length, beginning, perhaps different for the two caches) with the lowest total time on the programs in `os/`, with the cost of the extra transfer included, and show it with the gate-level board. Two things to think about there: the trytes that are in the cache already have to be joined with those from the bus, and the address on the pins must not wait for the comparison of the tags, because the longest path of the board has no room for that.
 
-*Found in chapter 9.* A word access at the last tryte of a granted page touches the first tryte of the next page; I measured a read and a write across the boundary (`examples/guard-overhang.asm`). Candidate repairs: check both trytes (a second look into the guard per access, with three more tag comparisons), have the kernel keep an ungranted page above every granted block, or forbid the straddling word. The problem: choose one, implement it in `u1/core/guard`, extend `GuardTests` with the case that failed, and show in the lock-step tests that the fast engine and the circuit agree. The cost to report: gates, transistors, and cycles lost.
+### 2. Prove that the guard is complete
+
+*Found in chapter 9, and repaired on 2026-12-31.* A word at the last tryte of a granted page used to reach the first tryte of the next page. Now the guard is asked for both pages ([how](09-memory-guard-security.md#the-hole-that-was-measured-and-closed)). What is left is the proof. The tests compare random programs with a reference; they show that no difference was found, not that there is none. The problem: write down, for every instruction that touches memory, which trytes it can reach, and show from the circuit (`u1/core/guard`, `u1/core/translation`, `u1/bus`) that none of them goes out without a yes for its page.
 
 ### 3. A combined figure of merit for radix
 
@@ -43,7 +46,7 @@ Chapter 1 counts devices and finds the optimum near 3 or 4. Chapter 11 shows the
 
 ### 4. A faster adder inside the T18
 
-The adder of the board is ripple (37 levels) or carry-select (14 levels, 2.9 times the gates). Chapter 5 gives two other designs: the 5-step prefix tree (depth ⌈log₂ 18⌉ = 5 combine steps; each combine is a function of two 2-trit values) and the redundant digit adder. The problem: build the prefix adder with the library (`Adders.cs` is the model to follow), count its gates and transistors, run `TimingAnalysis` on it, and compare with the table in `datapath.md`. The ALU is 109.26 ns of the 183.9 ns period with ripple adders (`timing.md`), so the question is how much of the clock the adder really limits. (A faster adder helps only if the adder is on the longest path.)
+The adder of the board is ripple (37 levels) or carry-select (14 levels, 2.9 times the gates). Chapter 5 gives two other designs: the 5-step prefix tree (depth ⌈log₂ 18⌉ = 5 combine steps; each combine is a function of two 2-trit values) and the redundant digit adder. The problem: build the prefix adder with the library (`Adders.cs` is the model to follow), count its gates and transistors, run `TimingAnalysis` on it, and compare with the table in `datapath.md`. The ALU is 109.26 ns of the 189.1<!--=board.ns--> ns period with ripple adders (`timing.md`), so the question is how much of the clock the adder really limits. (A faster adder helps only if the adder is on the longest path.)
 
 ### 5. A tree multiplier
 

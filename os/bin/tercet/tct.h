@@ -12,6 +12,9 @@
        call.c      calls, also of what is built in
        class.c     classes, roles, packed records and tables
        generic.c   class Stack of T
+       pointer.c   pointer to T, and @x
+       foreign.c   use "FAST.C": functions and structs of C, and C that calls Tercet
+       cread.c     finds them in the file
        flow.c      statements
        write.c     puts the C text together: out()
        value.c     expressions as C
@@ -72,6 +75,8 @@ struct name {
     int  inner_at;                     /* a variable of this name in a function: where, and in which one. For messages */
     struct name *inner_fun;
     int  inner_set;                    /* a function or reaction changes a variable of this name */
+    int  pointed;                      /* @name stands somewhere: what is known of it can be wrong at any time */
+    struct sym *foreign;               /* a function of a header, used when the name means nothing else */
     int  built;                        /* see call.c: 0 nobody asked yet, -1 not built in */
     int  length;
     char text[1];
@@ -127,12 +132,12 @@ void deeper(int by);                   /* brackets: lines do not end */
 /* --- the tree --- */
 enum {
     N_INT, N_REAL, N_DECIMAL, N_STRING, N_TEXT, N_FORMAT, N_TRUTH, N_NOTHING, N_LIST, N_MAP, N_TUPLE, N_NAME, N_MEMBER,
-    N_INDEX, N_CALL, N_NAMED, N_BINARY, N_UNARY, N_AND, N_OR, N_NOT, N_RANGE, N_FN, N_EACH, N_MATCH, N_ARM, N_CHOOSE, N_IS,
+    N_INDEX, N_CALL, N_NAMED, N_BINARY, N_UNARY, N_AND, N_OR, N_NOT, N_RANGE, N_FN, N_EACH, N_MATCH, N_ARM, N_CHOOSE, N_IS, N_ADDRESS, N_REGION,
     N_ASK, N_WAIT, N_SYSTEM, N_CONVERT, N_SELF, N_SUPER, N_SAFE, N_WITH, N_TEMP, N_PUT, N_PUT_TRIT,
     /* patterns in the arms of match */
     N_SIGN, N_TRITS, N_BIND, N_ELSE, N_ARG,
     /* types */
-    N_T_NAME, N_T_LIST, N_T_MAP, N_T_TUPLE, N_T_FN, N_T_MAYBE, N_T_SERIES, N_T_SET, N_T_OF, N_T_GIVEN,
+    N_T_NAME, N_T_LIST, N_T_MAP, N_T_TUPLE, N_T_FN, N_T_MAYBE, N_T_SERIES, N_T_SET, N_T_OF, N_T_POINTER, N_T_GIVEN,
     /* statements */
     N_VAR, N_UNPACK, N_ASSIGN, N_SAY, N_IF, N_WHILE, N_FOR, N_BREAK, N_CONTINUE, N_RETURN, N_YIELD, N_OVER, N_TRY, N_FAIL, N_ASSERT, N_DO,
     N_BLOCK, N_ASM, N_ON, N_LEAVE, N_ERASE, N_TOGETHER, N_APART, N_GRAPHICS, N_EVERY, N_EMIT, N_STOP, N_RETRY, N_HANDLER, N_SHOW, N_TEST, N_NONE,
@@ -183,7 +188,7 @@ extern int inner;                      /* functions and reactions are open aroun
 
 /* --- type.c --- */
 enum { T_ERROR, T_NONE, T_NOTHING, T_TRIT, T_TRUTH, T_TRYTE, T_INT, T_REAL, T_DECIMAL, T_BIG, T_TEXT, T_LIST, T_MAP, T_TUPLE, T_FN,
-       T_MAYBE, T_OBJECT, T_PACKED, T_WATCH, T_EVENT, T_RANGE, T_SERIES, T_UNKNOWN };
+       T_MAYBE, T_OBJECT, T_PACKED, T_WATCH, T_EVENT, T_RANGE, T_SERIES, T_POINTER, T_STRUCT, T_UNKNOWN };
 struct type {
     int  kind;
     struct type *a;                    /* of the items, of the keys, behind the ?; T_UNKNOWN: what it turned out to be */
@@ -204,6 +209,7 @@ struct type *list_of(struct type *item);
 struct type *maybe_of(struct type *a);
 struct type *set_of(struct type *item);                    /* a map whose values are nothing: most of the rules are the same */
 int  is_a_set(struct type *t);
+struct type *pointer_to(struct type *shown);
 struct type *object_of(struct class *class);
 struct type *unknown(void);
 struct types *types_add(struct types *list, struct type *type);    /* behind the last one */
@@ -218,7 +224,7 @@ void type_text(struct type *t, char *to, int size);
 struct type *type_from(struct node *tree);                 /* what a type in the source means */
 
 /* --- names.c --- */
-enum { S_VAR, S_FUN, S_CLASS, S_FIELD, S_PROP, S_METHOD, S_EVENT };
+enum { S_VAR, S_FUN, S_CLASS, S_FIELD, S_PROP, S_METHOD, S_EVENT, S_FOREIGN };
 struct sym {
     int  kind;
     struct name *name;
@@ -248,6 +254,7 @@ struct sym {
     struct type *early;                /* the type of a variable that a watch names above its declaration */
     char later;                        /* the program has to know whether it has a value already */
     int  time;                         /* a variable of the program: when it was declared, counted */
+    int  pointed;                      /* where a pointer to it is made, or 0 */
 };
 extern struct fun *here;               /* the function that is checked, NULL never: the program is one too */
 extern struct class *inside;           /* the class whose names can be used without a prefix */
@@ -349,21 +356,23 @@ int  comparable(struct type *t);       /* with < */
 struct type *common(struct type *a, struct type *b);       /* the type that both fit into, or NULL */
 
 /* What a N_CALL turned out to be, in op. d: its arguments, one N_ARG for each, with the value in a. c: the object. */
-enum { CALL_NONE, CALL_FUN, CALL_NEW, CALL_METHOD, CALL_DIRECT, CALL_VALUE, CALL_BUILTIN };
+enum { CALL_NONE, CALL_FUN, CALL_NEW, CALL_METHOD, CALL_DIRECT, CALL_VALUE, CALL_BUILTIN, CALL_FOREIGN };
 
 /* What is built in: functions, and methods of texts, lists and maps. */
 enum { B_NONE, B_MIN, B_MAX, B_AGREE, B_ABS, B_SIGN, B_INT, B_REAL, B_TEXT, B_DECIMAL, B_TRYTE, B_TRIT, B_TRUTH, B_SUM, B_COUNT,
        B_LEAST, B_MOST, B_FIRST, B_ANY, B_ALL, B_TRITS, B_CYCLES, B_RANDOM, B_CHAR, B_LIST, B_ARGS, B_CLEAR, B_CURSOR, B_COLOUR,
        B_PORT, B_SLEEP, B_TIME, B_SQRT, B_SIN, B_COS, B_TAN, B_ATAN, B_EXP, B_LOG, B_FLOOR, B_CEIL, B_ROUND, B_BEEP, B_READ, B_SAVE, B_APPEND, B_DELETE, B_SEND, B_GUI, B_GUI_ADD, B_GUI_ASK, B_COLLECT, B_SET,
-       B_COUNTER, B_PULSES, B_HALT, B_BYTES, B_SEND_SERIAL, B_PICTURE, B_PICTURE_ASK, B_ATAN2, B_BIG, B_RUN,
+       B_COUNTER, B_PULSES, B_HALT, B_BYTES, B_SEND_SERIAL, B_PICTURE, B_PICTURE_ASK, B_ATAN2, B_BIG, B_RUN, B_CBRT, B_LOG2, B_LOG3, B_HELD, B_BUFFER, B_POINTER,
        M_LENGTH = 100, M_UPPER, M_LOWER, M_TRIM, M_SPLIT, M_REPLACE, M_REPEAT, M_STARTS, M_ENDS, M_FIND, M_CODE, M_TO_INT,
        M_TO_REAL, M_ADD, M_INSERT, M_REMOVE, M_POP, M_CLEAR, M_COPY, M_FILL, M_SORT, M_REVERSE, M_JOIN, M_FIRST, M_LAST,
        M_KEYS, M_VALUES, M_GET, M_PAUSE, M_RESUME, M_INT_AT, M_REAL_AT, M_PAD, M_PAD_LEFT,
-       M_INDEX, M_SHUFFLE, M_SORT_BY, M_NUMBERED, M_ITEMS, M_FROM_CSV, M_TO_CSV, M_CHECK, M_BIG_AT, M_TO_SET, M_TO_LIST };
+       M_INDEX, M_SHUFFLE, M_SORT_BY, M_NUMBERED, M_ITEMS, M_FROM_CSV, M_TO_CSV, M_CHECK, M_BIG_AT, M_TO_SET, M_TO_LIST, M_LIKE, M_TO_TEXT, M_SPAN, M_SET_TEXT };
 int  builtin(struct name *name);
+int  arrange(struct node *n, struct node *params, const char *what);       /* the arguments in the order of the parameters: n->d */
+void check_args(struct node *n, struct types *types, struct node *params);
 
 /* --- class.c --- */
-enum { C_CLASS, C_ROLE, C_PACKED, C_ROW, C_CHOICE, C_CASE, C_WINDOW, C_GENERIC };
+enum { C_CLASS, C_ROLE, C_PACKED, C_ROW, C_CHOICE, C_CASE, C_WINDOW, C_GENERIC, C_STRUCT };
 struct class {
     struct class *next;
     int  kind;
@@ -413,6 +422,44 @@ struct type *with_types(struct class *pattern, struct types *types, int at);
 struct type *type_with_types(struct node *n, struct node *given);          /* Stack of int */
 struct class *class_of_call(struct node *n, struct class *pattern, struct type *want);      /* Stack(...) */
 
+/* --- pointer.c --- */
+struct type *check_address(struct node *n);                /* @x, @a[3], @b.balance */
+struct type *check_pointer_part(struct node *n, struct type *t);           /* p.value, p.count, p.address */
+struct type *check_pointer_step(struct node *n, struct type *a, struct type *b);            /* p + 1, p - q */
+const char *why_nothing(struct node *n);                   /* behind "it may be nothing": because of a pointer, or NULL */
+int  can_learn(struct sym *s);         /* what a condition tells of it stays true */
+void put_address(struct node *n);
+void put_pointer_part(struct node *n);
+void put_pointer_step(struct node *n);
+void join_pointed(void);               /* watches: what a pointer to T shows to, and all to which one can show, count as one thing */
+int  tells_places(int write);          /* a watch asks who reads or writes a variable or field to which a pointer shows */
+int  told_by(struct type *pointer, int write);             /* and one of this type; then the statement has to run reactions */
+void put_told_table(void);
+void put_text_value(struct name *name);                    /* event.c: a text of Tercet */
+void put_hoisted(const char *name, struct node **values, int count, int at);                /* value.c: name(values, at) */
+
+/* --- foreign.c --- */
+void use_foreign(const char *name, int at);
+struct type *call_foreign(struct node *n, struct sym *s, struct type *(*wrong)(struct node *n));
+void put_foreign(struct node *n, struct node **values, int *temps, int count);
+struct sites *sites_of_foreign(struct node *n);
+int  is_foreign_file(const char *path);
+void put_foreign_files(int handle);    /* the first lines of the C text name them for TCT.EXE */
+int  with_foreign(void);
+struct shape;
+struct class *shape_class(struct shape *s);
+struct sym *foreign_class(struct name *name);              /* a struct of C with this name, or NULL */
+int  struct_is_known(struct class *c, int at);             /* its fields are there from now on; 0 after a message */
+struct node *struct_params(struct class *c, struct types **types);
+void put_struct_field(struct node *n);
+void put_struct_store(struct node *target, struct node *value);
+void put_new_struct(struct node *n);
+void put_struct_place(struct node *n);
+void put_struct_parts(struct class *c);
+int  can_point_to(struct sym *field);
+void check_announced(void);            /* functions of the program that a file in C announces */
+void put_announced(void);
+
 /* --- watch.c --- */
 /* on read(x), on created(o) as Type ...: which of them, a trit + for each. The tree has it in `type`, see KINDS. */
 enum { KIND_READ = 1, KIND_WRITE = 3, KIND_CREATED = 9, KIND_ERASED = 27, KIND_REF = 81, KIND_ADDED = 243, KIND_REMOVED = 729,
@@ -420,7 +467,7 @@ enum { KIND_READ = 1, KIND_WRITE = 3, KIND_CREATED = 9, KIND_ERASED = 27, KIND_R
 #define KINDS(n) (*(int *)&(n)->type)
 #define HAS(kinds, one) (((kinds) & (one)) == (one))
 #define K_WATCH_BOX (-1)                                   /* op of a N_NAME: its block, not what is in it */
-enum { W_ACCESS = -2, W_STATE };                           /* op of those that watch a variable or value and not a type */
+enum { W_REGION = -3, W_ACCESS, W_STATE };                           /* op of those that watch a variable or value and not a type */
 enum { W_CHANGE, W_WHEN, W_ONCE, W_EVERY, W_AFTER, W_AT, W_TICKS, W_EXIT = 10, W_KEY, W_INPUT, W_OUTPUT, W_IDLE, W_BREAK };     /* op of N_ON */
 enum { FN_REACTION = 1, FN_TEST, FN_LIVE, FN_TIME };                /* high of a N_FN */
 struct site {
@@ -454,14 +501,19 @@ void check_erase(struct node *n);
 int  in_watch(int which);              /* 1 when `here` is a function of this kind, or a part of one */
 struct type *early_type(struct sym *s, int at);            /* of a variable of the program that is declared further down */
 struct type *no_such_name(struct node *n);                 /* a watch names something unknown: a warning */
+int  takes_region(void);
 void note_risky(void);                 /* the value that is checked stands at a place in a list or map */
 int  is_live(struct sym *s);
 void plan_watches(void);               /* everything is checked: who depends on what? */
 struct sites *sites_of_type(struct type *t);               /* the watches that depend on the content of such a list or map */
 struct sites *sites_of_target(struct node *target);
 void put_touches(struct sites *l);
+struct sites *with_sites(struct sites *list, struct sites *more);
+struct sites **place_of_sites(struct type *t);
+struct sites *sites_of_pointers(void);  /* those that depend on something behind a pointer */
 void check_kind_watch(struct node *n, struct site *s, struct site *kept);
 struct sym *origin(struct sym *s);     /* the variable that a function value has taken along */
+extern int regions_used;               /* on write(p[0..9]): the bus watcher */
 extern int kinds_used;                 /* there is a watch of W_ACCESS or W_STATE */
 void put_there(struct sym *s);         /* does it have a value already? */
 void put_watch(struct node *n, int scope);
@@ -490,7 +542,7 @@ void debug_class(struct class *c);
 void debug_tables(void);
 
 /* --- event.c --- */
-enum { E_DATA = 1, E_ERROR, E_INPUT, E_ACCESS, E_STATE, E_ITEM };
+enum { E_DATA = 1, E_ERROR, E_INPUT, E_ACCESS, E_STATE, E_ITEM, E_REGION };
 extern int data_used;
 extern int exit_used;                  /* on exit */
 extern int input_used;                 /* on key, on input, on interrupt(break) */
@@ -505,6 +557,7 @@ int window_event(const char *name);
 struct type *event_of(int kind, struct type *value);
 struct type *check_event_part(struct node *n, struct type *t);             /* o.value */
 void put_event_part(struct node *n);
+int  related(struct class *a, struct class *b);            /* an object can be of both */
 int  takes_all(struct type *t);        /* every value of this type can be watched, not only named variables */
 struct type *check_data(struct node *n, struct site *s);
 int  is_data(struct site *s);          /* on data(...) */
@@ -552,6 +605,7 @@ void begin_line(void);
 void put_buffer(struct buffer *b);
 void put_class_function(struct class *c, void (*body)(struct fun *f));
 void put_quoted(const char *text, int length);
+void put_arg(struct node *n, int temp);
 
 /* --- value.c --- */
 extern struct node *quiet_call;

@@ -78,7 +78,7 @@ void output_begin(int fresh)
 void output_end(const char *note)
 {
     was_picture = engine_graphics();
-    dos_coninfo(&cursor);
+    dos_consize(&cursor);
     if (was_picture) {
         keep_picture();
     } else {

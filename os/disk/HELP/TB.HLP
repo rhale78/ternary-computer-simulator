@@ -20,7 +20,7 @@ word, Enter opens it, Esc returns.
 {onerror|ERROR}  {onerror|RESUME}  {err|ERR}  {err|ERL}  {tron|TRON}  {tron|TROFF}
 
 # Screen and keyboard
-{print|PRINT}  {write|WRITE}  {using|USING}  {input|INPUT}  {inkey|INKEY$}  {cls|CLS}  {locate|LOCATE}  {locate|POS}  {free|CSRLIN}  {color|COLOR}  {width|WIDTH}  {sleep|SLEEP}
+{print|PRINT}  {write|WRITE}  {using|USING}  {input|INPUT}  {inkey|INKEY$}  {held|HELD}  {held|STICK}  {held|STRIG}  {cls|CLS}  {locate|LOCATE}  {locate|POS}  {free|CSRLIN}  {color|COLOR}  {width|WIDTH}  {sleep|SLEEP}
 {mouse|MOUSE}
 
 # Pictures and sound
@@ -33,13 +33,13 @@ word, Enter opens it, Esc returns.
 
 # Numbers
 {operators|AND}  {operators|OR}  {operators|XOR}  {operators|NOT}  {operators|MOD}  {abs|ABS}  {abs|SGN}  {int|INT}  {int|FIX}  {int|CINT}  {int|CLNG}
-{int|CSNG}  {int|CDBL}  {sqr|SQR}  {sqr|EXP}  {sqr|LOG}  {sin|SIN}
+{int|CSNG}  {int|CDBL}  {sqr|SQR}  {sqr|CBRT}  {sqr|EXP}  {sqr|LOG}  {sqr|LOG2}  {sqr|LOG3}  {sin|SIN}
 {sin|COS}  {sin|TAN}  {sin|ATN}  {sin|PI}  {rnd|RND}  {rnd|RANDOMIZE}  {trit|TRIT}  {trit|TRIT$}  {trit|BASE27$}  {hex|HEX$}  {hex|OCT$}  {timer|TIMER}
 {timer|TIME$}  {timer|DATE$}
 
 # Texts
 {len|LEN}  {left|LEFT$}  {left|RIGHT$}  {left|MID$}  {instr|INSTR}  {chr|CHR$}  {chr|ASC}  {str|STR$}  {str|VAL}  {ucase|UCASE$}  {ucase|LCASE$}
-{trim|LTRIM$}  {trim|RTRIM$}  {string|STRING$}  {string|SPACE$}  {lset|LSET}  {lset|RSET}
+{trim|TRIM$}  {trim|LTRIM$}  {trim|RTRIM$}  {part|PART$}  {part|PARTS}  {part|REPLACE$}  {like|LIKE}  {string|STRING$}  {string|SPACE$}  {lset|LSET}  {lset|RSET}
 {bound|LBOUND}  {bound|UBOUND}
 
 # The machine and the prompt
@@ -683,6 +683,26 @@ DO: SLEEP .05: LOOP UNTIL UCASE$(INKEY$) = "Q"
 
 {index|All words}
 
+= held HELD, STICK and STRIG
+HELD(code)        1 while this key is down, otherwise -1
+STICK(0 or 1)     left stick of a gamepad: -1 left or up, 0, 1 right or down
+STICK(2 or 3)     the right stick
+STRIG(0 to 4)     pairs of buttons, 0: 1 for A, -1 for B
+
+The page has the switch for the gamepad in the view Pins. HELD does not wait and takes no key away. Some codes: 37 left, 38 up, 39 right,
+40 down, 32 space, 16 Shift, ASC("A") the letter a.
+
+# Example
+CLS : X = 40
+DO
+  IF HELD(37) AND X > 1 THEN X = X - 1
+  IF HELD(39) AND X < 78 THEN X = X + 1
+  LOCATE 12, X: PRINT " * ";
+  SLEEP .03
+LOOP UNTIL HELD(27)
+
+{index|All words}
+
 = cls CLS
 CLS
 
@@ -987,7 +1007,12 @@ LOOP
 
 = sound SOUND and BEEP
 SOUND hertz, milliseconds
+SOUND hertz, milliseconds, side, envelope
 BEEP
+
+side: -1 left, 0 both, 1 right. The envelope is a ternary number of 16 trits,
+read from the right: 1 louder, 0 stay, T softer. They share the time of the
+note, which begins loud. Both may be left out.
 
 After {play|PLAY} "MB" the program does not wait for them. SOUND 0, 0 then ends
 all music.
@@ -996,6 +1021,7 @@ all music.
 FOR f = 200 TO 800 STEP 100
   SOUND f, 60
 NEXT
+SOUND 440, 900, 1, 0tTTTTTTTTTTTTT
 BEEP
 
 {index|All words}
@@ -1118,13 +1144,15 @@ PRINT INT(-2.5); FIX(-2.5); CINT(-2.5)
 
 {index|All words}
 
-= sqr SQR, EXP, LOG
+= sqr SQR, CBRT, EXP, LOG, LOG2, LOG3
 SQR(n)            square root
+CBRT(n)           cube root, of negative numbers too
 EXP(n)            2.718 ... to the power n
-LOG(n)            the natural logarithm; LOG(n) / LOG(3) is the one to base 3
+LOG(n)            the natural logarithm
+LOG2(n)  LOG3(n)  the logarithms to base 2 and 3
 
 # Example
-PRINT SQR(2); EXP(1); LOG(81) / LOG(3)
+PRINT SQR(2); CBRT(-27); EXP(1); LOG3(81)
 
 {index|All words}
 
@@ -1248,7 +1276,36 @@ PRINT UCASE$("quiet"); LCASE$("LOUD")
 
 {index|All words}
 
-= trim LTRIM$ and RTRIM$
+= part PART$, PARTS and REPLACE$
+PART$(t$, ";", n)     part n of a text that is divided by ;
+PARTS(t$, ";")        how many parts there are
+REPLACE$(t$, a$, b$)  puts b$ for every a$
+
+The first part has the number 1. A part that is not there is empty.
+
+# Example
+A$ = "red;green;blue"
+FOR I = 1 TO PARTS(A$, ";")
+  PRINT PART$(A$, ";", I)
+NEXT I
+PRINT REPLACE$(A$, ";", ", ")
+
+{index|All words}
+
+= like LIKE
+LIKE(t$, p$)      1 when all of the text fits the pattern, otherwise -1
+
+?       one character        [a-z]    one of these
+*       any number of them   [!a-z]   none of these
+#       a digit              [*]      a star itself
+
+# Example
+IF LIKE("LETTER.TXT", "*.TXT") THEN PRINT "a text"
+
+{index|All words}
+
+= trim TRIM$, LTRIM$ and RTRIM$
+TRIM$(t$)         without the spaces at both ends
 LTRIM$(t$)        without the spaces in front
 RTRIM$(t$)        without those at the end, such as in a STRING * 20
 

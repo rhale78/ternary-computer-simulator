@@ -15,6 +15,8 @@ internal static class Translation
 
     private static readonly Lazy<ModuleDef> StepsModule = new(CreateSteps);
     private static readonly Lazy<ModuleDef> NextStepModule = new(CreateNextStep);
+    private static readonly Lazy<ModuleDef> OtherModule = new(CreateOther);
+    private static readonly Lazy<ModuleDef> BothPagesModule = new(CreateBothPages);
     private static readonly Lazy<ModuleDef> JoinModule = new(CreateJoin);
     private static readonly Lazy<ModuleDef> BorderModule = new(CreateBorder);
 
@@ -27,7 +29,8 @@ internal static class Translation
             Summary = "Lets a program use virtual addresses: looks up the frame first and goes to memory in the cycle after.",
             Doc = "A page is 729 trytes of a program, a frame 729 trytes of memory. With MAP on, the page guard names the frame for each page. This unit asks it, one cycle before every fetch, load and store, and puts the frame in the place of the page. The offset, the lowest six trits, stays as it is.\n\n"
                 + "A word or an instruction can lie in two pages whose frames are far apart. Then OTHER keeps the second page and later its frame, the bus is asked twice, and SAVED keeps the first piece until the second is there. Between two instructions OTHER already holds the page of the PC, for the next fetch.\n\n"
-                + "The addresses go back into registers that are there anyway: ADDRESS between Execute and Memory, and `held` in Fetch. So a program without MAP has not one gate more on its way to memory.",
+                + "The addresses go back into registers that are there anyway: ADDRESS between Execute and Memory, and `held` in Fetch.\n\n"
+                + "Without MAP there is one thing left to do. A word on the last tryte of a page needs the next page as well. Then ASKS_FIRST is + for one cycle: Memory has the bus already but nothing goes out, and OTHER takes the number of the next page. In the cycle after, the guard is asked for that one, and the word goes to memory in one piece.",
         };
         b.ShareClock();
         b.BufferReset();
@@ -46,13 +49,17 @@ internal static class Translation
         Sig instruction = b.Input("INSTR", 27);
         Sig dataReady = b.Input("DATA_READY", 1, NetRole.Control, true);
         Sig loaded = b.Input("LOAD", 18);
+        Sig inFlight = b.Input("IN_FLIGHT", 1, NetRole.Control, true);
 
         Sig isWord = b.Not("is_word", b.Gate(Gates.Nti, "is_tryte", size));
         Sig isLast = b.Add(BorderModule.Value, "data_border", ("OFFSET", address[0..OffsetWidth]))["LAST"];
-        Sig splitsWord = b.And("splits_word", isWord, isLast, mapped);
+        // 2026-12-31: a word across two pages needs both without MAP, too. Only MAP makes two pieces of it.
+        Sig across = b.And("across", isWord, isLast);
+        Sig splitsWord = b.And("splits_word", across, mapped);
+        Sig needsBoth = b.And("needs_both", across, check, b.Not("not_mapped", mapped));
         Sig splitsInstruction = b.Wire("splits_instruction", 1, NetRole.Control, true);
         ModuleInstance steps = b.Add(StepsModule.Value, "steps",
-            ("MAPPED", mapped), ("CHECK", check), ("QUIET", quiet), ("REFUSED", refused), ("SPLITS_WORD", splitsWord), ("SPLITS_INSTR", splitsInstruction),
+            ("MAPPED", mapped), ("CHECK", check), ("QUIET", quiet), ("REFUSED", refused), ("SPLITS_WORD", splitsWord), ("SPLITS_INSTR", splitsInstruction), ("NEEDS_BOTH", needsBoth), ("IN_FLIGHT", inFlight),
             ("MEMORY_WAITS", memoryWaits), ("INSTR_READY", instructionReady), ("DATA_READY", dataReady));
         Sig looks = steps["LOOKS"];
         Sig second = steps["SECOND"];
@@ -86,6 +93,8 @@ internal static class Translation
         b.Output("STORE_OUT", Sig.Concat(b.Pick("store_low", secondData[1], store[0..9], store[9..18]), store[9..18]));
         b.Output("SIZE_OUT", b.Pick("size_now", steps["PIECES"], size, b.Const(-1, 1)), NetRole.Control);
 
+        b.Output("ACROSS", needsBoth, NetRole.Control, true);
+        b.Output("ASKS_FIRST", steps["ASKS_FIRST"], NetRole.Control, true);
         b.Output("PAGE", page, NetRole.Address);
         b.Output("PAGE_FOR_TRAP", slowly, NetRole.Address);
 
@@ -110,7 +119,8 @@ internal static class Translation
             Summary = "Two flip-flops that say how far an access of a mapped program has come.",
             Doc = "ACCESSING is - while the page guard is asked and + while memory is. SECOND is + for the second page, or the second piece.\n\n"
                 + "Data ask for both pages before anything is read or written: look, look, piece, piece. For an instruction only its first tryte tells how long it is, so the order is look, piece, look, piece. SWP goes through its pieces twice.\n\n"
-                + "A refusal takes both back to -. So does the last piece. STARTED tells the pipeline control that HOLD has to wait a moment.",
+                + "Without MAP only SECOND is used: NEEDS_BOTH says that a word lies in two pages. SECOND turns to + when Memory has the bus and the first page is allowed, and stays until the access is over.\n\n"
+                + "A refusal takes both back to -. So does the last piece. STARTED tells the pipeline control that STOP has to wait a moment.",
         };
         b.ShareClock();
         Sig mapped = b.Input("MAPPED", 1, NetRole.Control, true);
@@ -122,6 +132,8 @@ internal static class Translation
         Sig memoryWaits = b.Input("MEMORY_WAITS", 1, NetRole.Control, true);
         Sig instructionReady = b.Input("INSTR_READY", 1, NetRole.Control, true);
         Sig dataReady = b.Input("DATA_READY", 1, NetRole.Control, true);
+        Sig needsBoth = b.Input("NEEDS_BOTH", 1, NetRole.Control, true);
+        Sig inFlight = b.Input("IN_FLIGHT", 1, NetRole.Control, true);
         b.BufferReset();
 
         Sig accessing = b.Wire("accessing_now", 1, NetRole.Control, true);
@@ -147,7 +159,11 @@ internal static class Translation
             ("GOES_ON", b.And("goes_on", mapped, b.Not("not_refused", refused))), ("ACCESSING", accessing), ("SECOND", second), ("FOR_DATA", forData),
             ("FIRST_PIECE", firstPiece), ("PIECE_DONE", piece), ("MEMORY_WAITS", memoryWaits), ("FETCH_LOOKS", fetchLooks), ("READ_DONE", read), ("SPLITS", splits));
         b.Drive(accessing, b.Reg("accessing", next["NEXT_ACCESSING"], resetTo: -1));
-        b.Drive(secondNow, b.Reg("second", next["NEXT_SECOND"], resetTo: -1));
+        ModuleInstance both = b.Add(BothPagesModule.Value, "both_pages",
+            ("NEEDS_BOTH", needsBoth), ("SECOND", second), ("REFUSED", refused), ("IN_FLIGHT", inFlight), ("MEMORY_WAITS", memoryWaits));
+        Sig asksFirst = both["ASKS_FIRST"];
+        b.Drive(secondNow, b.Reg("second", b.Or("second_next", next["NEXT_SECOND"], both["NEXT_SECOND"]), resetTo: -1));
+        b.Output("ASKS_FIRST", asksFirst);
 
         b.Output("LOOKS", looks);
         b.Output("ACCESSING", accessing);
@@ -161,13 +177,13 @@ internal static class Translation
         b.Output("SECOND_DATA", b.And("second_data", forData, second));
         b.Output("SECOND_FETCH", b.And("second_fetch", forFetch, second));
         b.Output("TRANSLATE", b.Or("translate", b.And("first_look", dataLooks, first), piece));
-        // OTHER changes after a question to the guard and after a piece. While Fetch or Memory waits it stays, and otherwise it follows the PC.
-        Sig changes = b.Or("asked", b.And("fetch_first", fetchLooks, first), dataLooks, piece);
-        b.Output("ASKED", changes);
-        b.Output("WAITS_FOR_READ", b.And("waits_for_read", b.Not("no_change", changes), b.Or("under_way", accessing, second)));
+        ModuleInstance other = b.Add(OtherModule.Value, "other",
+            ("FETCH_LOOKS", fetchLooks), ("DATA_LOOKS", dataLooks), ("FIRST", first), ("PIECE_DONE", piece), ("ASKS_FIRST", asksFirst), ("ACCESSING", accessing), ("SECOND", second));
+        b.Output("ASKED", other["ASKED"]);
+        b.Output("WAITS_FOR_READ", other["WAITS_FOR_READ"]);
         b.Output("SAVE", b.Or("save", b.And("save_read", read, first), b.And("save_piece", piece, first)));
         b.Output("MAY_READ", b.Or("may_read", b.Not("not_mapped", mapped), accessing));
-        b.Output("STARTED", b.Or("started", accessing, second));
+        b.Output("STARTED", b.Or("started", accessing, b.And("second_of_mapped", second, mapped)));
         b.Output("INSTR_READY_OUT", b.And("whole", instructionReady, b.Not("no_rest", splits)));
         b.Output("DATA_READY_OUT", lastReady);
         return b.Build();
@@ -195,6 +211,43 @@ internal static class Translation
         Sig fetchSecond = b.Pick("fetch_second", readDone, second, b.Input("SPLITS", 1, NetRole.Control, true));
         b.Output("NEXT_ACCESSING", b.And("next_accessing", goesOn, b.Pick("access", forData, fetchAccess, dataAccess)));
         b.Output("NEXT_SECOND", b.And("next_second", goesOn, b.Pick("is_second", forData, fetchSecond, dataSecond)));
+        return b.Build();
+    }
+
+    private static ModuleDef CreateOther()
+    {
+        ModuleBuilder b = new ModuleBuilder("OtherPageSteps")
+        {
+            Title = "When the other page changes",
+            Summary = "Decides when the register OTHER takes a new page or frame.",
+            Doc = "OTHER changes after a question to the page guard and after a piece: ASKED is + then. While Fetch or Memory waits, WAITS_FOR_READ is + and OTHER stays as it is. "
+                + "At all other times it follows the page of the PC, so that the next fetch finds it ready.",
+        };
+        Sig fetchFirst = b.And("fetch_first", b.Input("FETCH_LOOKS", 1, NetRole.Control, true), b.Input("FIRST", 1, NetRole.Control, true));
+        Sig asked = b.Or("asked", fetchFirst, b.Input("DATA_LOOKS", 1, NetRole.Control, true), b.Input("PIECE_DONE", 1, NetRole.Control, true), b.Input("ASKS_FIRST", 1, NetRole.Control, true));
+        Sig underWay = b.Or("under_way", b.Input("ACCESSING", 1, NetRole.Control, true), b.Input("SECOND", 1, NetRole.Control, true));
+        b.Output("ASKED", asked, NetRole.Control, true);
+        b.Output("WAITS_FOR_READ", b.And("waits_for_read", b.Not("no_change", asked), underWay), NetRole.Control, true);
+        return b.Build();
+    }
+
+    private static ModuleDef CreateBothPages()
+    {
+        ModuleBuilder b = new ModuleBuilder("BothPages")
+        {
+            Title = "Word in two pages",
+            Summary = "Asks the page guard twice for a word that lies on the border of two pages, when the program has no virtual addresses.",
+            Doc = "The guard looks at one page at a time. ASKS_FIRST is + while it is asked for the first one, and so long the word may not go out to memory. "
+                + "As soon as Memory has the bus and that page is allowed, NEXT_SECOND turns the flip-flop SECOND to +. Now the guard is asked for the next page, and when it says yes, the word goes out in the same cycle. "
+                + "SECOND stays until the access is over. When one of the two pages is refused, nothing has gone out, and everything begins again after the trap.",
+        };
+        Sig needsBoth = b.Input("NEEDS_BOTH", 1, NetRole.Control, true);
+        Sig second = b.Input("SECOND", 1, NetRole.Control, true);
+        Sig allowed = b.Not("allowed", b.Input("REFUSED", 1, NetRole.Control, true));
+        Sig hasBus = b.Not("has_bus", b.Input("IN_FLIGHT", 1, NetRole.Control, true));
+        Sig goesOn = b.Pick("goes_on", second, hasBus, b.Input("MEMORY_WAITS", 1, NetRole.Control, true));
+        b.Output("ASKS_FIRST", b.And("asks_first", needsBoth, b.Not("first", second)), NetRole.Control, true);
+        b.Output("NEXT_SECOND", b.And("next_second", needsBoth, allowed, goesOn), NetRole.Control, true);
         return b.Build();
     }
 

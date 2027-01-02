@@ -57,25 +57,21 @@ The last point is an argument from the structure, not a test. Many real processo
 
 > **Notes.** Every row is in the book chapter. The point of the exercise: a security claim is only as good as its list of exceptions.
 
-## The measured hole
+## The hole that was
 
 `docs/book/6-deep/examples/guard-overhang.asm` grants only page 40, enters mode +, and loads and stores a **word** whose first tryte is the last tryte of page 40. Page 41 holds a marker (777) in its first tryte.
 
-```text
-C        15,293,691  00+ 0+- -+0 000 000 000  12U000
-D            29,885  000 000 0+- --- 000 0--  002M0W
-E                 1  000 000 000 000 000 00+  000001
-```
+| | Until 2026-12-31 | Now |
+|---|---|---|
+| C, the loaded word | 15,293,691 = 777 × 3⁹: the marker arrived | 0: nothing was loaded |
+| D, read from CAUSE | 29,885, but only for a later load of one tryte | 29,885 = 729 × 41 − 4, for the word itself |
+| E, the marker afterwards | 1: overwritten | 777: untouched |
 
-- C = 15,293,691 = 777 × 3⁹: the marker of page 41 arrived in the high tryte of C. **No trap.**
-- D = 29,885: a tryte load of page 41 does trap (−4). The guard works for a tryte.
-- E = 1: the word store overwrote the first tryte of page 41.
+The guard took a word for part of the page of its first tryte. Now it is asked for both pages, one after the other, before the word goes out. A word on the border costs two cycles more; all others cost nothing.
 
-We ran it with the marker set to 0: C = 0, nothing to read; E is still 1, the store still wrote.
+**Other repairs** that were possible: something worthless in the first tryte of every block, as TernDOS does with the block label; a gap page above each block; no words at the last address of a page. Each of them needs a kernel or a compiler that knows the rule.
 
-**Repairs** (options, not claims about the best): check both trytes of a word (a second lookup per access); have the kernel keep something worthless in the first tryte of every block, as TernDOS does with the block label; leave a gap page above each block; or forbid words at the last address of a page.
-
-> **Notes.** Under TernDOS the leak is harmless: the first tryte of a page that belongs to someone else is the first tryte of a label that says how big the block is and whose it is.
+> **Notes.** Under TernDOS the hole was harmless: the first tryte of a page that belongs to someone else is the first tryte of a label that says how big the block is and whose it is. The story is worth telling as it was: the claim was written down, somebody looked for exceptions, wrote ten lines to show one, and the machine was changed.
 
 ## The T18 next to real processors
 
@@ -112,8 +108,8 @@ The **ideas** are the same: pipeline, hazards, forwarding, prediction, caches, a
 
 ## Summary
 
-- The guard promises: no mode change, no ports, no loads or stores outside granted pages, except the word overhang, unchecked fetches and trusted mode.
-- Measured: a word at the last tryte of page 40 reads and writes the first tryte of page 41.
+- The guard promises: no mode change, no ports, no loads or stores outside granted pages, except unchecked fetches and trusted mode.
+- A word at the last tryte of page 40 needs page 41 as well. That was not always so, and a small program showed it.
 - The five-stage T18 has no speculative loads; other processors do.
 - The principles of architecture are those of every processor.
 - Project due; the final exam covers weeks 1 to 14.
@@ -126,14 +122,14 @@ The **ideas** are the same: pipeline, hazards, forwarding, prediction, caches, a
 2. A program is granted pages 40 and 42. A word load at the last tryte of page 40: does it trap? And at the last tryte of 41?
 3. Why is it not a problem for the guard that instruction fetches are not checked, as long as loads and stores are?
 4. Name three instructions that mode 0 may use and mode + may not.
-5. (Harder) A kernel gives page 41 to program P and page 40 to program Q. What can Q learn about P through the overhang, and what could it change?
+5. (Harder) A kernel gives page 41 to program P and page 40 to program Q. On the machine as it was until 2026-12-31, what could Q learn about P with a word at the end of page 40, and what could it change?
 6. (Harder) Pick two entries of the table "T18 next to real processors" and say which measurement of the course supports the left column.
 
 ## Answers
 
 1. Part 2 (no ports): trap −3.
-2. At the last tryte of 40: no trap, it reads the first tryte of page 41 (not granted). At the last tryte of 41 (not granted): the first access is refused, trap −4 (the word belongs to the page of its first tryte).
+2. At the last tryte of 40: yes, trap −4, and CAUSE names page 41. At the last tryte of 41: trap −4 as well, and CAUSE names page 41 again, because the first of the two pages is asked for first.
 3. Code that is run in mode + still makes its loads and stores through the guard; it cannot read the bytes of someone else's code, only execute them, and it cannot use privileged instructions.
 4. Any three of `IN`, `OUT`, `MTS`, `HLT`, `EI`, `DI`, `RETI`. In mode + each traps with −3.
-5. Q can read and write exactly one tryte of P: the first tryte of page 41 (the label under TernDOS, which the kernel does not read from memory).
+5. Q could read and write exactly one tryte of P: the first tryte of page 41 (the label under TernDOS, which the kernel does not read from memory).
 6. For example: pipeline (lesson 4: 6.8, 4.3, 2.1 cycles per instruction) and prediction (lesson 7: alternating jumps get nothing from 27 one-trit counters).

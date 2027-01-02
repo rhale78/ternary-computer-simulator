@@ -10,7 +10,7 @@ Seven weeks gave you a vocabulary and a set of measurements. This week puts them
 
 ## Try it first
 
-Three programs, `mystery-a.asm`, `mystery-b.asm` and `mystery-c.asm` (code folder), all run with CONFIG 121. Without running anything: which of the five switches do you think matters most for each? Write your guesses on paper, then see slide 4.
+Three programs, `mystery-a.asm`, `mystery-b.asm` and `mystery-c.asm` (code folder), all run with CONFIG 121 and the small caches (`--small-cache`; lesson 9 says why). Without running anything: which of the five switches do you think matters most for each? Write your guesses on paper, then see slide 4.
 
 > **Notes.** A guess first is what makes the surprise teach. Collect the guesses by a show of hands.
 

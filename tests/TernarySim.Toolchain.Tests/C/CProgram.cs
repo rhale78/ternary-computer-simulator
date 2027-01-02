@@ -2,6 +2,7 @@ using System.Text;
 using TernarySim.Isa;
 using TernarySim.Toolchain.Asm;
 using TernarySim.Toolchain.C;
+using TernarySim.Toolchain.Formats;
 
 namespace TernarySim.Toolchain.Tests.C;
 
@@ -33,25 +34,42 @@ internal static class CProgram
 
         """;
 
+    /// <summary>
+    /// -O0, the ordinary level, -O2, and -O2 with much longer functions written where they are called. Then the same as the code of a shared library,
+    /// with the variables far away from it.
+    /// </summary>
+    public static readonly (bool Optimize, int Inline, bool Shared)[] Levels = [(false, 0, false), (true, 0, false), (true, 8, false), (true, 60, false), (false, 0, true), (true, 0, true), (true, 8, true)];
+
+    private const string Library = "T";
+
     public sealed record Result(string Output, int ExitCode, long Instructions, string Assembly);
 
-    public static CompilerOutput Compile(string text, bool optimize = true, IncludeLoader? include = null)
+    /// <param name="text">The source.</param>
+    /// <param name="optimize">False is -O0.</param>
+    /// <param name="include">Finds other files.</param>
+    /// <param name="inline">0 is the ordinary level. Any other number is -O2, and how long a function may be to be written where it is called.</param>
+    public static CompilerOutput Compile(string text, bool optimize = true, IncludeLoader? include = null, int inline = 0, bool shared = false)
     {
-        return TernCompiler.Compile(new SourceText("test.c", text), new CompilerOptions { Optimize = optimize, Include = include });
+        return TernCompiler.Compile(new SourceText("test.c", text), new CompilerOptions { Optimize = optimize, Include = include, Faster = inline > 0, InlineSize = inline, Library = shared ? Library : null });
     }
 
-    public static Result Run(string text, bool optimize, IncludeLoader? include = null, long limit = 50_000_000)
+    public static Result Run(string text, bool optimize, IncludeLoader? include = null, long limit = 50_000_000, int inline = 0, bool shared = false)
     {
-        CompilerOutput compiled = Compile(text, optimize, include);
+        CompilerOutput compiled = Compile(text, optimize, include, inline, shared);
         Assert.True(compiled.Success, string.Join('\n', compiled.Diagnostics));
-        return RunAssembly(compiled.Assembly, limit);
+        return RunAssembly(compiled.Assembly, limit, shared);
     }
 
-    public static Result RunAssembly(string assembly, long limit = 50_000_000)
+    public static Result RunAssembly(string assembly, long limit = 50_000_000, bool shared = false)
     {
-        AssemblyOutput program = Assembler.Assemble([new SourceText("start.asm", Start), new SourceText("test.asm", assembly)], new AssemblerOptions());
+        List<SourceText> sources = [new SourceText("start.asm", Start), new SourceText("test.asm", assembly)];
+        if (shared)
+        {
+            sources.Insert(0, new SourceText("names.asm", SharedNames.Source(Library)));
+        }
+        AssemblyOutput program = Assembler.Assemble(sources, new AssemblerOptions { IsLibrary = shared });
         Assert.True(program.Success, string.Join('\n', program.Diagnostics) + "\n" + assembly);
-        MiniCpu cpu = MiniCpu.Load(program.Program!, 1000, program.Symbols);
+        MiniCpu cpu = shared ? MiniCpu.LoadApart(program.Program!, 1000, -300_000) : MiniCpu.Load(program.Program!, 1000, program.Symbols);
         StringBuilder output = new();
         cpu.InstructionLimit = limit;
         cpu.PortWrite = (port, value) =>
@@ -84,18 +102,21 @@ internal static class CProgram
     }
 
     /// <summary>Runs with and without optimisation and checks the output of both.</summary>
-    public static void Expect(string expected, string text)
+    /// <param name="expected">What it prints.</param>
+    /// <param name="text">The program.</param>
+    /// <param name="library">False when it cannot be the code of a library, because asm() names a variable.</param>
+    public static void Expect(string expected, string text, bool library = true)
     {
-        foreach (bool optimize in (bool[])[false, true])
+        foreach ((bool optimize, int inline, bool shared) in Levels.Where(level => library || !level.Shared))
         {
-            Result result = Run(Prelude + text, optimize);
-            Assert.True(expected == result.Output, $"optimize={optimize}\nexpected: {expected}\nactual:   {result.Output}\n{result.Assembly}");
+            Result result = Run(Prelude + text, optimize, inline: inline, shared: shared);
+            Assert.True(expected == result.Output, $"optimize={optimize} inline={inline} shared={shared}\nexpected: {expected}\nactual:   {result.Output}\n{result.Assembly}");
         }
     }
 
     /// <summary>The body of main prints with show(); expected is compared after trimming.</summary>
-    public static void ExpectMain(string expected, string body, string before = "")
+    public static void ExpectMain(string expected, string body, string before = "", bool library = true)
     {
-        Expect(expected + " ", before + "\nint main() {\n" + body + "\nreturn 0; }\n");
+        Expect(expected + " ", before + "\nint main() {\n" + body + "\nreturn 0; }\n", library);
     }
 }

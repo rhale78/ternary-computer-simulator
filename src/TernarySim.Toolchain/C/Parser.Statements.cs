@@ -470,6 +470,7 @@ internal sealed partial class Parser
         }
         do
         {
+            _isConst = specifiers.IsConst;
             (Token? at, CType type, _) = ParseDeclarator(specifiers.Type);
             if (at is null)
             {
@@ -539,6 +540,7 @@ internal sealed partial class Parser
             Line = at.Line,
             IsStatic = true,
             IsDefined = true,
+            IsConstant = _isConst,
             Label = PrivateLabel(_function!.Name + "__" + name),
         };
         Declare(symbol, at);
@@ -911,7 +913,7 @@ internal sealed partial class Parser
     {
         switch (name)
         {
-            case "__in" or "__out" or "__syscall" or "__trit" or "__nti" or "__pti" or "__cons" or "__mulh" or "__swap":
+            case "__in" or "__out" or "__syscall" or "__trit" or "__nti" or "__pti" or "__cons" or "__dot" or "__mulh" or "__swap":
                 Advance();
                 Expect("(", $"after {name}");
                 return _build.BuiltinCall(at, name, ParseArguments());

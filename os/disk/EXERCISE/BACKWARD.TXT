@@ -1,0 +1,15 @@
+title Backwards
+task Read a word and write it backwards.
+
+test
+give stressed
+want desserts
+
+test
+give a
+want a
+why A word can have one letter.
+
+test
+give Ternary
+want yranreT

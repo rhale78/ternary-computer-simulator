@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 870 262" width="870" height="262" role="img" aria-labelledby="t d">
 <title id="t">Hand-over of the bus to U19</title>
-<desc id="d">HOLD, HLDA, the ownership flip-flop of U19 and RW over cycles 36 to 52 and 64 of a block copy.</desc>
+<desc id="d">HOLD, HLDA, the ownership flip-flop of U19 and RW over cycles 36 to 52 and 59 of a block copy.</desc>
 <rect width="870" height="262" fill="#ffffff"/>
 <g font-family="ui-monospace, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" fill="#1d2430" stroke-linecap="round" stroke-linejoin="round">
 <line x1="120" y1="48" x2="120" y2="184" stroke="#e3e7ee" stroke-width="1"/>
@@ -23,9 +23,9 @@
 <line x1="800" y1="48" x2="800" y2="184" stroke="#e3e7ee" stroke-width="1"/>
 <line x1="840" y1="48" x2="840" y2="184" stroke="#e3e7ee" stroke-width="1"/>
 <polyline points="120,76 160,76 200,76 240,76 240,56 280,56 320,56 360,56 400,56 440,56 480,56 520,56 560,56 600,56 640,56 680,56 720,56 760,56 800,56 800,76 840,76" fill="none" stroke="#1d2430" stroke-width="2"/>
-<polyline points="120,110 160,110 200,110 240,110 280,110 320,110 360,110 400,110 440,110 440,90 480,90 520,90 560,90 600,90 640,90 680,90 720,90 760,90 800,90 800,110 840,110" fill="none" stroke="#1d2430" stroke-width="2"/>
-<polyline points="120,144 160,144 200,144 240,144 280,144 320,144 360,144 400,144 440,144 480,144 480,124 520,124 560,124 600,124 640,124 680,124 720,124 760,124 800,124 800,144 840,144" fill="none" stroke="#1d2430" stroke-width="2"/>
-<polyline points="120,178 160,178 200,178 240,178 240,168 280,168 280,158 320,158 360,158 400,158 400,168 440,168 480,168 520,168 520,158 560,158 600,158 640,158 640,178 680,178 720,178 760,178 760,158 800,158 840,158" fill="none" stroke="#1d2430" stroke-width="2"/>
+<polyline points="120,110 160,110 200,110 240,110 240,90 280,90 320,90 360,90 400,90 440,90 480,90 520,90 560,90 600,90 640,90 680,90 720,90 760,90 800,90 800,110 840,110" fill="none" stroke="#1d2430" stroke-width="2"/>
+<polyline points="120,144 160,144 200,144 240,144 280,144 280,124 320,124 360,124 400,124 440,124 480,124 520,124 560,124 600,124 640,124 680,124 720,124 760,124 800,124 800,144 840,144" fill="none" stroke="#1d2430" stroke-width="2"/>
+<polyline points="120,178 160,178 200,178 240,178 240,168 280,168 320,168 320,158 360,158 400,158 440,158 440,178 480,178 520,178 560,178 560,158 600,158 640,158 680,158 680,178 720,178 760,178 800,178 800,158 840,158" fill="none" stroke="#1d2430" stroke-width="2"/>
 <text x="14" y="20" text-anchor="start" font-size="13" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">The bus changes hands: HOLD, HLDA, OWNS</text>
 <text x="140" y="42" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">36</text>
 <text x="180" y="42" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">37</text>
@@ -44,7 +44,7 @@
 <text x="700" y="42" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">50</text>
 <text x="740" y="42" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">51</text>
 <text x="780" y="42" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">52</text>
-<text x="820" y="42" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">64</text>
+<text x="820" y="42" text-anchor="middle" font-size="9" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">59</text>
 <text x="102" y="68" text-anchor="end" font-size="11" font-weight="bold" fill="#1d2430" stroke="#ffffff" stroke-width="0" paint-order="stroke">HOLD</text>
 <text x="116" y="59" text-anchor="end" font-size="9" font-weight="normal" fill="#d8601a" stroke="#ffffff" stroke-width="3" paint-order="stroke">+</text>
 <text x="116" y="69" text-anchor="end" font-size="9" font-weight="normal" fill="#6b6f78" stroke="#ffffff" stroke-width="3" paint-order="stroke">0</text>
@@ -61,7 +61,7 @@
 <text x="116" y="161" text-anchor="end" font-size="9" font-weight="normal" fill="#d8601a" stroke="#ffffff" stroke-width="3" paint-order="stroke">+</text>
 <text x="116" y="171" text-anchor="end" font-size="9" font-weight="normal" fill="#6b6f78" stroke="#ffffff" stroke-width="3" paint-order="stroke">0</text>
 <text x="116" y="181" text-anchor="end" font-size="9" font-weight="normal" fill="#1f5fbf" stroke="#ffffff" stroke-width="3" paint-order="stroke">-</text>
-<text x="14" y="200" text-anchor="start" font-size="10" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">Captured on the gate-level board, two wait states, U19 copying seven trytes (docs/hardware/block-mover.md). Cycles 53 to 63 are left out (dotted).</text>
-<text x="14" y="214" text-anchor="start" font-size="10" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">Cycle 44: HLDA is +, OWNS still -: nobody drives A, RW, SIZE. Cycle 45: U19 drives. Two drivers never meet on a wire.</text>
+<text x="14" y="200" text-anchor="start" font-size="10" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">Captured on the gate-level board, two wait states, U19 copying seven trytes (docs/hardware/block-mover.md). Cycles 53 to 58 are left out (dotted).</text>
+<text x="14" y="214" text-anchor="start" font-size="10" font-weight="normal" fill="#7a8494" stroke="#ffffff" stroke-width="3" paint-order="stroke">Cycle 39: HLDA is +, OWNS still -: nobody drives A, RW, SIZE. Cycle 40: U19 drives. Two drivers never meet on a wire.</text>
 </g>
 </svg>

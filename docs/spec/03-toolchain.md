@@ -76,7 +76,7 @@ Words unless noted. The header is 27 trytes, then the image, then the relocation
 | 12 | number of relocations |
 | 14 | text size |
 | 16 | 1 for a trusted program, else 0. A program asks for it with `.equ __trusted, 1` (in C: `asm(".equ __trusted, 1");` in `main`) |
-| 18 | 1 for a program with windows of its own, else 0. It comes with `gui_start()`, which contains `.equ __windows, 1` ([11-guest-windows.md](11-guest-windows.md)) |
+| 18 | 1 for a program with windows of its own, else 0. It comes with `gui_start()`, which contains `.equ __windows, 1`, or from using `gui_start` out of a shared library ([11-guest-windows.md](11-guest-windows.md)) |
 | 20 | 1 for a program built with checks (`CC /B`, `tern cc -B`), else 0. It comes from `.equ __checked, 1`, which both compilers write. Nothing depends on it; `WHICH` shows it |
 | 22 | reserved to offset 26, zero |
 
@@ -116,6 +116,7 @@ Where the `T` records come from:
 - C symbols have the same name in assembly.
 - System calls: number in A, arguments in B, C, D, E, then `INT 33`; the result is in A and every other register is preserved.
 - One calculation on the math chip: the two floats in A and B, the order for COMMAND ([02](02-machine.md), k=16) in C, then `INT 34`; the result is in A, STATUS in C, and every other register is preserved. C is 0 when the socket is empty or C was no order; then A means nothing.
+- One calculation with 32 bits on the binary coprocessor: `INT 35`, see [04](04-os.md#the-binary-coprocessor-int-35).
 
 ## Tern C
 
@@ -161,7 +162,7 @@ Parts may be missing. There is no fall-through.
 
 **Literals:** all forms from 01-isa.md (`+` and `-` are digits only in a literal that starts with one, `0t+-0`, so that `0t11-1` stays a subtraction), `'x'`, `"text"` (one tryte per character, 0 terminated, adjacent strings join).
 
-**Builtins:** `__in(port)`, `__out(port, value)`, `__syscall(n, b, c, d, e)`, `__trit(x, i)`, `__nti(x)`, `__pti(x)`, `__cons(a, b)`, `__mulh(a, b)`, `__swap(address of a word, value)` (the instruction SWP; the result is the old word), `va_list`, `va_start`, `va_arg`, `va_end`, and `asm("one or more lines");` as a statement.
+**Builtins:** `__in(port)`, `__out(port, value)`, `__syscall(n, b, c, d, e)`, `__trit(x, i)`, `__nti(x)`, `__pti(x)`, `__cons(a, b)`, `__dot(a, b)`, `__mulh(a, b)`, `__swap(address of a word, value)` (the instruction SWP; the result is the old word), `va_list`, `va_start`, `va_arg`, `va_end`, and `asm("one or more lines");` as a statement.
 
 **Preprocessor:** `#include` (quotes and angle brackets), `#define` with and without arguments, `#undef`, `#if`, `#ifdef`, `#ifndef`, `#elif`, `#else`, `#endif`, `#error`, `__FILE__`, `__LINE__`, `__TERNDOS__`.
 

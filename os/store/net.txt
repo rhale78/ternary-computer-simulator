@@ -1,0 +1,13 @@
+; NET - the network: datagrams between ternary computers, and TCP/IP.
+
+name    NET
+version 1.0.0
+uses    STDC
+uses    MATH
+uses    NUMBERS
+
+file    net.c
+file    netcheck.asm
+file    inet.c
+file    inettcp.c
+file    inetfile.c

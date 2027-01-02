@@ -30,7 +30,8 @@ public sealed class TopTests
         system.Session.Type("k");
         system.Expect("End SPIN");
         system.Session.Type("y");
-        Assert.True(system.Session.RunUntil(_ => Row(system, "SPIN").Length == 0, 100_000_000), system.Screen);
+        // 2027-01-01: this waited for a list without SPIN and saw one only while the screen was half drawn. Until its shell asks for it, a program stays there as ended.
+        Assert.True(system.Session.RunUntil(_ => Row(system, "SPIN").Contains(" ended "), 100_000_000), system.Screen);
         Assert.True(system.Session.RunUntil(_ => Regex.IsMatch(system.Screen, @"Processor .* \d%"), 100_000_000), system.Screen);
         system.Session.Press(27);
         system.Expect(@"C:\>");

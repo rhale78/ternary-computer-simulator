@@ -69,7 +69,7 @@ const text = (face: Face | undefined): string => (face?.kind === 'rows' ? face.r
 describe('the chips with registers', () => {
   it('counts the trytes of a disk transfer down and says who has the bus', () => {
     const at = (trytesLeft: number, bus: Levels = {}) =>
-      facesWith(DISK, { SELECT: -1, IRQ: -1, FLUSH: -1, ACTIVE: 1, HOLD_IN: -1, HOLD_OUT: -1, HLDA_IN: -1, HLDA_OUT: -1, LENT: -1, ...bus }, (d) =>
+      facesWith(DISK, { SELECT: -1, IRQ: -1, DROP: -1, ACTIVE: 1, HOLD_IN: -1, HOLD_OUT: -1, HLDA_IN: -1, HLDA_OUT: -1, LENT: -1, ...bus }, (d) =>
         Object.assign(d.disk, { status: 1, command: 1, count: 2, sector: 41, address: 1729, trytesLeft }),
       );
     // The bar is the sector that is moving, because the chip does not remember how many there were.
@@ -84,6 +84,7 @@ describe('the chips with registers', () => {
     expect(bus({ HOLD_OUT: 1, HLDA_IN: 1, LENT: 1 })).toMatch(/has the bus/);
     // The debug connector stands in front of it in the chain: the answer goes past.
     expect(bus({ HOLD_IN: 1, HOLD_OUT: 1, HLDA_IN: 1, HLDA_OUT: 1, LENT: 1 })).toMatch(/lets others go first/);
+    expect(bus({ HOLD_OUT: 1, HLDA_IN: 1, LENT: 1, HALTED: 1 })).toMatch(/has the bus.*sleeps/s);
     // A copy on the disk goes past the main memory and past the bus.
     const copy = facesWith(DISK, { SELECT: -1, ACTIVE: 1, LENT: -1 }, (d) => Object.assign(d.disk, { status: 1, command: 3, count: 2, trytesLeft: 1215 }));
     expect(text(copy.faces['transfer_counter'])).toMatch(/copies on the disk/);
@@ -113,9 +114,9 @@ describe('the chips with registers', () => {
     expect(read('SEL_MOUSE', 4, 1)).toBe('40 events');
   });
 
-  it('closes the switch of the last block for the flush as well as for the interrupt', () => {
+  it('closes the switch of the last block for DROP as well as for the interrupt', () => {
     const closed = (diagram: Diagram<PortFacts>, irq: number, flush: number) => {
-      const face = facesWith(diagram, { SELECT: -1, IRQ: irq, FLUSH: flush }, () => undefined).faces['finish'];
+      const face = facesWith(diagram, { SELECT: -1, IRQ: irq, DROP: flush }, () => undefined).faces['finish'];
       return face?.kind === 'driver' && face.on;
     };
     expect([closed(DISK, -1, -1), closed(DISK, 1, -1), closed(DISK, -1, 1)]).toEqual([false, true, true]);

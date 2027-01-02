@@ -14,14 +14,14 @@ Time 100 ordinary function calls and 100 system calls with the cycle counter:
 
 ```text
 H:\>callcost
-100 ordinary calls: 1659 cycles
-100 system calls:   46923 cycles
+100 ordinary calls: 1357 cycles
+100 system calls:   21432 cycles
 H:\>
 ```
 
 How many times dearer is a system call? What could take so many cycles?
 
-> **Notes.** About 28 times in the test run (469 cycles against 17 for each round, the loop included; a system call that does nothing costs about 400 cycles by itself, as the book measures it). The second number varies a little from run to run. Let them list what has to happen; the next slides are that list.
+> **Notes.** About 16 times in the test run (214 cycles against 14 for each round, the loop included; a system call that does nothing costs about 200 cycles by itself, as the book measures it). The second number varies a little from run to run. Let them list what has to happen; the next slides are that list.
 
 ## Two kinds of mode
 
@@ -39,13 +39,13 @@ A trap sets the mode to `-` and **turns interrupts off**, and `RETI` brings the 
 1. the processor saves the return address (`EPC`) and flags (`EFL`), sets `CAUSE` = 33, turns interrupts off, jumps to slot 33 of the table
 2. `trap_entry` finds out whose stack: the program's stack pointer is a program's, so the kernel loads **its own** kernel stack for this process
 3. it pushes all registers as a **trap frame**
-4. `trap()` checks the stack pointer of the program is inside its block ("stack overflow" if not)
-5. `syscall(a, b, c, d, e)` looks up number `a` in a table of 108 functions and calls it
+4. it checks the stack pointer of the program is inside its block ("stack overflow" if not)
+5. `syscall(a, b, c, d, e)` looks up number `a` in a table of 109 functions and calls it
 6. the result goes into the frame, in `A`
 7. `before_user()`: the process was killed? time to switch? then `trap_exit` pops the frame and `RETI`
 
 ```text
-$ sed -n 98p os/kernel/syscall.c
+$ sed -n 97p os/kernel/syscall.c
 static int sys_getpid(void) { return this_program->pid; }
 ```
 
@@ -55,7 +55,7 @@ That is the whole of `dos_getpid`: one line.
 
 ## Which calls are there?
 
-108 calls in groups: processes (1 to 11), files (12 to 27), screen and keys, windows, network, pins, threads and locks, blocks. A call that is not in the table (a number above 108 or `NULL`) returns `E_INVALID`, -13.
+113 calls in groups: processes (1 to 11), files (12 to 27), screen and keys, windows, network, pins, threads and locks, blocks. A call that is not in the table (a number above 109 or `NULL`) returns `E_INVALID`, -13.
 
 ```text
 H:\>asm bad.asm

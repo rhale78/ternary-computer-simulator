@@ -39,7 +39,9 @@ public class TercetSystemTests
     {
         double nothing = TercetSystem.Load(ShellSystem.Built, TercetTools.Machine(), "say \"ready\"\nsay ask \"\"\n", settle: 5_000_000);
         double waiting = TercetSystem.Load(ShellSystem.Built, TercetTools.Machine(), "at clock_text() do say \"late\"\nfun clock_text() = \"{(clock.hour + 12) % 24}:30\"\nsay \"ready\"\n", settle: 5_000_000);
-        Assert.InRange(waiting - nothing, -0.0005, 0.0005);        // 0.0003 for two threads more at each tick; looking twice a second took 0.0017
+        // Looking twice a second took 0.0017 and two threads more at each tick 0.0003. Since 2027-01-01 the kernel looks only at the lines of its table
+        // that are in use, so the threads count: 0.0011, and both loads are a third smaller than before (0.0192 and 0.0204).
+        Assert.InRange(waiting - nothing, -0.0005, 0.0015);
     }
 
     /// <summary>The clock is set twice, once by the program itself: `at` follows what it shows.</summary>

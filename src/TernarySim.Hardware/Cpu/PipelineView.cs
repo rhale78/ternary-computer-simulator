@@ -116,7 +116,7 @@ public sealed record PipelineSnapshot
 
     public required bool Halted { get; init; }
 
-    /// <summary>The pipeline is empty and stands still because of HOLD.</summary>
+    /// <summary>The pipeline is empty and stands still because of STOP.</summary>
     public required bool Held { get; init; }
 }
 
@@ -205,7 +205,7 @@ public sealed class PipelineView
         _dataGranted = Nets("bus/grant_data", "Y");
         _retire = Nets("core/writeback", "RETIRE");
         _halted = Nets("core/special", "ASLEEP");
-        _held = Nets("core/control", "HLDA");
+        _held = Nets("core/control", "STOPPED");
     }
 
     public PipelineSnapshot Read()

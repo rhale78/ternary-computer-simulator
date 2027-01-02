@@ -150,7 +150,7 @@ interface BlockText {
 }
 
 const REGISTER_NAMES = ['SP', 'FP', 'Y', 'X', 'A', 'B', 'C', 'D', 'E'] as const;
-const busGrant = (now: Moment): string => (on(now, 'bus/grant_data.Y') ? 'Memory' : 'Fetch');
+const busGrant = (now: Moment): string => (on(now, 'bus.LENT') ? 'another chip' : on(now, 'bus/grant_data.Y') ? 'Memory' : 'Fetch');
 
 const BLOCK_TEXTS: Readonly<Record<string, BlockText>> = {
   hazards: {
@@ -176,7 +176,7 @@ const BLOCK_TEXTS: Readonly<Record<string, BlockText>> = {
     state: (now, write) => (lengthKnown(now) ? `${shown(now, 'core/fetch.PC', write)} + ${lengthOf(now)} = ${shown(now, 'core/fetch.NEXT', write)}.` : 'The length is not known yet, so its sum does not count.'),
   },
   icache: {
-    name: 'Instruction cache', about: 'The trytes of program read last: 729, or 2,187 when the processor has the large caches. Three trytes at any address come out in one go.',
+    name: 'Instruction cache', about: 'The trytes of program read last: 2,187, or 729 when the processor has the small caches. Three trytes at any address come out in one go.',
     value: 'icache.DATA', from: 'the PC', to: 'the register between Fetch and Decode',
     state: (now) => (!on(now, 'core/fetch.READ') ? 'At rest: Fetch reads nothing.' : on(now, 'icache.HIT') ? 'Has the three trytes.' : on(now, 'icache.MISS') ? 'Does not have them, so they come over the bus.' : 'Switched off, so everything comes over the bus.'),
     rows: ({ now, write }) => [{ label: 'Address', text: shown(now, 'core/fetch.ADDRESS', write) }],
@@ -239,12 +239,12 @@ const BLOCK_TEXTS: Readonly<Record<string, BlockText>> = {
     rows: ({ now }) => [{ label: 'Flags', text: (['S', 'C', 'I'] as const).map((name, i) => `${name} ${sign(field(now, 'core/special.FLAGS', i, 1))}`).join(', ') }],
   },
   bus: {
-    name: 'Bus', about: 'One bus for Fetch and Memory. Memory goes first, because its instruction is older.',
+    name: 'Bus', about: 'One bus for Fetch and Memory. Memory goes first, because its instruction is older. The disk, the network and the block mover borrow it now and then; the processor goes on with what its caches have.',
     value: 'bus.A', from: 'Memory or Fetch', to: 'the memory chips and the devices',
-    state: (now) => (trit(now, 'bus.RW') === '0' ? 'Not used: the bus is quiet.' : `Used: ${trit(now, 'bus.RW') === '+' ? 'reads' : 'writes'} for ${busGrant(now)}.`),
+    state: (now) => (trit(now, 'bus.RW') === '0' ? (on(now, 'bus.LENT') ? 'Lent to another chip, which does not use it in this cycle.' : 'Not used: the bus is quiet.') : `Used: ${trit(now, 'bus.RW') === '+' ? 'reads' : 'writes'} for ${busGrant(now)}.`),
   },
   dcache: {
-    name: 'Data cache', about: 'The trytes of data used last: 729, or 2,187 when the processor has the large caches. Stores go to memory at once and to the cache as well.',
+    name: 'Data cache', about: 'The trytes of data used last: 2,187, or 729 when the processor has the small caches. Stores go to memory at once and to the cache as well.',
     value: 'core/memory.LOADED', from: 'the register between Execute and Memory', to: 'the register between Memory and Writeback',
     state: (now, write) => {
       const access = trit(now, 'core/executeMemory.ACCESS');

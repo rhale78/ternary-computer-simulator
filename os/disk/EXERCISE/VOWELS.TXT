@@ -1,0 +1,17 @@
+title Vowels
+task Read a line and write how many of its letters are a, e, i, o or u. Capital
+task letters count as well.
+
+test
+give three states
+want 4
+
+test
+give rhythm
+want 0
+why Some words have none.
+
+test
+give An Orange
+want 4
+why A and O are capital letters here, and they count.

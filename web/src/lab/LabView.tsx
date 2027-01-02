@@ -8,6 +8,7 @@ import { useSettings } from '../app/settings';
 import { PaneActions } from '../app/Workspace';
 import { Button, Empty, IconButton, Menu, ScrollBars, Tabs, toast, ZoomKeys } from '../design';
 import { Stage } from './draw/stage';
+import { contactWords, isContact } from './model/contacts';
 import { tidyUp } from './model/tidy';
 import { Callouts } from './ui/Callouts';
 import { DetailsPanel } from './ui/Details';
@@ -19,6 +20,7 @@ import { TablePanel } from './ui/Table';
 import type { Bench } from './work/bench';
 import { EXAMPLES } from './work/examples';
 import { EXERCISES, exerciseOf } from './work/exercises';
+import { usePlug } from './work/usePlug';
 import { exportText, openEmpty, openExample, openExercise, saveCopy, start, tryAgain, useOpened, useSession, type PanelId } from './work/session';
 import './lab.css';
 
@@ -38,6 +40,7 @@ export default function LabView() {
 
 function Lab({ bench }: { bench: Bench }) {
   useSyncExternalStore(bench.subscribe, bench.getVersion);
+  usePlug(bench);
   const panel = useSession((state) => state.panel);
   const stage = useRef<Stage | null>(null);
   const exercise = exerciseOf(bench.file.exercise);
@@ -227,7 +230,7 @@ function Board({ bench, stage }: { bench: Bench; stage: { current: Stage | null 
       {ready && <ScrollBars pane={ready.pane} label="Circuit board" />}
       <ZoomKeys onZoom={(factor) => stage.current?.zoom(factor)} onWhole={() => stage.current?.fit()} whole="Show everything" wholeTip="Show everything (F)" />
       <p className="only-spoken" role="status">
-        {bench.chosen ? `${bench.library.title(bench.chosen.type)} ${bench.chosen.name} selected` : ''}
+        {bench.chosen ? `${bench.library.title(bench.chosen.type)} ${isContact(bench.chosen.type) ? `${contactWords(bench.chosen.value ?? 0, bench.chosen.type)} ` : ''}${bench.chosen.name} selected` : ''}
       </p>
     </div>
   );

@@ -11,6 +11,8 @@ internal static class Cache
 {
     private static readonly MacroDef SmallSram = CreateSram(false);
     private static readonly MacroDef LargeSram = CreateSram(true);
+    private static readonly MacroDef SmallTagCopy = CreateTagCopy(false);
+    private static readonly MacroDef LargeTagCopy = CreateTagCopy(true);
     private static readonly ConcurrentDictionary<(bool Writable, bool Large), ModuleDef> Modules = new();
     private static readonly ConcurrentDictionary<bool, ModuleDef> AddressModules = new();
     private static readonly ConcurrentDictionary<bool, ModuleDef> BankModules = new();
@@ -41,6 +43,26 @@ internal static class Cache
         return large ? LargeSram : SmallSram;
     }
 
+    /// <summary>The tags of one bank for the bus listener. The behaviour is <see cref="CacheTagCopy"/>.</summary>
+    public static MacroDef TagCopy(bool large)
+    {
+        return large ? LargeTagCopy : SmallTagCopy;
+    }
+
+    /// <summary>Takes an address apart into the rows and tags of the three banks.</summary>
+    public static ModuleDef Address(bool large)
+    {
+        return AddressModules.GetOrAdd(large, CreateAddress);
+    }
+
+    /// <summary>Turns "the first, the second, the third tryte" into "bank -, 0, +".</summary>
+    public static ModuleDef LaneNeeds => LaneNeedsModule.Value;
+
+    public static string BankName(int bank)
+    {
+        return bank switch { 0 => "minus", 1 => "zero", _ => "plus" };
+    }
+
     /// <summary>Trits that pick the row.</summary>
     private static int IndexTrits(bool large)
     {
@@ -61,14 +83,37 @@ internal static class Cache
             new PortDef("TAG_IN", PortDirection.In, 9, NetRole.Address),
             new PortDef("WRITE", PortDirection.In, 1, NetRole.Control, true),
             new PortDef("CLEAR", PortDirection.In, 1, NetRole.Control, true),
+            new PortDef("LOOK", PortDirection.In, IndexTrits(large), NetRole.Address),
+            new PortDef("DROP", PortDirection.In, 1, NetRole.Control, true),
             new PortDef("DATA", PortDirection.Out, 9),
             new PortDef("TAG", PortDirection.Out, 9, NetRole.Address),
-        ], ["DATA_IN", "TAG_IN", "WRITE", "CLEAR"])
+        ], ["DATA_IN", "TAG_IN", "WRITE", "CLEAR", "LOOK", "DROP"])
         {
             Title = "Cache memory bank",
             Summary = $"{Entries(large)} entries, each with one tryte of data and one tryte of tag.",
             Doc = $"A small, fast static memory. The {(large ? "six" : "five")} index trits select a row at once; data and tag come out in the same cycle. Writing happens at the clock edge. "
-                + "The top trit of the tag is + when the entry is in use. CLEAR sets that trit to 0 in every entry at the same time, and wins over a write.",
+                + "The top trit of the tag is + when the entry is in use. CLEAR sets that trit to 0 in every entry at the same time, and wins over a write.\n\n"
+                + "DROP sets the top trit of a single tag to 0, in the row that LOOK picks. That is how an entry leaves which another chip has written over.",
+        };
+    }
+
+    private static MacroDef CreateTagCopy(bool large)
+    {
+        return new MacroDef("CacheTagCopy" + Suffix(large),
+        [
+            new PortDef("INDEX", PortDirection.In, IndexTrits(large), NetRole.Address),
+            new PortDef("TAG_IN", PortDirection.In, 9, NetRole.Address),
+            new PortDef("WRITE", PortDirection.In, 1, NetRole.Control, true),
+            new PortDef("CLEAR", PortDirection.In, 1, NetRole.Control, true),
+            new PortDef("LOOK", PortDirection.In, IndexTrits(large), NetRole.Address),
+            new PortDef("DROP", PortDirection.In, 1, NetRole.Control, true),
+            new PortDef("TAG", PortDirection.Out, 9, NetRole.Address),
+        ], ["INDEX", "TAG_IN", "WRITE", "CLEAR", "DROP"])
+        {
+            Title = "Second copy of the tags",
+            Summary = $"The {Entries(large)} tags of the bank once more, for the bus listener.",
+            Doc = "It is written, cleared and dropped from together with the cache memory beside it, so the two always agree. Only the door differs: LOOK picks the row, and its tag comes out at TAG.\n\n"
+                + "With one copy the listener would have to take turns with the processor, and every look would cost it a cycle. Large processors keep a second copy of their tags for the same reason.",
         };
     }
 
@@ -98,6 +143,15 @@ internal static class Cache
         Sig busData = b.Input("BUS_DATA", 27);
         ModuleInstance place = b.Add(AddressModules.GetOrAdd(large, CreateAddress), "place", ("ADDRESS", address));
         Sig lane = place["LANE"];
+        Sig[] lookRows = new Sig[3];
+        Sig[] lookTags = new Sig[3];
+        Sig[] drops = new Sig[3];
+        for (int i = 0; i < 3; i++)
+        {
+            lookRows[i] = b.Input("LOOK_INDEX" + i, IndexTrits(large), NetRole.Address);
+            lookTags[i] = b.Input("LOOK_TAG" + i, 8, NetRole.Address);
+            drops[i] = b.Input("DROP" + i, 1, NetRole.Control, true);
+        }
 
         Sig lookup;
         Sig? read = null;
@@ -133,13 +187,14 @@ internal static class Cache
         Sig[] data = new Sig[3];
         for (int i = 0; i < 3; i++)
         {
-            string name = i switch { 0 => "minus", 1 => "zero", _ => "plus" };
+            string name = BankName(i);
             Sig hit = b.Wire("hit_" + name, 1, NetRole.Control, true);
             Sig load = needs is null || write is null
                 ? fill
                 : b.Or("load_" + name, fill, b.Add(StoreUpdateModules.GetOrAdd(large, CreateStoreUpdate), "update_" + name, ("STORES", write), ("NEEDED", needs[i]), ("HIT", hit), ("TAG", place["TAG" + i]))["UPDATE"]);
             ModuleInstance bank = b.Add(BankModules.GetOrAdd(large, CreateBank), "bank_" + name,
-                ("INDEX", place["INDEX" + i]), ("TAG", place["TAG" + i]), ("D", toBanks[(9 * i)..((9 * i) + 9)]), ("WRITE", load), ("CLEAR", clear));
+                ("INDEX", place["INDEX" + i]), ("TAG", place["TAG" + i]), ("D", toBanks[(9 * i)..((9 * i) + 9)]), ("WRITE", load), ("CLEAR", clear),
+                ("LOOK_INDEX", lookRows[i]), ("LOOK_TAG", lookTags[i]), ("DROP", drops[i]));
             b.Drive(hit, bank["HIT"]);
             data[i] = bank["Q"];
             good[i] = needs is null ? hit : b.Or("good_" + name, hit, spare![i]);
@@ -244,15 +299,24 @@ internal static class Cache
             PinDocs = PinTexts.Of("CacheBank"),
             Title = "Cache bank",
             Summary = "One memory bank with its tag comparison.",
-            Doc = "Eight equality gates compare the stored tag with the address, a ninth checks that the entry is in use, and a small tree of ANDs asks whether all agree.",
+            Doc = "Eight equality gates compare the stored tag with the address, a ninth checks that the entry is in use, and a small tree of ANDs asks whether all agree.\n\n"
+                + "The same once more for the bus listener: while another chip writes, DROP is +, and the entry at LOOK_INDEX leaves the cache when its tag is LOOK_TAG.",
         };
         Sig index = b.Input("INDEX", IndexTrits(large), NetRole.Address);
         Sig tag = b.Input("TAG", 8, NetRole.Address);
         Sig data = b.Input("D", 9);
         Sig write = b.Input("WRITE", 1, NetRole.Control, true);
         Sig clear = b.Input("CLEAR", 1, NetRole.Control, true);
+        Sig look = b.Input("LOOK_INDEX", IndexTrits(large), NetRole.Address);
+        Sig lookTag = b.Input("LOOK_TAG", 8, NetRole.Address);
+        Sig drop = b.Input("DROP", 1, NetRole.Control, true);
+        Sig leaves = b.Wire("leaves", 1, NetRole.Control, true);
+        Sig newTag = Sig.Concat(tag, b.Const(1, 1));
         ModuleInstance sram = b.Add(Sram(large), "sram",
-            ("INDEX", index), ("DATA_IN", data), ("TAG_IN", Sig.Concat(tag, b.Const(1, 1))), ("WRITE", write), ("CLEAR", clear));
+            ("INDEX", index), ("DATA_IN", data), ("TAG_IN", newTag), ("WRITE", write), ("CLEAR", clear), ("LOOK", look), ("DROP", leaves));
+        Sig found = b.Add(TagCopy(large), "tag_copy", ("INDEX", index), ("TAG_IN", newTag), ("WRITE", write), ("CLEAR", clear), ("LOOK", look), ("DROP", leaves))["TAG"];
+        Sig alike = b.Gate(Gates.Same, "alike", found[0..8], lookTag);
+        b.Drive(leaves, b.And("drops", [drop, b.Gate(Gates.IsPlus, "is_used", found[8]), .. Enumerable.Range(0, 8).Select((int i) => alike[i])]));
         Sig stored = sram["TAG"];
         Sig same = b.Gate(Gates.Same, "same", stored[0..8], tag);
         Sig used = b.Gate(Gates.IsPlus, "in_use", stored[8]);

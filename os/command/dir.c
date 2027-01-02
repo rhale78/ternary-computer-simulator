@@ -262,7 +262,7 @@ void do_dir(char *tail)
     memset(&how, 0, sizeof(how));
     how.wide = has_switch(a, 'W');
     how.below = has_switch(a, 'S');
-    dos_coninfo(&screen);
+    dos_consize(&screen);
     how.by_page = has_switch(a, 'P') ? screen.rows - 1 : 0;
     how.bare = has_switch(a, 'B');
     how.all = has_switch(a, 'A');

@@ -2,6 +2,7 @@ using TernarySim.Circuits;
 using TernarySim.Circuits.Transistors;
 using TernarySim.Core;
 using TernarySim.Hardware.Chips;
+using TernarySim.Hardware.Cpu;
 using TernarySim.Machine;
 
 namespace TernarySim.Hardware;
@@ -35,6 +36,8 @@ public sealed partial class GateEngine
     private readonly DiskTransfer _disk;
     private readonly ClockTransfer _clock;
     private readonly MathTransfer _math;
+    private readonly WatchTransfer _watch;
+    private readonly BinaryTransfer _binary;
     private readonly HostTransfer _host;
 
     // Only where the video controller is made of gates. The usual part works on the computer object itself.
@@ -61,6 +64,7 @@ public sealed partial class GateEngine
     {
         _computer = computer;
         _hasLargeCache = options.LargeCache;
+        _guard = options.LargeGuard ? new GuardSram[3] : null;
         _cpu = computer.Cpu;
         Level = level;
         Design = Board.Elaborate(options);
@@ -75,12 +79,14 @@ public sealed partial class GateEngine
         _disk = new DiskTransfer(_simulator, computer.Disk);
         _clock = new ClockTransfer(_simulator, computer.Clock);
         _math = new MathTransfer(_simulator, computer.MathChip);
+        _watch = new WatchTransfer(_simulator, computer.Watcher);
+        _binary = new BinaryTransfer(_simulator, computer.Binary);
         _host = new HostTransfer(_simulator, computer);
         _system = new SystemTransfer(_simulator, computer);
         _keyboard = new KeyboardTransfer(_simulator, computer.Keyboard);
         _mouse = new MouseTransfer(_simulator, computer.Mouse);
         _video = options.EveryGate ? new VideoTransfer(_simulator, computer, _frames) : null;
-        _chips = [_serial, _network, _counters, _pins, _mover, _disk, _keyboard, _mouse, _math];
+        _chips = [_serial, _network, _counters, _pins, _mover, _disk, _keyboard, _mouse, _math, _watch, _binary, _system];
         _askers = [.. _chips, _clock];
         Pipeline = new PipelineView(_simulator, Board.CpuPath);
         _simulator.Set("CLK", -1);
@@ -241,7 +247,7 @@ public sealed partial class GateEngine
         _cpu.CopyTo(target);
         if (IsLive)
         {
-            T18.Store(_simulator, Board.CpuPath, target);
+            T18.Store(_simulator, Board.CpuPath, target, _guard);
             target.Pc = _probe.OldestAddress();
         }
     }

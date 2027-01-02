@@ -238,6 +238,12 @@ HTTP/1.0 404 Not Found
 
 The last request tried to climb out of the folder with `..`. Each server has to think of that. The function that decides is `path_inside` in `os/lib/path.c`. It does not look for bad names. It lists what a good one is and refuses all others, because a list of bad things is never complete.
 
+**A page that is made when somebody asks.** With `/P`, `HTTPD` also runs programs. `http://127.0.0.1/program/clock?ahead=6` starts `C:\WEB\PROGRAM\CLOCK.EXE` with two arguments, `GET` and `ahead=6`, and what the program writes is the page. The sample `WEBCLOCK.TCT` is such a program; its first lines tell what to type. Three rules keep this safe:
+
+1. Only files that lie in `PROGRAM` itself can be started, by their name. No command line is put together from the address, so there is nothing a visitor could add to it.
+2. A program has 10 seconds and 59,049 characters. After that `HTTPD` ends it and says so.
+3. What a visitor has typed goes through `html()` before it is written into the page. Otherwise a name like `<h1>` would become part of the page. Try it: leave `html()` out and see.
+
 **Who can come in?** `HTTPD` and `FTPD` show one folder to everybody on the network. `TELNETD` gives everybody a prompt, and with it the whole computer. None of the three asks for a password. Telnet and FTP carry everything readably, so whoever sits on the way can read along. They come from a time when everybody on the network knew each other. Start them when you need them, and end them with Ctrl+C. Do not use them with a password that matters.
 
 ## 6. Inside a datagram

@@ -8,15 +8,15 @@ Every circuit path on this page is a real path in the elaborated design. Each wa
 
 | Part | Path | Gates | Flip-flops | Transistors |
 |---|---|---|---|---|
-| T18 (whole chip) | `u1` | 4,868 | 1,506 | 155,809 |
-| Core (five stages and their parts) | `u1/core` | 4,242 | 1,505 | 147,970 |
-| Instruction cache | `u1/icache` | 236 | 0 (3 macros) | 3,482 |
-| Data cache | `u1/dcache` | 279 | 0 (3 macros) | 3,697 |
-| Bus unit | `u1/bus` | 108 | 1 | 636 |
+| T18 (whole chip) | `u1` | 5,298<!--=u1.gates--> | 1,508<!--=u1.flops--> | 163,148<!--=u1.transistors--> |
+| Core (five stages and their parts) | `u1/core` | 4,455<!--=u1/core.gates--> | 1,505<!--=u1/core.flops--> | 151,695<!--=u1/core.transistors--> |
+| Instruction cache | `u1/icache` | 284 | 0 (6 macros) | 4,378<!--=u1/icache.transistors--> |
+| Data cache | `u1/dcache` | 330 | 0 (6 macros) | 4,611<!--=u1/dcache.transistors--> |
+| Bus unit | `u1/bus` | 115 | 3 | 788 |
 
-The six macros of the chip are the six cache banks (`CacheBank`, three per cache). A macro is a memory the simulator runs as code instead of gates (see `describing-circuits.md`).
+The twelve macros of the chip are the six cache banks (`CacheBank`, three per cache) and, beside each of them, a second copy of its tags for the bus listener. A macro is a memory the simulator runs as code instead of gates (see `describing-circuits.md`).
 
-The table and the counts on this page were taken again on 2026-12-27; bus drivers (TBUF) count as gates, as in `board.md`. With carry-select adders the chip has 5,708 gates and 176,449 transistors. The numbers include the page guard and the buffers on the clock, reset, LOAD, select and address wires; `timing.md` tells that story.
+The table and the counts on this page were taken again on 2027-01-01 (`tern bench --sizes`); bus drivers (TBUF) count as gates, as in `board.md`. With carry-select adders the chip has 6,138<!--=u1.fast.gates--> gates and 183,788<!--=u1.fast.transistors--> transistors. The numbers include the page guard and the buffers on the clock, reset, LOAD, select and address wires; `timing.md` tells that story.
 
 ## Registers and instruction formats
 
@@ -43,9 +43,9 @@ flowchart LR
 | Stage | Path | What it does | Gates / flip-flops |
 |---|---|---|---|
 | Fetch | `u1/core/fetch` | Holds the PC (`pc`, three pieces: low/mid/high), reads 27 trits through the instruction cache, adds PC + 2 + form, chooses the next PC among five sources | 254 / 37 |
-| Decode | `u1/core/decode` | Splits the first tryte into form, op, rd, rs; widens the constant; looks up the 27 control signals in `ControlTable`; reads two registers | 231 / 0 |
-| Execute | `u1/core/execute` | Takes the newest operands (forwarding), runs ALU, multiplier or special-register read, settles jumps, writes flags and special registers, finds traps | 1,645 / 58 |
-| Memory | `u1/core/memory` | Does the data-cache or bus access of a load, store or port instruction; RET reads its target here. The page guard (`u1/core/guard`) checks the address in this stage | 47 / 19 |
+| Decode | `u1/core/decode` | Splits the first tryte into form, op, rd, rs; widens the constant; looks up the 27 control signals in `ControlTable`; reads two registers | 254 / 0 |
+| Execute | `u1/core/execute` | Takes the newest operands (forwarding), runs ALU, multiplier or special-register read, settles jumps, writes flags and special registers, finds traps | 1,702<!--=u1/core/execute.gates--> / 58 |
+| Memory | `u1/core/memory` | Does the data-cache or bus access of a load, store or port instruction; RET reads its target here. The page guard (`u1/core/guard`) checks the address in this stage | 162 / 19 |
 | Writeback | `u1/core/writeback` | Writes the result into the register file; a second write port writes a stepped address back to its base register | 19 / 0 |
 
 (Counts are from the elaborated design; stage flip-flops are in the four pipeline registers below, not in the stages.)
@@ -84,14 +84,14 @@ Bubbles carry all effect signals switched off, so later stages never look at VAL
 
 ## Hazards, forwarding and stalls
 
-A register is written three stages after it is computed. In between, the register file still holds the old value. Two ways out (`u1/core/hazards`, 75 gates):
+A register is written three stages after it is computed. In between, the register file still holds the old value. Two ways out (`u1/core/hazards`, 77 gates):
 
 - **Waiting** (CFG FWD off): Decode holds the instruction until the older writer has reached Writeback. Always right, up to two cycles per dependency. The signal is BUSY.
 - **Forwarding** (FWD on): Execute takes the value from the Memory or Writeback stage. Only a **load-use** case still costs a cycle: a load's value does not exist before Memory reads it. The signal is LOAD_USE. If both later stages write the register, Memory holds the newer value and is asked first. A writer in Writeback never counts as busy, because the register file passes a value through in the cycle it is written.
 
 Measured: `MOV A,1000; MOV B,3; ADD A,B; LD C,[A]; ADD C,C; HLT` takes 9 cycles with one hazard stall: the `ADD C,C` waits one cycle for the load. With only PIPE on (CFG 1, no forwarding) the 14-cycle loop below needs 15 cycles and shows one hazard stall.
 
-**Stalls spread backwards.** A stage hands its work on only if the stage after it has room. If Memory waits for the bus, everything behind it waits, and Writeback holds its value so that forwarding still finds it. If only the multiplier is busy, Memory and Writeback carry on and a bubble follows them. `u1/core/control` (54 gates) holds this logic: ISSUE lets an instruction go from Decode to Execute; with HOLD at + no new instruction is fetched, and when the last one has left, HLDA answers +.
+**Stalls spread backwards.** A stage hands its work on only if the stage after it has room. If Memory waits for the bus, everything behind it waits, and Writeback holds its value so that forwarding still finds it. If only the multiplier is busy, Memory and Writeback carry on and a bubble follows them. `u1/core/control` (56 gates) holds this logic: ISSUE lets an instruction go from Decode to Execute; with STOP at + no new instruction is fetched, and when the last one has left, STOPPED answers +.
 
 ## Branch prediction
 
@@ -119,7 +119,7 @@ A DIV or MOD by zero traps in the second Execute cycle (vector −2), and the ci
 
 The fourth flag trit M is the **mode**: − is the kernel, 0 a trusted program, + an ordinary program. Every trap sets M to −. RETI and `MTS FLAGS` put the old mode back or set a new one, and an ordinary program can do neither. The `privilege` part of Execute (`u1/core/execute/privilege`) finds the instructions that belong to the kernel: HLT, RETI, EI, DI, MTS, IN and OUT. In mode + they trap to vector −3 instead of running. In the modes − and 0 they run.
 
-The page guard (`u1/core/guard`, 570 gates, 634 flip-flops, 47,034 transistors, more than half of them for the frames of virtual memory) decides which memory a program may touch. Memory is cut into pages of 729 trytes, and the upper twelve trits of an address (trits 6 to 17) are the number of its page. The guard keeps 27 entries. An entry is 11 flip-flops, a right (trit 0) and a 10-trit tag, and it is built from the module `PageEntry`. The right is + for read and write, 0 for read only and − for an empty entry. Nine entries make a group (`group_minus`, `group_zero`, `group_plus`), and the entry of group g number n is `u1/core/guard/group_g/entryn`.
+The page guard (`u1/core/guard`, 570<!--=u1/core/guard.gates--> gates, 634<!--=u1/core/guard.flops--> flip-flops, 47,034<!--=u1/core/guard.transistors--> transistors, more than half of them for the frames of virtual memory) decides which memory a program may touch. Memory is cut into pages of 729 trytes, and the upper twelve trits of an address (trits 6 to 17) are the number of its page. The guard keeps 27 entries. An entry is 11 flip-flops, a right (trit 0) and a 10-trit tag, and it is built from the module `PageEntry`. The right is + for read and write, 0 for read only and − for an empty entry. Nine entries make a group (`group_minus`, `group_zero`, `group_plus`), and the entry of group g number n is `u1/core/guard/group_g/entryn`.
 
 **Where a page may stand.** The 27 entries are nine sets of three. The lowest two trits of the page number pick the set, and that is one entry in each group. So three pages have room whose numbers agree in these two trits. The upper ten trits of the page number are compared with the tags of all three entries at once, in the three parts `check_minus`, `check_zero` and `check_plus` (module `PageCheck`: ten gates `Same`, one trit each). An entry allows the access if it is in use, the tag is equal, and the right is enough: a store needs +, a load needs 0 or +. One entry that allows it is enough. If a page stands there twice, the wider right counts. This happens while the data cache looks for the data, so an allowed access takes no extra cycle.
 
@@ -127,11 +127,11 @@ The page guard (`u1/core/guard`, 570 gates, 634 flip-flops, 47,034 transistors, 
 
 **Why three ways.** Until 2026-12-26 the lowest three trits picked one entry, and two busy pages that agreed in them pushed each other out again and again. The new form needs 51 gates, 28 flip-flops and 2,574 transistors more and is 2.3 ns faster, because the selector over the three groups is gone: three comparators work side by side, and one AND gate joins their answers. [Part 6 of the book](../book/6-deep/09-memory-guard-security.md#how-many-ways-a-small-study) has the measurements that led to it.
 
-**The guard looks at loads and stores.** It does so only when GUARD (CFG trit 5, value 243) is + and M is not −. Instruction fetches are not checked. A word belongs to the page of its first tryte. A port instruction has no page and is not checked.
+**The guard looks at loads and stores.** It does so only when GUARD (CFG trit 5, value 243) is + and M is not −. Instruction fetches are not checked. A word on the last tryte of a page needs the next page as well. The unit for address translation does that: it keeps the word back for one cycle in which the guard is asked for the first page, then asks for the second one and lets the word go out in the same cycle. The word goes past the data cache, as `SWP` does. Until 2026-12-31 only the first page was asked for; [Part 6 of the book](../book/6-deep/09-memory-guard-security.md#the-hole-that-was-measured-and-closed) tells how that was found. A port instruction has no page and is not checked.
 
 **With MAP on it does more.** MAP is CFG trit 6 (value 729). Then the guard also says where each page lies in memory, for loads, stores and fetches, whatever GUARD is, and a program needs both pages of a word that reaches over the end of a page. That is virtual memory, and it has a page of its own: [virtual-memory.md](virtual-memory.md).
 
-**Why software fills it.** The guard knows 27 pages and nothing about who owns them. When it has no entry for a page it refuses, and the kernel looks the page up in its own table. If the page is the program's, the kernel writes an entry with `MTS CAUSE, r` (r = 729 * page + right) and returns with RETI, and the instruction runs again. `MTS CAUSE` with a right of − empties all 27 entries. Reading CAUSE gives the vector number in trits 0 to 3 and the page of the last refused access in trits 6 to 17. A write to CAUSE does not change what a read gives.
+**Why software fills it.** The guard knows 27 pages and nothing about who owns them. When it has no entry for a page it refuses, and the kernel looks the page up in its own table. If the page is the program's, the kernel writes an entry with `MTS CAUSE, r` (r = 729 * page + right) and returns with RETI, and the instruction runs again. `MTS CAUSE` with a right of − empties all entries. Reading CAUSE gives the vector number in trits 0 to 3 and the page of the last refused access in trits 6 to 17. A write to CAUSE does not change what a read gives.
 
 **Precise traps.** A refused access is found in the Memory stage, one stage later than the other reasons for a trap. The instruction in Execute is younger, so the refusal (REFUSED) empties Execute and its trap goes first. The refused instruction changes no register, not even the pointer of a PUSH, POP or postincrement. EPC points to the load or store itself, so that RETI tries it again. A refused access costs one cycle in the Memory stage and never reaches a cache or the bus. A refused RET does not take its return address.
 
@@ -170,13 +170,49 @@ Measured on the `loop` program below (0 wait states):
 
 ## Caches and bus unit
 
-There is one bus and two stages want it. The **bus unit** (`u1/bus`, 108 gates) gives Memory priority because its instruction is older; a fetch that has already begun is finished (IN_FLIGHT remembers it, and address, direction and size stay the same until READY). RW is one trit for everything: + read, 0 nothing, − write. Only while writing do the 27 tristate drivers (`u1/bus/drivers`, `TBUFx27_EN`) put data on the bus; otherwise they let go, so memory can answer on the same 27 wires.
+There is one bus and two stages want it. The **bus unit** (`u1/bus`, 115 gates) gives Memory priority because its instruction is older; a fetch that has already begun is finished (IN_FLIGHT remembers it, and address, direction and size stay the same until READY). RW is one trit for everything: + read, 0 nothing, − write. Only while writing do the 27 tristate drivers (`u1/bus/drivers`, `TBUFx27_EN`) put data on the bus; otherwise they let go, so memory can answer on the same 27 wires.
 
-Each cache (`u1/icache`, `u1/dcache`) has three banks of 243 entries, so any three consecutive trytes can be read together, wherever they start: the lowest address trit says which bank holds the first one, the next five trits select the row, and the eight above are the tag. An entry is in use when the top tag trit is +. The three trytes at A, A+1, A+2 always lie in three banks; where the lowest trit wraps from + to −, the row number rises by one (one adder, one selector per bank). On a hit the answer is there in the same cycle. On a miss the bus fetches three trytes at once and all three are kept. The data cache must ignore stores to ROM and to addresses with no memory, exactly like main memory, or a later load would see a value that was never stored; the top trit of the tag names the region (0 RAM, + video memory, − ROM).
+The small part `u1/bus/lending` gives the bus to another chip: with HOLD at +, LENT (the pin HLDA) turns to + as soon as no transaction is under way. Then the pins A, RW and SIZE let go, and a fetch or an access that needs the bus waits. Nothing else in the processor is asked, so a loop that lies in the cache runs on at full speed. One flip-flop (`open`) remembers that Memory has begun something and is not done; it keeps the two halves of `SWP` together.
+
+Each cache (`u1/icache`, `u1/dcache`) has three banks of 729 entries, so any three consecutive trytes can be read together, wherever they start: the lowest address trit says which bank holds the first one, the next six trits select the row, and the eight above are the tag. An entry is in use when the top tag trit is +. The three trytes at A, A+1, A+2 always lie in three banks; where the lowest trit wraps from + to −, the row number rises by one (one adder, one selector per bank). On a hit the answer is there in the same cycle. On a miss the bus fetches three trytes at once and all three are kept. The data cache must ignore stores to ROM and to addresses with no memory, exactly like main memory, or a later load would see a value that was never stored; the top trit of the tag names the region (0 RAM, + video memory, − ROM).
+
+### Usual and large page guard
+
+Since 2027-01-02 the processor can be built with a **large page guard** (`CpuOptions.LargeGuard`; in the page **Hardware**, switch **Large page guard**; `tern run --large-guard`). It is off unless you ask for it, and everything in this book and in the courses counts with the usual one. Programs and the kernel do not see which one is there: the kernel enters a page with `MTS CAUSE`, and the processor picks the place.
+
+| | Usual | Large |
+|---|---|---|
+| entries | 27: nine sets of three | 81: 27 sets of three |
+| the set | the lowest two trits of the page number | the lowest three |
+| tag | 10 trits | 9 trits |
+| an entry is kept in | 23 flip-flops | 22 memory cells |
+| gates / flip-flops of the guard | 570<!--=u1/core/guard.gates--> / 634<!--=u1/core/guard.flops--> | 130<!--=largeguard.gates--> / 13<!--=largeguard.flops--> |
+| transistors of the guard | 47,034<!--=u1/core/guard.transistors--> | 2,253<!--=largeguard.transistors--> and 39,204<!--=largeguard.incells--> in the cells |
+| transistors of the board | 449,615<!--=board.transistors--> | 444,030<!--=guard.all-->, the cells of the guard included |
+| shortest clock period, ripple adder / carry-select | 189.1<!--=board.ns--> / 152.5<!--=fast.ns--> ns | 189.1<!--=guard.ns--> / 152.5<!--=fastguard.ns--> ns |
+
+Three times as many entries, and fewer transistors. A flip-flop that can also keep its value takes more than twice as many transistors as a [memory cell](transistors.md) with 22. The price is a narrower door: of each group only one row can be read at a time. The guard never wants more, because one page number picks one set.
+
+CLEAR, which empties the guard, needs something special: the lowest cell of all rows takes a − at the same time. The tags and frames stay where they are, and nobody asks for them.
+
+Two warnings about these numbers. The circuits that pick a row are not counted, neither here nor for the caches. And `TimingAnalysis` gives every memory array the same 5 ns, so it cannot tell whether a real array would be fast enough.
+
+What it brings, measured with `PERF` on 2027-01-02 (two wait states, everything switched on, a text of 1,500 lines):
+
+| Program | 27 entries: cycles | 81 entries: cycles | Saved |
+|---|---|---|---|
+| `PACK A BIG.PAK BIG.TXT` | 12,457,878 | 10,981,913 | 11.8 % |
+| `SORT BIG.TXT` | 12,975,884 | 12,505,070 | 3.6 % |
+| `CC LIFE.C` | 17,183,848 | 16,596,756 | 3.4 % |
+| `GREP THE BIG.TXT` | 10,734,942 | 10,731,956 | 0.0 % |
+
+`GREP` reads its text from the beginning to the end and never has more than a few pages in work. `PACK` looks up words all over its tables.
+
+`GateEngine` works only with a `Computer` whose `LargeGuard` agrees with its processor. Changing it empties the guard, and the kernel fills it again as programs ask for their pages.
 
 ### Small and large caches
 
-The processor can be built with **large caches** (`CpuOptions.LargeCache`; in the page **Hardware**, **Large caches**). Like the carry-select adder this is another circuit and not a bit of CFG, so programs cannot see it. Adder and caches are chosen separately, which gives four processors: `T18`, `T18Fast`, `T18Large`, `T18FastLarge`. The small caches are the default.
+The **large caches** are the standard since 2027-01-01. The processor can also be built with **small** ones (`CpuOptions.LargeCache` false; in the page **Hardware**, switch **Large caches** off; `tern run --small-cache`). Like the carry-select adder this is another circuit and not a bit of CFG, so programs cannot see it. Adder and caches are chosen separately, which gives four processors: `T18`, `T18Fast`, `T18Small`, `T18FastSmall`.
 
 | | Small | Large |
 |---|---|---|
@@ -186,25 +222,25 @@ The processor can be built with **large caches** (`CpuOptions.LargeCache`; in th
 | tag | trits 6 to 13 | trits 7 to 14 |
 | keeps | −2,391,484 to 2,391,481: RAM, video memory, ROM | −2,391,484 to 7,174,450: the upper RAM too |
 | memory cells (trits) in both caches | 26,244 | 78,732 |
-| gates / transistors of the board, without memory cells, ripple adder | 13,638 / 355,397 | 13,653 / 355,611 |
-| the same with carry-select adder | 14,478 / 376,037 | 14,493 / 376,251 |
-| shortest clock period, ripple / carry-select | 183.9 / 147.4 ns | 184.2 / 147.7 ns |
+| gates / transistors of the board, without memory cells, ripple adder | 16,141 / 422,860 | 16,162 / 423,172 |
+| the same with carry-select adder | 16,981 / 443,500 | 17,002 / 443,812 |
+| shortest clock period, ripple / carry-select | 187.3 / 150.7 ns | 187.6 / 151.0 ns |
 
 The tag stays eight trits long. The row takes one trit more from below, so the tag reaches one trit higher, and that is the trit that is + in the upper RAM. Trit 14 = − is no memory, and one gate more keeps those addresses out. The three trytes of a transaction must all lie in the range, and so must the row behind them.
 
 Read the last line with care: `TimingAnalysis` gives every memory array the same 5 ns, whatever its size. A real array with three times as many rows has longer wires and would answer later. The large caches are not faster; this analysis cannot see what they cost in time.
 
-What they bring, measured on whole programs with the fast engine, two wait states and everything switched on (`CacheMeasurements`, 2026-12-26). Hits are counted for the program and for the work of the kernel while it runs:
+What they bring, measured on whole programs with the fast engine, two wait states and everything switched on (`CacheMeasurements`, 2027-01-01). Hits are counted for the program and for the work of the kernel while it runs:
 
 | Program | Where | Small caches: cycles | hits, instructions | hits, data | Large caches: cycles | hits, instructions | hits, data | Gain |
 |---|---|---|---|---|---|---|---|---|
-| start until the prompt | RAM | 8,316,806 | 99.2 % | 78.7 % | 8,261,659 | 99.4 % | 84.2 % | 1.01 |
-| `CC LIFE.C` | RAM | 11,685,995 | 58.7 % | 75.9 % | 9,638,172 | 79.1 % | 80.9 % | 1.21 |
-| `SORT`, 500 lines | RAM | 3,625,153 | 89.4 % | 86.4 % | 3,363,491 | 95.9 % | 89.3 % | 1.08 |
-| a sieve for primes, 900 words | RAM | 1,983,198 | 99.2 % | 4.1 % | 1,865,795 | 99.7 % | 87.5 % | 1.06 |
-| `CC LIFE.C` | upper RAM | 16,952,373 | 23.0 % | 15.8 % | 9,623,350 | 79.0 % | 80.9 % | 1.76 |
-| `SORT`, 500 lines | upper RAM | 8,290,827 | 8.0 % | 6.5 % | 3,366,875 | 96.0 % | 89.5 % | 2.46 |
-| a sieve for primes, 900 words | upper RAM | 5,010,246 | 3.8 % | 19.7 % | 1,865,598 | 99.7 % | 87.5 % | 2.69 |
+| start until the prompt | RAM | 8,509,161 | 99.3 % | 80.3 % | 8,388,797 | 99.6 % | 86.4 % | 1.01 |
+| `CC LIFE.C` | RAM | 10,937,088 | 58.6 % | 77.9 % | 9,096,838 | 78.0 % | 84.4 % | 1.20 |
+| `SORT`, 500 lines | RAM | 2,168,831 | 94.7 % | 84.9 % | 2,082,032 | 96.9 % | 89.2 % | 1.04 |
+| a sieve for primes, 900 words | RAM | 1,980,746 | 99.3 % | 4.2 % | 1,864,721 | 99.6 % | 91.2 % | 1.06 |
+| `CC LIFE.C` | upper RAM | 17,352,831 | 18.5 % | 11.1 % | 9,516,251 | 79.4 % | 83.1 % | 1.82 |
+| `SORT`, 500 lines | upper RAM | 5,022,947 | 9.3 % | 8.4 % | 2,009,185 | 96.7 % | 88.9 % | 2.50 |
+| a sieve for primes, 900 words | upper RAM | 5,016,502 | 3.8 % | 19.1 % | 1,861,997 | 99.6 % | 91.2 % | 2.69 |
 
 Three things are worth a look. With the small caches a program in the upper RAM misses nearly always, and the hits that are left belong to the kernel, which lies in the RAM. With the large ones it makes no difference where a program lies. And the sieve in the RAM shows a table that is just too long: 1,800 trytes, walked from end to end, push each other out of 729 places before they are needed again, but fit into 2,187.
 

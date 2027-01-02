@@ -100,6 +100,23 @@ public sealed class SystemBuilderTests : IDisposable
         Assert.True(TfsVolume.Open(result.Disk).Exists(@"C:\SAMPLES\GOOD.EXE"));
     }
 
+    /// <summary>SUMS.TCT with use "SUMS.C": the functions are no program of their own.</summary>
+    [Fact]
+    public void The_C_and_assembly_files_of_a_Tercet_sample_are_only_copied()
+    {
+        Write("samples/sums.tct", "use \"SUMS.C\"\nsay f(1)\n");
+        Write("samples/sums.c", "int f(int a) { return a; }");
+        Write("samples/sums.asm", "; int g(int a);\ng: RET\n");
+        Write("samples/good.c", "int main(void) { return 0; }");
+        SystemBuildResult result = SystemBuilder.Build(_os);
+        Assert.True(result.Success, result.ErrorText);
+        TfsVolume volume = TfsVolume.Open(result.Disk);
+        Assert.True(volume.Exists(@"C:\SAMPLES\SUMS.C"));
+        Assert.True(volume.Exists(@"C:\SAMPLES\SUMS.ASM"));
+        Assert.False(volume.Exists(@"C:\SAMPLES\SUMS.EXE"));
+        Assert.True(volume.Exists(@"C:\SAMPLES\GOOD.EXE"));
+    }
+
     [Fact]
     public void Binary_files_keep_their_bytes()
     {

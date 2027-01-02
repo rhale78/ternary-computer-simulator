@@ -91,7 +91,7 @@ static void hoist(struct node **values, int count, int *temps)
     }
 }
 
-static void put_arg(struct node *n, int temp)
+void put_arg(struct node *n, int temp)
 {
     if (temp) {
         out("t%d", temp);
@@ -121,6 +121,17 @@ static void put_args(struct node **values, int *temps, int from, int count, cons
         put_arg(values[i], temps[i]);
         before = ", ";
     }
+}
+
+/* name(values, at) */
+void put_hoisted(const char *name, struct node **values, int count, int at)
+{
+    int temps[MOST_ARGS];
+    out("(");
+    hoist(values, count, temps);
+    out("%r(", name);
+    put_args(values, temps, 0, count, "");
+    out(", %d))", at);
 }
 
 /* name(a, b, at) with up to two values. */
@@ -360,6 +371,10 @@ void put_binary(struct node *n)
         put_method(n, n->sym, n->fun, n->a, n->b, 0);
         return;
     }
+    if ((op == K_PLUS || op == K_MINUS) && real_type(n->a->type)->kind == T_POINTER) {
+        put_pointer_step(n);
+        return;
+    }
     if (op == K_COMPARE) {
         put_order(n->a, n->b);
         return;
@@ -499,6 +514,10 @@ static void put_member(struct node *n)
             out("%r(%v)", "t_watch_active", n->a);
             return;
         }
+        if (n->a->type->kind == T_POINTER) {
+            put_pointer_part(n);
+            return;
+        }
         out("*(int *)%v", n->a);           /* the length is the first word of all of them */
         return;
     }
@@ -512,6 +531,10 @@ static void put_member(struct node *n)
         } else {
             out("(%v @ %d)", n->a, mask_of(s->tree->value));
         }
+        return;
+    }
+    if (n->a->type->kind == T_STRUCT) {
+        put_struct_field(n);
         return;
     }
     want_class(n->a->type->class);
@@ -701,9 +724,10 @@ static void put_builtin(struct node *n)
     }
     case B_PICTURE:
     case B_PICTURE_ASK: {
-        struct node *values[5];
-        int temps[5];
+        struct node *values[6];
+        int temps[6];
         int count = 0;
+        int all = strcmp(n->a->name->text, "clear") == 0 ? 1 : strcmp(n->a->name->text, "art") == 0 ? 6 : 0;
         char function[40];
         for (struct node *x = n->d; x; x = x->next) {
             values[count++] = x->a;
@@ -714,14 +738,30 @@ static void put_builtin(struct node *n)
         hoist(values, count, temps);
         out("%r(", function);
         put_args(values, temps, 0, count, "");
-        if (count == 0 && strcmp(n->a->name->text, "clear") == 0) {
-            out("4782969");                /* T_NOTHING_WORD: black */
-            count = 1;
+        for (; count < all; count++) {
+            out(count ? ", 4782969" : "4782969");      /* T_NOTHING_WORD: black, or what is there stays */
         }
         out(count ? ", %d))" : "%d))", n->at);
         return;
     }
-    case B_BEEP: put_two("dos_beep", a, b, 0); return;
+    case B_BEEP: {
+        struct node *values[4];
+        int temps[4];
+        int count = 0;
+        if (n->d->next->next == NULL) {
+            put_two("dos_beep", a, b, 0);
+            return;
+        }
+        for (struct node *x = n->d; x; x = x->next) {
+            values[count++] = x->a;
+        }
+        out("(");
+        hoist(values, count, temps);
+        out("%r(", "t_beep");
+        put_args(values, temps, 0, count, "");
+        out(count == 3 ? ", 0, %d))" : ", %d))", n->at);
+        return;
+    }
     case B_CLEAR: out("%r()", "dos_clear"); return;
     case B_CURSOR: put_two("dos_gotoxy", a, b, 0); return;
     case B_COLOUR: put_two("t_colour", a, b, 0); return;
@@ -733,6 +773,9 @@ static void put_builtin(struct node *n)
     case B_ATAN2: put_two("atan2", a, b, 0); return;
     case B_EXP: out("%r(%v)", "exp", a); return;
     case B_LOG: out("%r(%v)", "log", a); return;
+    case B_CBRT: out("%r(%v)", "cbrt", a); return;
+    case B_LOG2: out("%r(%v)", "log2", a); return;
+    case B_LOG3: out("%r(%v)", "log3", a); return;
     case B_FLOOR: out("%r(%r(%v), %d)", "t_int_of_real", "floor", a, n->at); return;
     case B_CEIL: out("%r(%r(%v), %d)", "t_int_of_real", "ceil", a, n->at); return;
     case B_ROUND: out("%r(%r(%v), %d)", "t_int_of_real", "round", a, n->at); return;
@@ -743,6 +786,8 @@ static void put_builtin(struct node *n)
     case M_REPEAT: put_two("t_repeat", a, b, n->at); return;
     case M_STARTS: put_two("t_starts", a, b, 0); return;
     case M_ENDS: put_two("t_ends", a, b, 0); return;
+    case B_HELD: out("%r(%v, %d)", "t_held", a, n->at); return;
+    case M_LIKE: put_two("t_like", a, b, 0); return;
     case M_REPLACE:
     case M_INT_AT:
     case M_REAL_AT:
@@ -841,6 +886,17 @@ static void put_builtin(struct node *n)
             out("%r(%v, 0, %d)", "t_joined", a, n->at);
         }
         return;
+    case B_BUFFER: out("%r(%v, %d)", kind == T_TEXT ? "t_buffer_text" : "t_buffer", a, n->at); return;
+    case B_POINTER: put_two("t_pointer", a, b, n->at); return;
+    case M_SPAN: put_two("t_span", a, b, n->at); return;
+    case M_SET_TEXT: put_two("t_set_letters", a, b, n->at); return;
+    case M_TO_TEXT:
+        if (b) {
+            put_two("t_letters", a, b, n->at);
+        } else {
+            out("%r(%v, %d, %d)", "t_letters", a, 1000000, n->at);
+        }
+        return;
     case M_PAUSE: out("%r(%v)", "t_watch_pause", a); return;
     case M_RESUME: out("%r(%v)", "t_watch_resume", a); return;
     case M_KEYS: out("%r(%v)", "t_keys", a); return;
@@ -889,6 +945,9 @@ struct node *last_argument(struct node *n)
 
 struct sites *sites_of_call(struct node *n)
 {
+    if (n->kind == N_CALL && n->op == CALL_FOREIGN) {
+        return sites_of_foreign(n);
+    }
     return changes_list(n) ? sites_of_type(n->d->a->type) : NULL;
 }
 
@@ -899,6 +958,10 @@ static void put_call(struct node *n)
     int count;
     if (n->kind == N_ROW) {
         n->op = CALL_NEW;
+    }
+    if (n->op == CALL_NEW && n->sym->class->kind == C_STRUCT) {
+        put_new_struct(n);
+        return;
     }
     switch (n->op) {
     case CALL_BUILTIN: {
@@ -931,6 +994,14 @@ static void put_call(struct node *n)
             *n->d->a = list;
             return;
         }
+        if (n->value == M_SET_TEXT && sites_of_type(n->d->a->type)) {
+            out("(");
+            put_builtin(n);
+            out(", ");
+            put_touches(sites_of_type(n->d->a->type));
+            out(", %r())", "t_react");
+            return;
+        }
         put_builtin(n);
         return;
     }
@@ -940,6 +1011,39 @@ static void put_call(struct node *n)
         return;
     }
     count = args_of(n, values);
+    if (n->op == CALL_FOREIGN) {
+        struct sites *l = sites_of_call(n);
+        int told = tells_places(1);
+        int x = l || told ? temporary() : 0;
+        int y = told ? temporary() : 0;
+        out("(");
+        hoist(values, count, temps);
+        if (told) {
+            for (int i = 0; i < count; i++) {          /* what they change is not the work of C */
+                if (temps[i] == 0) {
+                    temps[i] = temporary();
+                    out("t%d = %v, ", temps[i], values[i]);
+                }
+            }
+            out("t%d = %r(%d), ", y, "t_c_begins", n->at);
+        }
+        if (x) {
+            out("t%d = ", x);
+        }
+        put_foreign(n, values, temps, count);
+        if (told) {
+            out(", %r(t%d)", "t_c_ends", y);
+        }
+        if (l) {
+            out(", ");
+            put_touches(l);
+        }
+        if (x) {
+            out(", %r(), t%d", "t_react", x);
+        }
+        out(")");
+        return;
+    }
     out("(");
     hoist(values, count, temps);
     if (n->op == CALL_FUN) {
@@ -1386,7 +1490,7 @@ void put_value(struct node *n)
                 put_two("t_trit", n->a, n->b, n->at);
             }
         } else {
-            put_two(t->kind == T_TEXT ? "t_letter" : t->kind == T_MAP ? "t_map_at" : "t_at", n->a, n->b, n->at);
+            put_two(t->kind == T_TEXT ? "t_letter" : t->kind == T_MAP ? "t_map_at" : t->kind == T_POINTER ? told_by(t, 0) ? "t_follow_told" : "t_follow" : "t_at", n->a, n->b, n->at);
         }
         return;
     }
@@ -1409,6 +1513,22 @@ void put_value(struct node *n)
         } else {
             out("(-%v)", n->a);            /* turns every trit round, so ~x is the same */
         }
+        return;
+    case N_REGION:
+        out("%r(%v, ", "t_region", n->a);
+        if (n->b) {
+            out("%v, ", n->b);
+        } else {
+            out("0, ");
+        }
+        if (n->c) {
+            out("%v, 1, %d)", n->c, n->at);
+        } else {
+            out("0, 0, %d)", n->at);
+        }
+        return;
+    case N_ADDRESS:
+        put_address(n);
         return;
     case N_NOT:
         out("(-%v)", n->a);
@@ -1659,6 +1779,13 @@ void put_store(struct node *target, struct node *value)
         out("t%d = %v", target->value, value);
         return;
     case N_MEMBER:
+        if (target->a->type->kind == T_POINTER) {
+            struct node *both[2];
+            both[0] = target->a;
+            both[1] = value;
+            put_hoisted(told_by(target->a->type, 1) ? "t_put_value_told" : "t_put_value", both, 2, target->at);
+            return;
+        }
         if (target->a->type->kind == T_PACKED) {
             /* The old trits go out, the new ones come in: only the field changes. */
             struct sym *s = target->sym;
@@ -1675,6 +1802,10 @@ void put_store(struct node *target, struct node *value)
             whole.op = s->number;
             whole.type = target->a->type;
             put_store(target->a, &whole);
+            return;
+        }
+        if (target->a->type->kind == T_STRUCT) {
+            put_struct_store(target, value);
             return;
         }
         want_class(target->a->type->class);
@@ -1709,7 +1840,7 @@ void put_store(struct node *target, struct node *value)
             return;
         }
         hoist(values, 3, temps);
-        out("%r(", t->kind == T_MAP ? "t_map_set" : "t_set");
+        out("%r(", t->kind == T_MAP ? "t_map_set" : t->kind == T_POINTER ? told_by(t, 1) ? "t_put_at_told" : "t_put_at" : "t_set");
         put_args(values, temps, 0, 3, "");
         out(", %d)", target->at);
         return;

@@ -13,7 +13,7 @@ import { ApiError } from '../net/api';
 import { connection } from '../net/client';
 import type { FileEntry, FileForm } from '../net/protocol';
 import { commandFor, crumbs, dosName, freeName, join, nameProblem, parentOf, sizeText, sortEntries, storedAs } from './model/paths';
-import { complain, deleteFile, download, downloadUrl, listFiles, makeFolder, runProgram, writeBytes, writeText } from './transfer';
+import { complain, deleteFile, download, listFiles, makeFolder, runProgram, writeBytes, writeText } from './transfer';
 
 const FORMS: readonly { form: FileForm; label: string; fetched: string; stored: string }[] = [
   { form: 'text', label: 'As text', fetched: 'UTF-8, one character for every tryte', stored: 'UTF-8, one tryte for every character' },
@@ -292,9 +292,9 @@ export function DrivePane({ drive, title, help, path, onPath, writable, onOpen, 
               </Button>
             )}
             {!entry.directory && (
-              <a className="key key-plain key-s" href={downloadUrl(entry.path)} download={entry.name}>
-                <DownloadSimpleIcon size={14} /> Download
-              </a>
+              <Button size="s" icon={<DownloadSimpleIcon size={14} />} onClick={() => void download(entry).catch((error: unknown) => complain(error, 'It could not be downloaded.'))}>
+                Download
+              </Button>
             )}
             {!entry.directory && (
               <Menu

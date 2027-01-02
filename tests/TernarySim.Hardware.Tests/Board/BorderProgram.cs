@@ -17,6 +17,8 @@ internal sealed class BorderProgram
     private const int Vectors = 72_900;
     private const int Counters = 5000;
     private const int Block = 12_000;
+    /// <summary>Memory that no chip ever moves.</summary>
+    private const int Aside = 13_000;
     private const int RamMax = MemorySystem.RamMax;
 
     /// <summary>The first address behind each border, seen from below.</summary>
@@ -33,7 +35,7 @@ internal sealed class BorderProgram
     private static readonly Op[] Offsets = [Op.Ld, Op.St, Op.Ldt, Op.Stt, Op.Swp];
     private static readonly Op[] Steps = [Op.Ldp, Op.Stp, Op.Ldm, Op.Stm, Op.Ldtp, Op.Sttp, Op.Ldtm, Op.Sttm];
     private static readonly Op[] Absolutes = [Op.Lda, Op.Sta, Op.Ldta, Op.Stta];
-    private static readonly Op[] Mixers = [Op.Add, Op.Sub, Op.Xor, Op.Adc, Op.Cns, Op.Mul];
+    private static readonly Op[] Mixers = [Op.Add, Op.Sub, Op.Xor, Op.Adc, Op.Cns, Op.Dot, Op.Mul];
 
     private readonly TestMemory _memory = new TestMemory();
     private readonly ProgramWriter _writer;
@@ -256,14 +258,13 @@ internal sealed class BorderProgram
         Out(56, address);
         Out(57, count);
         Out(54, _random.Next(1, 3));
+        // 2026-12-31: was Memory() near the borders, and one transfer in three was not waited for. The processor goes on while the disk has the bus now,
+        // and what it sees of the trytes that are just being moved is not defined. So it works somewhere else until the disk is done.
         for (int i = _random.Next(6); i > 0; i--)
         {
-            Memory();
+            _writer.L(Pick(Absolutes), Pick(Work), Reg.A, Aside + _random.Next(300)).R(Pick(Mixers), Pick(Work), Pick(Work));
         }
-        if (_random.Next(3) > 0)
-        {
-            _writer.Label(wait).I(Op.In, Reg.A, Reg.A, 58).I(Op.Cmp, Reg.A, Reg.A, 1).To(wait, Op.Jmp, Cond.EQ);
-        }
+        _writer.Label(wait).I(Op.In, Reg.A, Reg.A, 58).I(Op.Cmp, Reg.A, Reg.A, 1).To(wait, Op.Jmp, Cond.EQ);
     }
 
     private void Handlers()

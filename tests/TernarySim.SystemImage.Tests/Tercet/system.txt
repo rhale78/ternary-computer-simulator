@@ -213,6 +213,53 @@ again
 key f1
 key esc
 
+#### a tone on one side that dies away
+beep(500, 300)
+beep(600, 300, -1)
+beep(700, 300, 1, 0tTTTTTTTTTTTTT)
+say "quiet"
+try
+    beep(500, 10, 5)
+catch e
+    say e
+end try
+~~~~
+hear 500 0 6
+hear 600 -1 6
+hear 700 1 13
+hear 700 1 3
+see quiet
+----
+quiet
+the side goes from -1 to 1, and an envelope has 16 trits
+
+#### keys that are held
+say "ready", held("left"), held("b"), held("f12"), held("shift")
+while not held("left")
+    sleep(10)
+end while
+say "down"
+while held("left")
+    sleep(10)
+end while
+say "up"
+try
+    say held("lefft")
+catch e
+    say e
+end try
+~~~~
+see ready
+down 37
+down 66
+see down
+up 37
+----
+ready no no no no
+down
+up
+there is no key "lefft"
+
 #### keys and ask
 on key(k)
     say "[" + k + "]"

@@ -11,9 +11,10 @@ This page explains how the kernel in `os/kernel/` works: processes, the schedule
 | `sched.c` | Process table, scheduler, sleep and wake, locks, `proc_exit`, `proc_kill`, `proc_wait` |
 | `mem.c` | The two memory arenas, the block table and `page_owner` |
 | `exec.c` | The program loader (`.EXE` files) and `spawn` |
-| `syscall.c` | The 108 system calls and their dispatch table |
+| `syscall.c` | The 114 system calls and their dispatch table |
 | `thread.c` | Several threads in one program, and what they wait for: mutexes, semaphores, conditions |
 | `shared.c` | Mutexes with a name, which programs share |
+| `library.c` | Shared libraries: loads them from `C:\STORE` and gives each program its variables |
 | `block.c` | The block mover U19 for programs (system calls 74 and 75) |
 | `file.c` | Open files, handles, paths, pipes, devices |
 | `tfs.c`, `disk.c`, `host.c` | The TFS file system, the sector cache, drive H |
@@ -67,7 +68,7 @@ stateDiagram-v2
 
 A process that ends with a living parent stays in state `ended` until the parent fetches the exit code with `dos_wait`; after that the slot is free. If nobody is waiting, the slot is reused: `find_slot` first takes a free slot and, when there is none, the oldest ended process that nobody is waiting for. Without a parent (parent 0) an ending process goes straight to state 0.
 
-**The last slot is reserved.** `find_slot` refuses to give away the last usable slot unless the caller is `SYSTEM` or a child of `SYSTEM`, which means a shell (`current->base == 0 || current->parent == 1`). So when 26 programs have filled the table, the user can still start `PS` at a prompt. (`KILL` is built into the shell. It needs no slot and no memory, so it also works when a program has taken all of the memory.) A program that starts another program is refused the last slot with `E_NOMEM`.
+**The last slot is reserved.** `find_slot` refuses to give away the last usable slot unless the caller is `SYSTEM` or a child of `SYSTEM`, which means a shell (`current->base == 0 || current->parent == 1`). So when 26 programs have filled the table, the user can still start `PS` at a prompt. (`KILL` is built into the shell. It needs no slot and no memory, so it also works when a program has taken all of the memory.) A program that starts another program is refused the last slot with `E_MANYPROG` ("Too many programs are running").
 
 ### The life of a process
 
@@ -126,7 +127,7 @@ Each is a single word in the memory of the program.
 | semaphore | how many may still pass; negative: how many wait |
 | condition | how many wait |
 
-As long as nobody has to wait, a lock costs **no system call**. The library changes the word itself: 164 cycles for `mutex_lock` and `mutex_unlock` together, where the cheapest system call takes 400 (measured with `LOCKCOST`). Only a thread that has to wait, or one that has to wake another, calls the kernel (`MUTEXLOCK` and so on). The kernel hands a mutex directly to the thread that has waited longest. Nobody can snatch it in between.
+As long as nobody has to wait, a lock costs **no system call**. The library changes the word itself: 133<!--=kernel.lock--> cycles for `mutex_lock` and `mutex_unlock` together, where the cheapest system call takes 203<!--=kernel.call--> (measured with `LOCKCOST`). Only a thread that has to wait, or one that has to wake another, calls the kernel (`MUTEXLOCK` and so on). The kernel hands a mutex directly to the thread that has waited longest. Nobody can snatch it in between.
 
 **How can a thread change a word without being interrupted?** The T18 has one instruction for that, `SWP`, and a simple lock needs no more (the sample `SPIN.C`). But `SWP` always writes, and the word of a mutex must stay as it is when somebody else has it, because it says who that is. What the library needs is "write only if the word is still the old one", and that takes several instructions: `__swap_if` in `os/lib/swap.asm` loads the word, compares and stores. The timer can strike between any two of them. The library tells the kernel where this piece of code begins and ends, and `before_user()` helps: when a thread was interrupted inside it and another thread has run since, it goes on at the **first** instruction of the piece, not where it was. So either nothing came in between, or the word is read again. This is called a restartable sequence. It costs nothing while there is no interrupt.
 
@@ -162,7 +163,7 @@ One program that opens it with `MUTEX_STAYS` is enough; it then holds for all un
 
 The scheduler is **round-robin** with a time slice. `SLICE` = 9 timer ticks and `HZ` = 100, so a slice is 90 ms.
 
-- `schedule()` (in `sched.c`) gives the processor to the next process and returns when it is the caller's turn again. It must be called with interrupts off. It turns the current process from running to ready (if it was running), picks `pick_next()`, marks it running, sets `kstack_top` (the stack that the next trap entry will use), and calls `context_switch`.
+- `schedule()` (in `sched.c`) gives the processor to the next process and returns when it is the caller's turn again. It must be called with interrupts off. It turns the current process from running to ready (if it was running), picks `pick_next()`, marks it running, sets `stack_low`, `stack_high` and `kstack_top` (the stack that the next trap entry will use), and calls `context_switch`.
 - `pick_next()` first looks at the processes that were woken (`woken`, a stack: the last one first) and returns the first that is ready and still has slice left. This makes a process that waits for a key or a disk transfer run as soon as the event happens, and go on when another one that was woken has interrupted it. A process leaves the stack when it sleeps again, has used up its slice, or yields. Otherwise `pick_next()` walks the table starting behind the process that ran last, skips slot 0, and returns the first ready process, giving it a fresh slice. If none is ready it returns `IDLE`.
 - `IDLE` (slot 0, pid 0) is the code that started the kernel. Its loop is `irq_off(); if (need_resched) schedule(); else cpu_idle();`. `cpu_idle` executes `EI` and `HLT` and returns after the interrupt.
 - `need_resched` is a flag, set by the timer when the running process has used its slice, and by `wake()` when it makes a process ready. It is acted on **at one place only**: when the processor is about to go back to program code (`before_user()` at the end of `trap()`), and in `con_write` between chunks.
@@ -203,7 +204,7 @@ Changing `SP` changes the process: the `RET` returns into whatever the new proce
 
 ## Interrupts and traps
 
-Everything that interrupts normal execution arrives through one door, the **trap**. The processor has 81 vector slots of nine trytes (-40..40, slot 0 at -729,000) in the first 729 trytes of the kernel. All slots but two (-4 and 34) hold the same instruction, `JMP.L trap_entry`; the hardware leaves the cause number in the `CAUSE` register.
+Everything that interrupts normal execution arrives through one door, the **trap**. The processor has 81 vector slots of nine trytes (-40..40, slot 0 at -729,000) in the first 729 trytes of the kernel. All slots but three (-4, 34 and 35) hold the same instruction, `JMP.L trap_entry`; the hardware leaves the cause number in the `CAUSE` register.
 
 | Cause | Meaning |
 |---|---|
@@ -214,9 +215,10 @@ Everything that interrupts normal execution arrives through one door, the **trap
 | -5 | a store to a page that is only for reading |
 | 33 | `INT 33`, a system call |
 | 34 | `INT 34`, one calculation on the [math chip](../hardware/math-chip.md#who-uses-it). It has a handler of its own, `math_order`, a dozen instructions with interrupts off |
+| 35 | `INT 35`, one calculation on the [binary coprocessor](../hardware/binary-chip.md#who-uses-it), in `binary_order` |
 | -10 - n | hardware interrupt line n: 0 timer, 1 keyboard, 2 disk, 3 mouse, 4 host bridge, 6 network, 9 alarm of the clock |
 
-Every slot holds the same jump except slot -4, which jumps to `page_missing` in `trap.asm` (see "Memory protection"). (`irq.c` has no case for line 4; the host bridge works by a request block that runs at once, see [file-system.md](file-system.md).)
+Every slot holds the same jump except 34, 35 and -4; the last one jumps to `page_missing` in `trap.asm` (see "Memory protection"). (`irq.c` has no case for line 4; the host bridge works by a request block that runs at once, see [file-system.md](file-system.md).)
 
 ### Step by step: a system call
 
@@ -225,9 +227,9 @@ Assume a program calls `dos_getpid()`.
 1. The library function `__syscall(SYS_GETPID, 0, 0, 0, 0)` is compiled inline: it loads `A` = 4 and `B`..`E` = arguments, and executes `INT 33`.
 2. The processor saves the return address in `EPC` and the flags in `EFL`, turns interrupts off, sets `CAUSE` = 33 and jumps to slot 33's address in the table, which jumps to `trap_entry`.
 3. `trap_entry` has to know whose stack `SP` is. The processor has set the mode trit of `EFL` to the mode of what was interrupted, so `trap_entry` reads that trit. **Only when it is - (the highest trit of `EFL` is negative, `EFL` below -13) was the processor in kernel code.** A program with a damaged stack pointer, or one that jumped to a negative address, is still treated as a program. For a program, `SP` is loaded from `kstack_top`, the top of this process's kernel stack; for the kernel the same stack simply continues.
-4. `trap_entry` pushes a `struct trapframe` (ten words and the flags; lowest address first: `efl`, `epc`, `e`, `d`, `c`, `b`, `a`, `x`, `y`, `fp`, `sp`), clears `FP` to end the chain of frames for a debugger, and calls `trap(frame, cause)` in `irq.c`.
+4. `trap_entry` pushes a `struct trapframe` (ten words and the flags; lowest address first: `efl`, `epc`, `e`, `d`, `c`, `b`, `a`, `x`, `y`, `fp`, `sp`), clears `FP` to end the chain of frames for a debugger, and calls `trap(frame, cause)` in `irq.c`. Since 2027-01-01 a system call of a program does not go there: `trap_entry` does steps 5 to 7 itself and calls `trap()` only when a check fails. That saves a third of the time.
 5. `trap()` for a program first checks that the **stack pointer is inside the program's block** between `stackfloor` and the end of the block; otherwise it ends the program with "stack overflow". Then it checks that `epc` is not negative ("jump out of its memory").
-6. For cause 33 it turns interrupts on and calls `syscall(a, b, c, d, e)` (`syscall.c`), which checks `1 <= a <= 108` and that `calls[a]` is not `NULL` (else `E_INVALID`) and calls the function in `calls[]`. The result goes into the `a` field of the frame. Interrupts go off again.
+6. For cause 33 it turns interrupts on and calls `syscall(a, b, c, d, e)` (`syscall.c`), which checks `1 <= a <= 109` and that `calls[a]` is not `NULL` (else `E_INVALID`) and calls the function in `calls[]`. The result goes into the `a` field of the frame. Interrupts go off again.
 7. Because the call was made from a program, `before_user()` runs: if the process was killed, it ends here; while `need_resched` is set, `schedule()` is called, which may switch to another process and come back later.
 8. `trap_exit` pops the frame back into the registers, `SP` last (back onto the program's stack), and `RETI` returns to the instruction after `INT 33` with the result in `A`.
 
@@ -332,7 +334,7 @@ Locks are not used against interrupt handlers; those are kept out by turning int
 | `user_heap` | 365 to 797,161 | programs and their data (`alloc` calls), in whole pages of 729 trytes |
 | `upper_heap` | 2,391,485 to 7,174,453 | the same in the upper RAM |
 
-A request goes to `user_heap` first, and to `upper_heap` only when it does not fit there (`more` in `struct arena`). The small caches do not keep the upper RAM, so with them a program is 1.5 to 3 times slower in it; with the [large ones](../hardware/processor.md#small-and-large-caches) it is as fast as in the RAM. The kernel does not know which ones the processor has. `mem_init` asks `is_memory` whether there is memory at all; without it `upper_heap` stays empty and everything works as before 2026-12-26. `is_memory` is written in assembly: a compiler may believe that it knows what it has just stored.
+A request goes to `user_heap` first, and to `upper_heap` only when it does not fit there (`more` in `struct arena`). With the [large caches](../hardware/processor.md#small-and-large-caches), the standard, a program is as fast there as in the RAM. The small ones do not keep the upper RAM, and then it is 1.8 to 2.7 times slower. The kernel does not know which ones the processor has. `mem_init` asks `is_memory` whether there is memory at all; without it `upper_heap` stays empty and everything works as before 2026-12-26. `is_memory` is written in assembly: a compiler may believe that it knows what it has just stored.
 
 Memory in the user arena is given out in whole pages of 729 trytes (`grain` in `struct arena`), because 729 trytes is what the page guard of the processor can tell apart. A request for `n` trytes is rounded up so that `n` and the label (`HEADER`) fit. The table `page_owner` has one tryte for each page of the RAM, pages 0 to 1,093, and behind them one for each page of the upper RAM, pages 3,281 to 9,841 (`OWNER_AT` finds the place): the pid of the owner, 0 for a free page, 1 for a page that everybody may use. `mem.c` keeps it up to date (`set_pages`), and `page_missing` in `trap.asm` reads it. Page 0 is the addresses up to 364 and belongs to nobody; the arena starts at 365, the first address of page 1.
 
@@ -391,10 +393,11 @@ A program on disk is an **`.EXE` file**: a 27-tryte header, the image, and a rel
 (`TX`, version 1, entry 0, image 2374, bss 88, stack 6561, 56 relocations, 2129 trytes of code.) `spawn_locked` in `exec.c`:
 
 1. `read_header` rejects a file with the wrong magic or version, negative sizes, an entry outside the image, or more relocations than image trytes (`E_FORMAT`), or sizes above 797,161 (`E_NOMEM`).
-2. The block size is `image + bss + stack + extra`, where `extra` is the space for the arguments (at most 19,683 trytes of strings and pointers, else `E_INVALID`).
+2. The block size is `image + bss + variables + stack + extra`, where `variables` is for the shared libraries of the program (0 without any), and `extra` the space for the arguments (at most 19,683 trytes of strings and pointers, else `E_INVALID`).
 3. The block is allocated at the high end, the image is read into it, then the relocation table is read in chunks of 351 words. Each relocation names a word in the image; the loader adds the block's address to it. Out-of-range relocations give `E_FORMAT`.
+   Then come the shared libraries, see below.
 4. `flush_caches()`: the instruction cache must not hold old contents of that memory.
-5. The arguments are copied to the **top of the block**: the pointer array, then the strings. `SP` starts just below that, and the stack grows down toward `stackfloor = base + image + bss`.
+5. The arguments are copied to the **top of the block**: the pointer array, then the strings. `SP` starts just below that, and the stack grows down toward `stackfloor = base + image + bss + variables`.
 6. A process slot is taken, `stdin`/`stdout`/`stderr` handles are set up (see Files), and `proc_start_user` makes it ready.
 
 ```
@@ -405,9 +408,22 @@ A program on disk is an **`.EXE` file**: a 27-tryte header, the image, and a rel
 
 The entry in `crt0.asm` pushes `B` (argv) and `A` (argc) and calls `__libc_start`, which splits the argument list at the environment marker and calls `main`; see [c-library.md](c-library.md).
 
+### Shared libraries
+
+Most programs in `C:\BIN` do not have the C library in them. They name the one they were built with, and `library.c` puts it into memory **once** for all of them. The rules and both file formats are in [14-shared-libraries.md](../spec/14-shared-libraries.md). What the kernel does:
+
+1. `library_bind()` looks for the library (name, version and checksum) among those in memory (`libraries`, 27 entries). If it is not there, `read_library()` reads `C:\STORE\name\version\checksum.LIB` into a block at the low end, adds up the checksum, relocates the shared part and gives the block to the owner `LIBRARY`. A file that is missing or is another one gives `E_LIBRARY`.
+2. It copies the first values of the variables into the block of the program, behind its `bss`, and adds the addresses there.
+3. The loader adds the address of the library to every call in the program (`adjust()` in `exec.c`).
+4. `bindings` keeps which process uses which libraries and where its variables are. When another program gets the processor, `schedule()` writes that address into the **base word** of each of its libraries, the first word of the code. The code finds its variables through that word.
+
+A library that nobody uses any more stays, because the next program will want it. `library_forget()` frees such libraries when a program cannot be loaded or `dos_alloc` finds nothing.
+
+A program may read and run the code of every library. The kernel itself reads for a program only from libraries that the program uses (`library_used()`): another one could be gone, and its memory somebody else's, before a long system call ends.
+
 ### Block moves
 
-`kcopy` and `kfill` in `trap.asm` are the memcpy and memset of the kernel. Small blocks go through the processor, large ones to the block mover U19 (see [the machine](../spec/02-machine.md)): the kernel writes the addresses and the length to its ports and reads STATUS until the chip is ready. The kernel does not ask for the interrupt that the chip can give at the end: a sector is moved in 0.4 ms, and to fall asleep and wake up costs a good part of that. Interrupts stay on meanwhile: the chip gives the bus back after 27 moves at the latest. Measured in cycles, with two wait states:
+`kcopy` and `kfill` in `trap.asm` are the memcpy and memset of the kernel. Small blocks go through the processor, large ones to the block mover U19 (see [the machine](../spec/02-machine.md)): the kernel writes the addresses and the length to its ports and reads STATUS until the chip is ready. It does not ask for the interrupt that the chip can give at the end: a sector is moved in 0.4 ms, and to fall asleep and wake up costs a good part of that. Interrupts stay on meanwhile. Measured in cycles, with two wait states:
 
 | Trytes | `kcopy`, processor | U19 | `kfill`, processor | U19 |
 |---|---|---|---|---|
@@ -417,11 +433,20 @@ The entry in `crt0.asm` pushes `B` (argv) and `A` (argc) and calls `__libc_start
 | 729 | 2,373 | 1,880 | 1,331 | 1,126 |
 | 1,458 | 4,608 | 3,635 | 2,610 | 2,152 |
 
-So U19 wins from 90 trytes for a copy and from about 300 for a fill. It also empties both caches, which the table does not show, and so the kernel uses it only from 729 trytes (a sector) and for fills from 2,916. Scrolling the screen by one line takes 11,500 cycles with it and took 13,800; 100 lines printed one by one take 1.38 million and took 1.63 million. Reading and writing files takes as long as before, within 0.5 %. U19 fills with one tryte, so a screen of blank cells, whose two trytes differ, stays with the processor.
+So U19 wins from 90 trytes for a copy and from about 300 for a fill, and the kernel uses it from 162 and from 486. (Until 2026-12-31 it emptied both caches, and the limits were 729 and 2,916.) Scrolling the screen by one line took 10,800 cycles with it and 13,800 without (since 2027-01-01 the picture [slides](#consoles-keyboard-mouse) instead, in 1,900). Reading and writing files takes as long as before, within 0.5 %. U19 fills with one tryte, so a screen of blank cells, whose two trytes differ, stays with the processor.
 
 Programs reach the chip through `dos_blockmove` (`block.c`). The kernel copies the request, looks at the owner of every page that a row touches, and refuses all of it when one is wrong. When the whole span from the first row to the last belongs to the program, one look is enough. Rows count one by one only when a whole page fits between two of them, so a program cannot make the check take long. A long move goes in pieces of 19,683 trytes, about 10 ms. Between two of them other processes may run, and then the pages are looked at again.
 
-`dos_blockfind` (system call 75) has the chip search and compare. The pages of both blocks are checked in the same way, only that a program may also look where it may read: a comparison must not tell it what another program has in its memory. The answer comes from two ports, SOURCE - FOUND. No interrupt handler starts the chip, so they still hold the answer when the kernel reads them. A search empties no cache, and so it costs only about 1,000 cycles before the first tryte.
+**Asleep while the chip works** (since 2026-12-31). The processor runs on from its caches while U19 has the bus, so there is something to gain now. If a piece has at least 4,374 trytes and another process is ready to run, the kernel gives the order with the wish for interrupt line 10 and puts the caller to sleep. Measured: a program that copies 1.2 million trytes and one that counts to 700,000 take 1,320 ms one after the other. Side by side both were ready after 1,330 ms before, and after 887 ms now, and the copies take no longer than alone. The counting itself runs at full speed while the chip works. What is lost is the change of process, about 10,000 cycles for each piece, because the chip has the bus and the code of the kernel has to be fetched. So pieces are three times as large when somebody else is ready. If nobody else is ready, the kernel waits in its loop as before, because changing the process twice costs more than it brings. While the order runs (`moving`):
+
+- the next order waits for its end, and `kcopy` and `kfill`, which find the chip busy, do their work with the processor;
+- no thread can give the memory back: the kernel knows which parts a sleeping system call works on (`thread_uses`). Memory that the system itself gives back, such as the page of a closed window, waits for the chip (`block_settle`).
+
+Whoever has slept looks again at the pages of the next piece, because others have run meanwhile, and it ends there if Ctrl+C was pressed.
+
+A search never sleeps, because its answer stands in the ports only until the next order. Until it is read (`answer_waits`), an interrupt handler that has to copy something does it with the processor.
+
+`dos_blockfind` (system call 75) has the chip search and compare. The pages of both blocks are checked in the same way, only that a program may also look where it may read: a comparison must not tell it what another program has in its memory. The answer comes from two ports, SOURCE - FOUND. Nobody else uses the chip until the kernel has read them. It costs about 1,000 cycles before the first tryte.
 
 **Two blocks whose pages meet in the page guard.** Until 2026-12-26 the remainder of the page number divided by 27 chose the one entry for a page. Two pages 19,683 trytes apart, or a multiple of that, therefore pushed each other out: a loop from one to the other trapped into `page_missing` at almost every access, and a copy cost 35 cycles a tryte. Now such pages have three places, and a loop over two blocks finds both. Measured with a simple loop in C over 2,187 trytes: 30,000 cycles for blocks 19,683 trytes apart, 27,800 for others. Before, the C library sent such copies to U19 from 243 trytes on; now the loop is the faster way there too (243 trytes: 800 cycles against 3,230), see [c-library.md](c-library.md#large-blocks).
 
@@ -439,10 +464,20 @@ Details of the disk are in [file-system.md](file-system.md). The kernel's view:
 
 There are **three consoles**, each with a text page of 80 × 25 cells at `VRAM + 75452 + 4374·n`. A cell is one word: the character plus 19683 times the attribute. Graphics mode has one 243 × 162 picture at `VRAM + 19683`, fine graphics one of 648 × 486 at `VRAM - 88573`; the console that is in such a mode shows the picture instead of its text. While its fine picture is not on the screen, the kernel keeps its 27 colours (`con_colour`). The **active** console is the one on the screen; Alt+F1, Alt+F2 and Alt+F3 switch (`con_switch`). Each process belongs to one console (its children inherit it); output written by a process on an inactive console goes to that console's page, which is shown when it becomes active.
 
+**The picture slides** (since 2027-01-01). To move 24 lines up by one, 3,840 trytes have to be copied, about 8,000 cycles. But the video chip begins to read wherever `START` points, so a scroll can be a new number in that register and one empty line. `slide()` in `console.c` does that: the page of a screen moves through the free 59,049 trytes in front of the text pages, 19,683 for each screen, and only every 97 lines or so the screen is copied back to the beginning of that room. A line costs 1,900 cycles instead of 10,900.
+
+It must not slide for everybody:
+
+- A program that has asked for the address of its page (`dos_coninfo`) may write there by itself. The page goes back to its place (`con_home`) when it asks, and as long as such a program runs on that screen, nobody lets it slide (`writers` in `struct console`).
+- While any screen shows graphics, or has a window manager, nothing slides: the program with the picture may use that memory.
+- The first three lines are moved by copying. For so few the way there and back would take longer.
+
+A program that only wants to know how large the screen is calls `dos_consize`, which leaves `page` 0.
+
 Text output (`con_write` → `put_text`) understands:
 
 - control characters `\n`, `\r`, `\b`, `\t`, `\a` (bell: 880 Hz for 10 ticks) and ESC;
-- an **ANSI subset**: `ESC [ n A/B/C/D` (cursor moves), `G`, `H`/`f` (position), `J` (clear screen), `K` (clear line), `s`/`u` (save and restore cursor), `?25l`/`?25h` (hide/show cursor), and `m` (SGR) with codes 0, 1, 2, 4, 5, 7, 22, 24, 25, 27, 30-37, 39, 40-47, 49, 90-97, 100-107.
+- an **ANSI subset**: `ESC [ n A/B/C/D` (cursor moves), `G`, `H`/`f` (position), `J` (clear screen), `K` (clear line), `s`/`u` (save and restore cursor), `?25l`/`?25h` (hide/show cursor), and `m` (SGR) with codes 0, 1, 2, 3 (italic), 4, 5, 7, 9 (struck through), 22 to 25, 27, 29, 30-37, 39, 40-47, 49, 90-97, 100-107.
 
 **Line editing is in the kernel.** When a program reads from the console handle, `line.c` collects a whole line (up to `LINEMAX` = 243 trytes) with editing keys (arrows, Home, End, Insert, Delete, Backspace, Esc to clear, Up/Down for history of the last `HISTORY` = 16 lines), echoes it, and hands the program the line when Enter is pressed. Ctrl+Z on an empty line gives end-of-file and shows `^Z`. Ctrl+C gives `E_INTR`. Programs that read single keys (`dos_readkey`, `con_key`) bypass this; they read from a queue of `KEYQ` = 81 key events per console. When the queue is full the keyboard interrupt **stalls** (stops accepting keys) until the reader takes one; pressing Ctrl or Alt while stalled frees the queue so that Ctrl+C is not lost.
 
@@ -541,7 +576,7 @@ A program that is **killed** (`KILL`, `dos_kill`, or Ctrl+C) ends at `before_use
 
 ### Memory protection
 
-The T18 has a page guard (`processor.md`), and the kernel uses it. `_start` in `trap.asm` turns it on by adding 243 (the GUARD trit) to CFG. The guard holds 27 entries, a program can use many more pages, so the kernel fills the guard when an access is refused. It does not choose the place: the processor does (three places for each page, which take turns). `page_missing` runs only for a page that is in none of them, so no page is entered twice.
+The T18 has a page guard (`processor.md`), and the kernel uses it. `_start` in `trap.asm` turns it on by adding 243 (the GUARD trit) to CFG. The guard holds 27 entries, a program can use many more pages, so the kernel fills the guard when an access is refused. It does not choose the place: the processor does (three places for each page, which take turns). `page_missing` runs only for a page that is in none of them, so no page is entered twice. With the [large page guard](../hardware/processor.md#usual-and-large-page-guard) the same code runs, only less often.
 
 1. A load or store of an ordinary or trusted program reaches a page that is not in the guard. The processor traps to vector -4 and leaves the vector number and the page in `CAUSE`.
 2. Slot -4 jumps to `page_missing` in `trap.asm`. It reads the page from `CAUSE` and looks it up. It uses only `A` and `B`, which it saves in `SCR0` and `SCR1`.
@@ -554,6 +589,7 @@ What `page_missing` allows:
 |---|---|---|
 | its own (`page_owner` is its pid), shared (`page_owner` is 1), video memory | read and write | read and write |
 | system (negative addresses) | read only | read and write |
+| the code of shared libraries (`page_owner` is -2, `LIBRARY`) | read only | read and write |
 | page 0 (up to address 364) | trap, "null pointer" | read and write |
 | any other page | trap, "memory that is not its own" | read and write |
 
@@ -561,7 +597,8 @@ A trusted program is one whose `.EXE` header says so (see "The loader"); `p->tru
 
 Other places that follow the same rules:
 
-- **The guard is emptied** (`guard_clear`) whenever a block of the user arena is freed, and at every `context_switch`, because its entries are those of the process that has run.
+- **The guard is emptied** (`guard_clear`) whenever a block of the user arena is freed or given to another owner, and when **another program** gets the processor (`guarded_pid` in `schedule()`), because its entries are those of the program that has run. Until 2027-01-01 it was emptied at every `context_switch`. A program that sleeps and wakes up with nobody in between, or whose threads take turns, now finds its pages there; 25 pages cost about 300 cycles to look up again.
+- **A program that is being loaded** belongs to nobody (`BEING_LOADED`) until `mem_give` hands it to its process. Until 2027-01-01 its memory was open to everybody for that time.
 - **Ports.** An ordinary program may not use IN and OUT. The handler of vector -3 (`use_port` in `irq.c`) does the harmless ones for it and continues after the instruction: IN of ports 28 to 38, 41 to 49, 69 to 76, 97, 101, 103, and OUT to the palette ports 43 and 44. Any other forbidden instruction ends the program.
 - **System calls** refuse (`E_INVALID`) a buffer that the program may not use itself (`has_pages` in `syscall.c`), and a name that lies in pages of another one (`bad_name`, called by `make_path` and `file_open`), because the guard does not look at what the kernel does. A trusted program may pass any buffer. Buffers below address 365 or beyond the end of video memory are refused for everybody.
 - **Window pages.** The page of a window that another program has closed stays in use until the window manager has asked about the window and heard that it is gone (`UNNOTICED` in `window.c`). The manager still paints from the page until then.

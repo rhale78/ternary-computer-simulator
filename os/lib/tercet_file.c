@@ -47,6 +47,15 @@ int t_delete(int name, int line)
     return error < 0 ? trouble(name, error, line) : 0;
 }
 
+/* beep() with a side, and perhaps an envelope */
+void t_beep(int hertz, int ms, int side, int steps, int line)
+{
+    if (dos_note(hertz, ms, side, steps) == E_INVALID) {
+        t_failc(hertz < 0 || ms < 0 ? "a tone needs a frequency in hertz and a time in milliseconds"
+                                    : "the side goes from -1 to 1, and an envelope has 16 trits", line);
+    }
+}
+
 /* A colour is 9 * red + 3 * green + blue, each -1, 0 or 1. */
 int t_colour(int letters, int ground)
 {

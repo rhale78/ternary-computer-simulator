@@ -11,7 +11,7 @@ The contract is in [02-machine.md](../spec/02-machine.md), section k=8. The sour
 | Port base | 72, ports 68 to 76 |
 | Interrupt | line 9, held while RANG is on |
 | Gates / flip-flops | 625 / 84 |
-| Transistors | 12,970 |
+| Transistors | 12,970<!--=u23.transistors--> |
 | After a reset | the time goes on. HOLD, the alarm bank and the alarm are off |
 | Not made of gates | `u23/receiver`, which brings the time of the real computer |
 

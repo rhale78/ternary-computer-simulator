@@ -63,18 +63,22 @@ void test_interrupts(void)
         fail("The timer does not run");
         return;
     }
-    /* Whatever the timer counts, the cycle counter must have counted as well. */
+    /* Whatever the timer counts, the cycle counter must have counted as well. Another chip may take the bus for 81 cycles just between the two
+       readings, so only three times in a row are an error. (2027-01-01: one was enough.) */
     for (int i = 0; i < 20; i++) {
-        interrupts_off();
-        count = __in(PORT_COUNT);
-        start = read_cycles();
-        for (int wait = 0; wait < 20 * i; wait++) {
-        }
-        gone = count - __in(PORT_COUNT);
-        start = read_cycles() - start;
-        interrupts_on();
-        gone = gone < 0 ? gone + reload : gone;
-        if (abs(gone - start) > 60) {
+        int tries = 0;
+        do {
+            alone();                       /* and nobody copies for a program that sleeps meanwhile */
+            count = __in(PORT_COUNT);
+            start = read_cycles();
+            for (int wait = 0; wait < 20 * i; wait++) {
+            }
+            gone = count - __in(PORT_COUNT);
+            start = read_cycles() - start;
+            interrupts_on();
+            gone = gone < 0 ? gone + reload : gone;
+        } while (abs(gone - start) > 60 && ++tries < 3);
+        if (tries == 3) {
             fail("The timer has counted %d cycles, the processor %d", gone, start);
         }
     }
@@ -119,7 +123,7 @@ void test_counters(void)
     for (int n = -1; n <= 1; n++) {
         int flag = n < 0 ? 1 : n == 0 ? 3 : 9;
         int start;
-        interrupts_off();
+        alone();                           /* the block mover may be at work for a program that sleeps, and takes the bus */
         __out(PORT_CHANNEL, n);
         __out(PORT_MODE, 0);
         for (int i = 0; i < 4; i++) {
@@ -147,7 +151,7 @@ void test_counters(void)
         interrupts_on();
     }
     /* A chain: 0 counts the ends of -1, and +1 those of 0. 100 * 10 * 5 cycles. */
-    interrupts_off();
+    alone();
     for (int n = 1; n >= -1; n--) {
         __out(PORT_CHANNEL, n);
         __out(PORT_PERIOD, n < 0 ? 100 : n == 0 ? 10 : 5);

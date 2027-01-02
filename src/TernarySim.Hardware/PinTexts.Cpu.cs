@@ -18,6 +18,15 @@ internal static partial class PinTexts
         ["READY"] = "+ when the answer is there: at once after a hit, otherwise with BUS_DONE.",
         ["HIT"] = "+ when the cache has all trytes that are wanted. The bus is not needed then.",
         ["MISS"] = "+ when it should have them but does not. Three trytes come over the bus and are kept.",
+        ["LOOK_INDEX0"] = "The entry of bank - that the bus listener means.",
+        ["LOOK_INDEX1"] = "The entry of bank 0 that the bus listener means.",
+        ["LOOK_INDEX2"] = "The entry of bank + that the bus listener means.",
+        ["LOOK_TAG0"] = "The tag that the bus listener looks for in bank -.",
+        ["LOOK_TAG1"] = "The tag that the bus listener looks for in bank 0.",
+        ["LOOK_TAG2"] = "The tag that the bus listener looks for in bank +.",
+        ["DROP0"] = "+ when another chip writes a tryte that belongs into bank -. The entry leaves if its tag is the same.",
+        ["DROP1"] = "+ when another chip writes a tryte that belongs into bank 0.",
+        ["DROP2"] = "+ when another chip writes a tryte that belongs into bank +.",
     };
 
     private static readonly Dictionary<string, string> CacheAddressPins = new Dictionary<string, string>
@@ -42,6 +51,9 @@ internal static partial class PinTexts
         ["CLEAR"] = "+ makes all entries empty at the clock edge.",
         ["HIT"] = "+ when the entry is in use and its tag is the wanted one.",
         ["Q"] = "The tryte in the entry. It counts only while HIT is +.",
+        ["LOOK_INDEX"] = "The entry that the bus listener means.",
+        ["LOOK_TAG"] = "The tag that it looks for.",
+        ["DROP"] = "+ while another chip writes. If the tag is the same, the entry is empty after the clock edge.",
     };
 
     private static readonly Dictionary<string, string> TurnPins = new Dictionary<string, string>
@@ -67,12 +79,17 @@ internal static partial class PinTexts
         {
             ["IRQ"] = "Interrupt request, from U9: + when an enabled line waits. The processor takes it between two instructions if its flag I is +.",
             ["VEC"] = "The vector number of the interrupt, from U9. It counts only while IRQ is +.",
-            ["HOLD"] = "+ asks the processor to stop between two instructions and to let go of the bus. It comes from J2, U12, U16 or U19.",
-            ["HLDA"] = "+ when the pipeline is empty and the processor has let go of A, RW and SIZE. It answers HOLD.",
-            ["CFLUSH"] = "+ empties both caches at the next clock edge, because another chip has written into memory. U2 drives it.",
+            ["HOLD"] = "+ asks for the bus. It comes from U12, U16 or U19. The program goes on as long as its caches have what it needs.",
+            ["HLDA"] = "+ when the processor has let go of A, RW and SIZE, so that another chip can drive them. It answers HOLD, as soon as no transaction is under way.",
+            ["STOP"] = "+ asks the processor to stop between two instructions. It comes from the debug connector J2.",
+            ["STOPPED"] = "+ when the pipeline is empty and nothing moves on the bus. It answers STOP.",
+            ["LENT"] = "+ while the processor does not use the bus itself: another chip has it, or the debug connector has stopped everything.",
+            ["CFLUSH"] = "+ empties both caches at the next clock edge, because the host bridge may have written anywhere. U2 drives it.",
+            ["CDROP"] = "+ while another chip writes over the bus. The caches drop what they have of the trytes at A. U2 drives it.",
+            ["SIZE"] = "How much moves at once: - one tryte, 0 a word, + three trytes. While another chip writes, it tells the bus listener how much to drop.",
             ["CFG"] = "Five switches of the board, copied into the register CFG during a reset: pipelining, forwarding, prediction, instruction cache, data cache.",
             ["D"] = "The data wires of the bus, three trytes. The processor drives them only while RW is -, and reads them otherwise.",
-            ["A"] = "The address on the bus: a place in memory or the number of a port. The processor lets go of it while HLDA is +.",
+            ["A"] = "The address on the bus: a place in memory or the number of a port. The processor lets go of it while HLDA is +, and reads along what another chip writes.",
         },
         ["Core"] = new Dictionary<string, string>
         {
@@ -86,9 +103,12 @@ internal static partial class PinTexts
             ["FETCH_ADDRESS"] = "The address in memory of that instruction.",
             ["ADDRESS"] = "The address of the load, the store or the port access.",
             ["ICACHE"] = "+ while the instruction cache is switched on.",
-            ["DCACHE"] = "+ while the data cache may answer. SWP always goes past it.",
+            ["DCACHE"] = "+ while the data cache may answer. SWP and a word in two pages always go past it.",
             ["CLEAR"] = "+ empties both caches: a program has written + to trit 8 of CFG.",
-            ["HLDA"] = "+ when the pipeline is empty and HOLD is +: the bus is free for others.",
+            ["STOP"] = "+ asks for a stop between two instructions.",
+            ["STOPPED"] = "+ when the pipeline is empty and STOP is +.",
+            ["LENT"] = "+ while another chip has the bus. A page border is not crossed then, and nothing counts as stopped.",
+            ["MEMORY_WAITS"] = "+ while the Memory stage waits for the cache or the bus.",
         },
         ["BusUnit"] = new Dictionary<string, string>
         {
@@ -97,10 +117,22 @@ internal static partial class PinTexts
             ["DATA_SIZE"] = "How much the Memory stage moves: - one tryte, 0 a word.",
             ["TRIPLE"] = "+ after a miss of the data cache: three trytes are fetched, whatever DATA_SIZE says.",
             ["DATA_ADDRESS"] = "The address of the load, the store or the port access.",
-            ["LENT"] = "+ while another chip has the bus. The drivers for A, RW and SIZE then let go.",
+            ["HOLD"] = "+ when another chip asks for the bus.",
+            ["LENT"] = "+ while another chip has the bus. The drivers for A, RW and SIZE then let go, and neither Memory nor Fetch can begin anything.",
+            ["STOP"] = "+ when the debug connector wants everything to stand still. Then the bus is not lent any more.",
+            ["STOPPED"] = "+ when everything stands still. The wires are free for the connector.",
+            ["MEMORY_WAITS"] = "+ while the Memory stage is not done with its access. What it has begun is finished before the bus is lent.",
             ["FETCH_DONE"] = "+ in the cycle in which the bus brings the instruction.",
             ["DATA_DONE"] = "+ in the cycle in which the access of the Memory stage is finished.",
             ["DATA"] = "What is on the data wires now, for both caches.",
+        },
+        ["BusLending"] = new Dictionary<string, string>
+        {
+            ["HOLD"] = "+ when another chip asks for the bus.",
+            ["STOP"] = "+ when the debug connector wants everything to stand still. Then the bus is not lent any more.",
+            ["GRANTED"] = "+ while the Memory stage has the bus.",
+            ["MEMORY_WAITS"] = "+ while the Memory stage is not done with its access.",
+            ["LENT"] = "+ while another chip has the bus.",
         },
         ["InstructionCache"] = new Dictionary<string, string>(CachePins)
         {
@@ -112,19 +144,34 @@ internal static partial class PinTexts
             ["ACCESS"] = "What the Memory stage wants: + read, 0 nothing, - write.",
             ["BUS_ACCESS"] = "What is asked of the bus: + read, - write, 0 nothing, because the cache has answered or nobody asks.",
         },
+        ["BusListener"] = new Dictionary<string, string>
+        {
+            ["DROP"] = "+ while another chip writes into memory. At - the listener rests.",
+            ["A"] = "The address on the bus. Another chip drives it now.",
+            ["SIZE"] = "How much that chip writes: - one tryte, 0 a word, + three trytes.",
+            ["INDEX0"] = "The entry to look at in bank -.",
+            ["INDEX1"] = "The entry to look at in bank 0.",
+            ["INDEX2"] = "The entry to look at in bank +.",
+            ["TAG0"] = "The tag to look for in bank -.",
+            ["TAG1"] = "The tag to look for in bank 0.",
+            ["TAG2"] = "The tag to look for in bank +.",
+            ["DROP0"] = "+ when a tryte of bank - is written.",
+            ["DROP1"] = "+ when a tryte of bank 0 is written.",
+            ["DROP2"] = "+ when a tryte of bank + is written.",
+        },
         ["CacheAddress"] = CacheAddressPins,
-        ["CacheAddressLarge"] = CacheAddressPins,
+        ["CacheAddressSmall"] = CacheAddressPins,
         ["CacheBank"] = CacheBankPins,
-        ["CacheBankLarge"] = CacheBankPins,
+        ["CacheBankSmall"] = CacheBankPins,
         ["BanksToLanes9"] = TurnPins,
         ["LanesToBanks9"] = TurnPins,
         ["LanesToBanks1"] = TurnPins,
         ["StoreUpdate"] = StoreUpdatePins,
-        ["StoreUpdateLarge"] = StoreUpdatePins,
+        ["StoreUpdateSmall"] = StoreUpdatePins,
         ["FetchStage"] = new Dictionary<string, string>
         {
             ["READY"] = "+ when INSTR is whole.",
-            ["RUN"] = "+ allows a new fetch. It is - during HOLD, during HLT and while a RET fetches its address.",
+            ["RUN"] = "+ allows a new fetch. It is - during STOP, during HLT and while a RET fetches its address.",
             ["ACCEPT"] = "+ when Decode has room for the next instruction.",
             ["RETURN"] = "+ when a RET has its address. It goes before all other jumps.",
             ["RETURN_TO"] = "The address that RET has taken from the stack.",
@@ -134,6 +181,7 @@ internal static partial class PinTexts
             ["PREDICTED"] = "Where that jump leads.",
             ["SECOND"] = "+ while the rest of an instruction is read that reaches over the end of a page.",
             ["CROSSED"] = "The address behind such an instruction. It lies at the start of the next page.",
+            ["IN_FLIGHT"] = "+ while a fetch that has begun still has the bus.",
             ["PHYSICAL"] = "The place in memory that belongs to the PC of a mapped program.",
             ["LOOKS"] = "+ while the page guard looks up the page of the PC. PHYSICAL is kept at the end of this cycle.",
             ["TRANSLATED"] = "+ while the kept place in memory is used in place of the PC.",
@@ -212,7 +260,8 @@ internal static partial class PinTexts
         ["MulDiv"] = new Dictionary<string, string>
         {
             ["START"] = "+ starts a calculation and stays until DONE.",
-            ["OP"] = "MUL, MULH, DIV or MOD, numbered as in the instruction.",
+            ["OP"] = "MUL, MULH, DIV, MOD, MULW or DIVM, numbered as in the instruction.",
+            ["OTHER"] = "The other half of the result: the low word next to MULH, the quotient next to MOD. MULW and DIVM keep both.",
             ["A"] = "The first operand, taken in the first cycle.",
             ["B"] = "The second operand, taken in the first cycle.",
             ["Y"] = "The result. It is right only while DONE is +.",
@@ -320,6 +369,8 @@ internal static partial class PinTexts
             ["SIZE_OUT"] = "How much is moved now: - one tryte, 0 a word. A word in two pages goes one tryte at a time.",
             ["PAGE"] = "The page that the guard is asked for.",
             ["PAGE_FOR_TRAP"] = "The same page, for the register CAUSE.",
+            ["ACROSS"] = "+ when a word lies in two pages and the program has no virtual addresses. It goes past the data cache.",
+            ["ASKS_FIRST"] = "+ until the guard has been asked for the first of these two pages. So long nothing goes out to memory.",
             ["LOOKS_FOR_DATA"] = "+ while the page of a load or a store is looked up.",
             ["LOOKS_FOR_FETCH"] = "+ while the page of an instruction is looked up.",
             ["LOOKS"] = "+ while pages are looked up, - while the place is known and memory is used.",
@@ -336,7 +387,10 @@ internal static partial class PinTexts
             ["DATA"] = "The word that has arrived.",
             ["REFUSED"] = "+ when the page guard does not allow the access.",
             ["LOOKS"] = "+ while the page of the address is looked up. Nothing may reach the bus yet.",
-            ["LOADED"] = "The loaded word. After a load of one tryte its upper half is 0.",
+            ["WRITES_BASE"] = "+ when the instruction writes a second register. Without an access it is MULW or DIVM.",
+            ["STORE"] = "The value for a store. With MULW and DIVM it is their other result.",
+            ["RESULT"] = "What Execute has worked out. With DOT these are 18 products, one in each trit, and their sum is wanted.",
+            ["LOADED"] = "The loaded word, or the other result of MULW and DIVM. After a load of one tryte its upper half is 0.",
             ["REQUEST"] = "What the stage wants from the cache or the bus: + read, 0 nothing, - write.",
             ["WAITS"] = "+ while the access is not finished. All stages wait with it.",
             ["RETURN"] = "+ when the address of a RET has arrived. Fetch goes on there.",
@@ -380,7 +434,9 @@ internal static partial class PinTexts
             ["MOVE_MEMORY"] = "+ when Memory and Writeback move on. - while an access is not finished.",
             ["REDIRECT"] = "+ when Fetch must begin again at the address from Execute.",
             ["PREDICT"] = "+ when Fetch follows the guess of the predictor.",
-            ["HLDA"] = "+ when the pipeline is empty and HOLD is +: the bus is free for others.",
+            ["STOP"] = "+ asks for a stop between two instructions.",
+            ["STOPPED"] = "+ when the pipeline is empty and STOP is +.",
+            ["LENT"] = "+ while another chip has the bus. A page border is not crossed then, and nothing counts as stopped.",
         },
         ["FetchDecodeRegister"] = Register("Decode"),
         ["DecodeExecuteRegister"] = Register("Execute"),
@@ -418,7 +474,7 @@ internal static partial class PinTexts
         texts["WRITES_RD"] = "+ when the result goes into register rd.";
         texts["WRITES_BASE"] = "+ when the stepped address goes back into its register, as PUSH and POP do with SP.";
         texts["ACCESS"] = "What the instruction does in memory or at a port: + read, 0 nothing, - write.";
-        texts["SIZE"] = "How much it moves: - one tryte, 0 a word.";
+        texts["SIZE"] = "How much it moves: - one tryte, 0 a word. + stands for DOT, which moves nothing but wants its trits added up.";
         texts["MEMORY"] = "Where it does that: + memory, - ports.";
         texts["ADDRESS_A"] = "+ when the address is operand A as it was before the step.";
         texts["JUMP"] = "+ for JMP and CALL.";
@@ -463,7 +519,7 @@ internal static partial class PinTexts
             ("CHECK", "+ when the page guard has to agree to the access."),
             ("VALID", "+ when there is an instruction here. - is a bubble, an empty place."),
             ("IN_FLIGHT", "+ while a fetch over the bus has begun and is not finished. It must run to its end."),
-            ("ALLOWED", "- when the page guard refuses the access. Nothing may then happen on the bus."),
+            ("ALLOWED", "- when the page guard refuses the access, and while it is still asked for the first of two pages. Nothing may then happen on the bus."),
             ("REFUSED", "+ when the page guard refuses an access. The instruction traps."),
             ("PAGE_KNOWN", "+ when the guard knows the page, so that only the right to write was missing."),
             ("GUARDED", "+ while the page guard judges every load and store of the program that runs."),
@@ -479,7 +535,7 @@ internal static partial class PinTexts
             ("EPC", "The special register EPC: where the program goes on after a trap."),
             ("IVEC", "The special register IVEC: where the table of the trap handlers lies."),
             ("SWITCHES", "The five switches of the board. They go into CFG during a reset."),
-            ("HOLD", "+ asks the processor to stop between two instructions and to let go of the bus."),
+            ("STOP", "+ asks the processor to stop between two instructions."),
             ("FORWARD_A", "Where the newest operand A is: + in Memory, - in Writeback, 0 in the register file."),
             ("FORWARD_B", "Where the newest operand B is: + in Memory, - in Writeback, 0 in the register file."),
             ("STEPPED_A", "+ when operand A is the stepped address in Writeback and not its result."),
@@ -517,6 +573,7 @@ internal static partial class PinTexts
     {
         Dictionary<string, string> texts = new Dictionary<string, string>
         {
+            ["X_SIZE"] = "+ when the instruction in Execute is DOT. Its sum is worked out in the Memory stage and comes as late as a loaded word.",
             ["X_LOADS"] = "+ when the instruction in Execute loads something. Its value comes too late to be passed on at once.",
             ["STALL"] = "+ when the instruction in Decode has to wait for a value.",
             ["X_SOURCE1"] = "The number of the register for operand A of the instruction in Execute.",

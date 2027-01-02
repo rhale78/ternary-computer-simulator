@@ -79,6 +79,8 @@ const MODULES = [
   ['BlockMover', 'chip-u19-block-mover', 'U19 block mover (block level)', 'block'],
   ['RealTimeClock', 'chip-u23-clock', 'U23 clock and calendar (block level)', 'block'],
   ['MathChip', 'chip-u25-math', 'U25 math chip (block level)', 'block'],
+  ['BusWatcher', 'chip-u26-watch', 'U26 bus watcher (block level)', 'block'],
+  ['BinaryChip', 'chip-u27-binary', 'U27 binary coprocessor (block level)', 'block'],
 ];
 for (const [name, file, title, kind] of MODULES) {
   const module = defs.get(name);

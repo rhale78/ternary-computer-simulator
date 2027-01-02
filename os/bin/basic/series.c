@@ -204,6 +204,82 @@ void real_log(struct real *r)
     real_add(r, &z);
 }
 
+/* The exponent counts the threes already. */
+void real_log3(struct real *r)
+{
+    struct real part = *r;
+    int n = r->exp;
+    if (r->high > 0) {
+        part.exp = 0;
+    }
+    real_log(&part);
+    real_div(&part, &log3);
+    real_from(r, n);
+    real_add(r, &part);
+}
+
+/* A power of 2 has no short form in trits, so a whole number beside the result is tried. */
+void real_log2(struct real *r)
+{
+    struct real two;
+    struct real near;
+    struct real power;
+    struct real given = *r;
+    int n;
+    real_from(&two, 2);
+    power = two;
+    real_log(r);
+    real_log(&two);
+    real_div(r, &two);
+    near = *r;
+    real_round(&near);
+    if (near.exp < 9) {
+        n = real_whole(&near);
+        two = power;
+        real_from(&power, n);
+        real_power(&two, &power);
+        if (real_compare(&two, &given) == 0) {
+            *r = near;
+        }
+    }
+}
+
+/* exp(log(x) / 3) is right to nine digits. One step of Newton's method, y - (y - x / y^2) / 3, doubles that. */
+void real_cbrt(struct real *r)
+{
+    struct real given = *r;
+    struct real three;
+    struct real y;
+    struct real near;
+    int sign = r->high <=> 0;
+    if (sign == 0) {
+        return;
+    }
+    real_from(&three, 3);
+    real_abs(&given);
+    y = given;
+    real_log(&y);
+    real_div(&y, &three);
+    real_exp(&y);
+    *r = given;
+    real_div(r, &y);
+    real_div(r, &y);
+    real_sub(r, &y);
+    real_div(r, &three);
+    real_add(r, &y);
+    near = *r;
+    real_round(&near);
+    y = near;
+    real_mul(&y, &near);
+    real_mul(&y, &near);
+    if (real_compare(&y, &given) == 0) {
+        *r = near;
+    }
+    if (sign < 0) {
+        real_neg(r);
+    }
+}
+
 /* Takes quarter turns off until the angle lies between -45 and 45 degrees. Returns how many, 0 to 3. Half of pi is
    used in two pieces, so that the difference stays exact when it is small. */
 static int quarter_turns(struct real *r)

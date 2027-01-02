@@ -8,7 +8,7 @@ import { useBlocks, useMachine } from '../net/stores';
 import { addBreakpoint, changeBreakpoint, removeBreakpoint } from './breakpoints';
 import { useCalm } from './calm';
 import { UPPER_LOW } from './model/regions';
-import { cpuShares, deadlocksInWords, inWords, lockQueue, lockStory, type MemoryPart, mutexStory, programMemory, programsOf } from './model/system';
+import { cpuShares, deadlocksInWords, inWords, LIBRARY, lockQueue, lockStory, type MemoryPart, mutexStory, programMemory, programsOf } from './model/system';
 import { useEventLog } from './parts/useEventLog';
 import { queuePoint, useImages } from './programs';
 import './debugger.css';
@@ -19,7 +19,7 @@ const COLOURS = 5;
 const TICK_MS = 10;
 const LOWEST = -797_161;
 
-const kindOf = (pid: number | null): string => (pid === null ? 'part-free' : `kind-${pid % COLOURS}`);
+const kindOf = (pid: number | null): string => (pid === null ? 'part-free' : `kind-${Math.abs(pid) % COLOURS}`);
 const seconds = (ticks: number): string => `${((ticks * TICK_MS) / 1000).toFixed(2)} s`;
 const trytes = (count: number): string => count.toLocaleString('en');
 
@@ -360,7 +360,7 @@ function Programs({ parts, title, chosen, onChoose }: ProgramsProps) {
             style={{ flexGrow: part.size }}
             aria-label={`${part.text}, ${trytes(part.size)} trytes from ${part.address}`}
             data-tip={`${part.text}\n${trytes(part.size)} trytes from ${part.address}`}
-            onClick={() => (part.owner === null ? showMemory(part.address) : onChoose(part.owner))}
+            onClick={() => (part.owner === null || part.owner === LIBRARY ? showMemory(part.address) : onChoose(part.owner))}
           />
         ))}
       </div>

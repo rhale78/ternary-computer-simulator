@@ -18,13 +18,8 @@
 ;
 ; An empty socket answers 0. Then float.c takes over, for the rest of the program.
 
-        .func __math_chip
-        .data
-        .align 2
-__math_chip:                            ; 1 the kernel has a chip, -1 there is none, 0 not known yet
-        .word 0
-        .text
-        .endfunc
+; __math_chip (float.c) says 1: the kernel has a chip, -1: there is none, 0: not known yet. Until 2027-01-02 it was here. Only C can store into a
+; variable in a program and in a shared library alike, so __math_found() does that, once in a program.
 
         .func __fadd
 __fadd:
@@ -69,15 +64,25 @@ __math:
         TST   C
         JEQ   .none
         RET
-.none:  MOV   D, -1
-        ST    [__math_chip], D
+.none:  PUSH  E
+        MOV   D, -1
+        PUSH  D
+        CALL  __math_found
+        ADD   SP, 2
+        POP   E
 .soft:  JMP   [E]
 .other: JLT   .soft
         MFS   D, FLAGS
         CMP   D, -13
         JLT   .bare
+        PUSH  E
+        PUSH  C
         MOV   D, 1                      ; the kernel answers in any case
-        ST    [__math_chip], D
+        PUSH  D
+        CALL  __math_found
+        ADD   SP, 2
+        POP   C
+        POP   E
         JMP   __math
 .bare:  DI
         OUT   MATH_A, A

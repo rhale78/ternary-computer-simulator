@@ -14,6 +14,7 @@ Every `.EXE` in `C:\BIN` is a program like the ones you will write yourself. Thi
 | `ATTRIB` | read-only, hidden and system files | [text-tools](text-tools.md#attrib) |
 | `BASIC` | the BASIC language, as a program and as a prompt | [languages-and-tools](languages-and-tools.md#basic) |
 | `BENCH` | measures the machine | [screens-and-puzzles](screens-and-puzzles.md#bench) |
+| `PERF` | shows where the time of a program goes | [watch-chip](../../../hardware/watch-chip.md#the-counters) |
 | `BROWSE` | shows web pages, from the network or the disk | [browse](browse.md) |
 | `CAL` | a calendar of a month or a year | [text-tools](text-tools.md#cal) |
 | `CALC` | calculator for decimal, trits and base 27 | [languages-and-tools](languages-and-tools.md#calc) |

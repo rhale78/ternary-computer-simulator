@@ -3,7 +3,7 @@
 # settings, and compares registers, flags, RAM and the number of clock cycles with our own gate-level board.
 # Needs the .NET SDK and Docker. The Debian packages go into a container that is removed at the end.
 # The simulation computes about 50 clock cycles per second, so the check takes about six minutes on a busy computer.
-# Usage: tools/verilog-check.sh [--random] [--synth] [--fast-adder] [--large-cache]
+# Usage: tools/verilog-check.sh [--random] [--synth] [--fast-adder] [--small-cache] [--large-guard]
 #   --random  only random programs and random signals on the pins of the processor, compared wire by wire (seven to ten minutes)
 #   --synth   also maps the processor to an ECP5 FPGA with yosys (six more)
 set -uo pipefail
@@ -12,23 +12,25 @@ image="node:24-bookworm-slim"   # Debian 12; any Debian image will do
 name="${TERNARYSIM_CONTAINER:-ternarysim-verilog}"
 work="$root/artifacts/verilog-check"
 mkdir -p "$root/artifacts"        # not there yet in a fresh clone
-synth=0; random=0; adder=(); suffix=""
+synth=0; random=0; adder=(); suffix=""; guard=""
 for option in "$@"; do
   case "$option" in
     --synth) synth=1 ;;
     --random) random=1 ;;
     --fast-adder) adder+=(--fast-adder); suffix="Fast$suffix" ;;
-    --large-cache) adder+=(--large-cache); suffix="${suffix}Large" ;;
-    *) echo "Usage: tools/verilog-check.sh [--random] [--synth] [--fast-adder] [--large-cache]" >&2; exit 2 ;;
+    --small-cache) adder+=(--small-cache); suffix="${suffix}Small" ;;
+    --large-guard) adder+=(--large-guard); guard="Guard" ;;
+    *) echo "Usage: tools/verilog-check.sh [--random] [--synth] [--fast-adder] [--small-cache] [--large-guard]" >&2; exit 2 ;;
   esac
 done
+suffix="$suffix$guard"
 programs=(arithmetic sorting caches)
 # wait states : CFG after reset (0 = everything off, 121 = everything on, 13 = no caches)
 settings=(2:0 0:121 5:13)
 export MSBUILDDISABLENODEREUSE=1
 export MSYS_NO_PATHCONV=1       # Git Bash must not rewrite paths inside the container
 
-if [ "$random" = 1 ] && [ $((synth + ${#adder[@]})) -gt 0 ]; then echo "--random goes alone; it uses the plain processor and the one with fast adders and large caches." >&2; exit 2; fi
+if [ "$random" = 1 ] && [ $((synth + ${#adder[@]})) -gt 0 ]; then echo "--random goes alone; it uses the processor with small caches and the one with fast adders, large caches and the large page guard." >&2; exit 2; fi
 
 # Starts the container and installs the packages given. It is removed when the script ends.
 container() {

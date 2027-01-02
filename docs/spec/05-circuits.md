@@ -82,13 +82,17 @@ Five stages: Fetch, Decode, Execute, Memory, Writeback. Every instruction passes
 | SPACE (b) | 1 | out | + memory, - ports. Port transactions always have SIZE 0 |
 | READY (b) | 1 | in | + in the cycle in which the transaction completes |
 | IRQ (b), VEC | 1, 4 | in | interrupt request and its vector number |
-| HOLD, HLDA (b) | 1, 1 | in, out | hand-over, see below |
+| HOLD, HLDA (b) | 1, 1 | in, out | another chip asks for the bus and gets it, see below |
+| STOP, STOPPED (b) | 1, 1 | in, out | hand-over, see below |
+| LENT (b) | 1 | out | + while HLDA or STOPPED is + |
 | CFLUSH (b) | 1 | in | + for one cycle empties both caches. It wins over a fill in the same cycle |
+| CDROP (b) | 1 | in | + while another chip writes. The bus listener (`u1/listener`) takes A and SIZE, which are inputs then, apart into rows and tags, and at the clock edge every entry with such a tag leaves both caches. It reads a second copy of the tags (`tag_copy` in each bank), so the processor can use the cache in the same cycle |
 | CFG | 5 | in | board switches, copied into the CFG register while RST is + |
 | HALTED (b) | 1 | out | the CPU sleeps in HLT |
 | RETIRE (b) | 1 | out | + in each cycle in which an instruction finishes Writeback |
+| CODE (b) | 1 | out | + while an instruction is read (since 2026-12-31). A load that the data cache does not have reads three trytes as well, so SIZE does not tell |
 
-*Bus rules.* A transaction starts in the cycle in which RW leaves 0, or in the cycle after a READY if RW is not 0 then. A, RW, SIZE, SPACE and written data stay the same until READY, and a transaction is never abandoned. READY may depend on RW, A, SIZE and SPACE within the cycle: none of them depends on READY. The CPU takes read data, and memory takes written data, at the clock edge that ends the READY cycle. RW is 0 while HLDA is +, and from the first clock edge of a reset, which is the one thing that can cut a transaction short.
+*Bus rules.* A transaction starts in the cycle in which RW leaves 0, or in the cycle after a READY if RW is not 0 then. A, RW, SIZE, SPACE and written data stay the same until READY, and a transaction is never abandoned. READY may depend on RW, A, SIZE and SPACE within the cycle: none of them depends on READY. The CPU takes read data, and memory takes written data, at the clock edge that ends the READY cycle. RW is 0 while LENT is + and no other chip drives it, and from the first clock edge of a reset, which is the one thing that can cut a transaction short.
 
 **Parts.** `core/fetch`, `decode`, `execute`, `memory`, `writeback` are the stages, with the registers `core/fetchDecode`, `decodeExecute`, `executeMemory` and `memoryWriteback` between them. `core/registers`, `special`, `predictor`, `hazards` and `control` serve all of them. Beside the core sit `icache`, `dcache` and `bus`. The cache memories are the only macros; `T18.CreateMacro(node)` supplies their behaviour and returns null for other nodes.
 
@@ -125,11 +129,11 @@ Five stages: Fetch, Decode, Execute, Memory, Writeback. Every instruction passes
 | A word in two pages | 2 to look up both frames, then two accesses of one tryte. SWP reads two and writes two |
 | Refused | the trap is taken in the cycle of the look-up |
 
-HOLD and interrupts do not come between the steps of one fetch. A fetch that is refused goes before an interrupt that waits, because no instruction reaches Decode. The cycles of a look-up count as waiting for instructions or data, those of a refused fetch as a trap.
+STOP and interrupts do not come between the steps of one fetch. A loan can: the look-up needs no bus, and the read after it waits. A fetch that is refused goes before an interrupt that waits, because no instruction reaches Decode. The cycles of a look-up count as waiting for instructions or data, those of a refused fetch as a trap.
 
 **Caches** (CFG trits 3 and 4). One for instructions, one for data. Each has three banks like main memory, with one data tryte and one tag tryte per entry (8 address trits plus valid). There are two sizes, chosen when the circuit is built; programs cannot tell them apart except by the time they take.
 
-| | small (the default) | large (`CpuOptions.LargeCache`) |
+| | small (`CpuOptions.LargeCache` false) | large (the default) |
 |---|---|---|
 | Entries per bank, trytes per cache | 243, 729 | 729, 2,187 |
 | Bank, entry, tag | trit 0, trits 5..1, trits 13..6 | trit 0, trits 6..1, trits 14..7 |
@@ -152,15 +156,15 @@ With both sizes all trytes needed must hit. A miss runs one bus transaction for 
 | Multiply, divide | 20 cycles in Execute; divide by zero traps after 2 |
 | PIPE off | Fetch starts only when the pipeline is empty |
 
-**Hand-over.** With HOLD at +, Fetch stops; when the pipeline is empty HLDA goes to + and stays there. In that state the architectural registers can be read or replaced through a map from names to register paths (`T18.Registers`), so the fast engine and the gates can take turns. `T18.Store(simulator, cpuPath, state)` and `T18.Load(simulator, cpuPath, state)` do it for a whole `CpuState`, including HALTED. After a `Load` following any change of memory, hold CFLUSH at + for one cycle before releasing HOLD.
+**Hand-over.** With STOP at +, Fetch stops; when the pipeline is empty and no other chip has the bus, STOPPED goes to + and stays there. In that state the architectural registers can be read or replaced through a map from names to register paths (`T18.Registers`), so the fast engine and the gates can take turns. `T18.Store(simulator, cpuPath, state)` and `T18.Load(simulator, cpuPath, state)` do it for a whole `CpuState`, including HALTED. After a `Load` following any change of memory, hold CFLUSH at + for one cycle before releasing STOP.
 
-While HLDA is + the processor lets go of A, RW and SIZE; resistors pull them to 0. SPACE stays at +, which means memory. Four may ask for the bus, in a chain: the debug connector J2, where the engines sit, the disk controller U12, the network controller U16 and the block mover U19. The processor's HOLD is + when one of them asks. J2 gets its HLDA only when none of the chips has the bus: a burst that has begun runs to its end first (at most 541 cycles at eight wait states), and while J2 asks, no chip begins a new one. So a hand-over in the middle of a transfer finds the pipeline empty and no transaction under way, and the registers of the three go over like those of the other chips.
+While LENT is + the processor lets go of A, RW and SIZE; resistors pull them to 0. SPACE stays at +, which means memory. Three chips may ask for the bus, in a chain: the disk controller U12, the network controller U16 and the block mover U19. The processor's HOLD is + when one of them asks, and the part `bus` answers alone: the pipeline goes on until Fetch or Memory needs the bus. The flip-flop `open` in its part `lending` remembers that Memory has begun something and is not done, which keeps the two halves of SWP together. The engines sit at the debug connector J2 with STOP and STOPPED. They get their answer only when none of the chips has the bus: a burst that has begun runs to its end first (at most 541 cycles at eight wait states), and while STOP is +, no chip begins a new one. So a hand-over in the middle of a transfer finds the pipeline empty and no transaction under way, and the registers of the three go over like those of the other chips.
 
 A debugger must not wait for that, because the instructions in the pipeline would run. `GateEngine.Rewind()` takes the state from before the oldest unfinished instruction out of the circuit in the middle of a cycle, without a clock edge. An instruction whose effect outside of the CPU has happened (a store, CALL, IN or OUT in Writeback, an IN in Memory that has its answer) counts as finished, and so do older ones.
 
 **Watching.** `new PipelineView(simulator, cpuPath).Read()` returns a `PipelineSnapshot`: what each stage holds, stalls, forwarding, predictions, cache and bus activity. `PipelineCounters` adds snapshots up.
 
-**Options** fixed when the circuit is built: `CpuOptions.FastAdder` picks `Adders.Select`, `CpuOptions.LargeCache` the large caches. `CpuOptions.EveryGate` builds the video controller and the memory chips of gates instead of macros. The three are independent, so there are eight boards and four processors. Modules that differ get `Fast`, `Large`, `EveryGate` or several of them, in this order, behind their name (`T18FastLarge`, `TERN1Large`, `TERN1EveryGate`, `CacheBankLarge`). The fast engine must reckon with the same caches: `Computer.LargeCache` has to agree with the design, and `GateEngine.Load` refuses a computer where it does not.
+**Options** fixed when the circuit is built: `CpuOptions.FastAdder` picks `Adders.Select`, `CpuOptions.LargeCache` the size of the caches. `CpuOptions.EveryGate` builds the video controller and the memory chips of gates instead of macros. `CpuOptions.LargeGuard` gives the page guard 81 entries in memory cells (`GuardSram`). The four are independent, so there are sixteen boards and eight processors. Modules that differ get `Fast`, `Small`, `Guard`, `EveryGate` or several of them, in this order, behind their name (`T18FastSmall`, `TERN1Small`, `TERN1EveryGate`, `CacheBankSmall`). Until 2027-01-01 the small caches were the default, and the others had `Large` in their names. The fast engine must reckon with the same caches: `Computer.LargeCache` has to agree with the design, and `GateEngine.Load` refuses a computer where it does not.
 
 ## 5. The board (`src/TernarySim.Hardware/Board`)
 
@@ -180,7 +184,7 @@ Chips, all built from cells unless marked (m) for macro:
 | U11 | keyboard and mouse port (interrupt lines 1 and 3) | queue with two pointers and a counter, place of the mouse, two counters that a read sets back. Macros: `keys`, the things on the desk, and the 243 cells of the queue |
 | U12 | disk controller (interrupt line 2) | counting registers, checks, bus master with bursts of 27 moves. The disk with a buffer for one sector (`platter`) is a macro |
 | U13 | host bridge (ports 63 and 64, interrupt line 4) | address register, detector for the word 1, flip-flop for the interrupt pulse. The folder behind it (m) carries out the request |
-| U14 | sound and system port | three oscillators, noise, mixer with one output wire SPEAKER, POST and power registers. Random numbers, clock setting and log (`outside`) are a macro |
+| U14 | sound and system port | three oscillators with an envelope each, noise, two mixers with an output wire each (LEFT, RIGHT), POST and power registers. Random numbers, clock setting and log (`outside`) are a macro |
 | U15 | serial port (ports 86 to 94, interrupt line 5) | sender, receiver, queue of three trytes. Its socket J9 (m) is the only macro: there the wire leaves the simulation |
 | U16 | network controller (ports 104 to 112, interrupt line 6) | sender, receiver, check, address filter, ring of three places. It copies frames over the bus like U12. Macros: its frame memory, and its socket J7 |
 | U17 | counters (ports 116 to 121, interrupt line 7) | settings, edge finder, count and pulse for each of three counters; a ring through which each can count the ends of the one before |
@@ -188,6 +192,8 @@ Chips, all built from cells unless marked (m) for macro:
 | U19 | block mover (ports -13 to -5, interrupt line 10 when asked for) | two address pointers, tryte and row counters, buffer of three trytes and its comparison with what comes in, bus request; drives A, RW and SIZE like U1, U12 and U16 |
 | U23 | clock and calendar (ports 68 to 76, interrupt line 9) | divider by 5,000,000, seven counters with carries, table of month ends, leap years, alarm with one comparison. Its receiver (m) brings the time of the host |
 | U25 | math chip (ports 144 to 148, interrupt line 11 when asked for) | registers A, B, RESULT; one adder, one shifter and a finder for the first trit, used by all orders; a sequencer of nine steps. Without POWER, from the switch SW4, it is an empty socket |
+| U27 | binary coprocessor (ports 131 to 139) | registers A, B and UPPER with 32 bits, a ternary register for numbers on their way in and out; one binary adder whose carries are trits, one ternary adder; four steps of CRC-32 in a row; a sequencer of six phases |
+| U26 | bus watcher (ports 149 to 156, interrupt line 12) | a listener on A, SIZE, RW, SPACE, READY, LENT, CODE, RETIRE and HALTED; three places with two sign finders each; the first hit; nine counters |
 | | DIP switches, LEDs | CFG, wait states, power of U25 (SW4) |
 | | filter parts | 100 nF at every chip, bulk electrolytics, bus pull-to-zero resistors, regulators |
 
@@ -195,7 +201,7 @@ With `CpuOptions.EveryGate` U4 to U8 and U20 to U22 are the modules `RamChip`, `
 
 Buses are shared wires with tri-state drivers. The instance names in the module `TERN1` are the references in lower case: `u1`..`u25`, `x1`, `sw1` (CFG), `sw2` (wait states), `sw3` (reset), `sw4` (math chip), `d1`..`d3` (power, disk, HLT), `rn1`..`rn6`, `vr1`, `vr2`, `j1`, `j2`, `j5`..`j9`. The two bypass capacitors of chip n are `cn1` (+5 V to 0) and `cn2` (0 to -5 V). With carry-select adders the module is called `TERN1Fast`.
 
-Top-level inputs: CLK (the crystal's wave), RST (the button), HOLD, CFG(5), WAITS(2) = wait states - 4, MATH (+ power for U25). Outputs: HLDA, HALTED, RETIRE. A host request gives CFLUSH in the cycle whose clock edge changes RAM; U12, U16 and U19 in all cycles of their writes.
+Top-level inputs: CLK (the crystal's wave), RST (the button), STOP, CFG(5), WAITS(2) = wait states - 4, MATH (+ power for U25). Outputs: STOPPED, HALTED, RETIRE. A host request gives CFLUSH in the cycle whose clock edge changes RAM; U12, U16 and U19 give CDROP in all cycles of their writes.
 
 ## 6. Three ways to run
 

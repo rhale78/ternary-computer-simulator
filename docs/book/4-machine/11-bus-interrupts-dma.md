@@ -98,6 +98,8 @@ A device owns nine ports: **port = 9k + r**, k the device number, r from −4 to
 | 14 | second interrupt controller | U24 | | 126 PENDING, 127 ENABLE, 128 CURRENT |
 | 15 | nobody yet | | | 131 to 139 |
 | 16 | math chip | U25 | 11 | 144 to 148 |
+| 15 | binary coprocessor | U27 | none | 131 to 139 |
+| 17 | bus watcher | U26 | 12 | 149 to 156 |
 
 Ports are never cached: reading the keyboard DATA port takes an event out of the queue, so reading twice gives two different answers. `IN` and `OUT` need mode − or 0 (chapter 7).
 
@@ -158,9 +160,9 @@ COUNT runs 6, 5, 4, 3, 2, 1. In the cycle with COUNT = 1, TICK is + (cycles 14, 
 
 ## DMA: the block mover U19
 
-Copying 20,000 trytes with a loop of LD and ST is slow and keeps the processor busy. **DMA** (direct memory access) lets a chip do it alone. U19 asks for the bus (`HOLD`), the processor finishes its transaction and answers (`HLDA`), and U19 puts out addresses itself.
+Copying 20,000 trytes with a loop of LD and ST is slow and keeps the processor busy. **DMA** (direct memory access) lets a chip do it alone. U19 asks for the bus (`HOLD`), the processor finishes the transaction that is under way and answers (`HLDA`), and U19 puts out addresses itself. The program does not stop for that: it goes on with what the caches hold, until it needs the bus.
 
-U19 is not the only chip that does this. Four chips want the bus besides the processor: the debug connector J2, the disk controller U12, the network controller U16 and the block mover U19, and they stand in a chain in this order of priority: J2, U12, U16, U19. The disk is before the mover, because a disk cannot wait as easily as a copy in memory. Whoever is nearer to J2 goes first, and a burst that has begun is never cut off. All three chips use the same part, `master`, in their circuits.
+U19 is not the only chip that does this. Three chips want the bus besides the processor: the disk controller U12, the network controller U16 and the block mover U19, and they stand in a chain in this order of priority. The disk is before the mover, because a disk cannot wait as easily as a copy in memory. Whoever stands farther from the processor goes first, and a burst that has begun is never cut off. All three chips use the same part, `master`, in their circuits.
 
 ![Hand-over of the bus (captured data)](schematics/wave-bus-handover.svg)
 
@@ -169,20 +171,19 @@ This is the gate-level board at two wait states copying seven trytes from 2,000 
 ```
 cyc | HOLD HLDA OWNS | RW SIZE SPACE READY |    A
  36 |  -    -    -   | -   0    -     -    |   -9   the start signal, OUT -9
- 39 |  +    -    -   | 0   +    +     -    | 1018   U19 asks
- 40 |  +    -    -   | +   0    -     -    |   -9   the processor finishes: IN from STATUS
- 44 |  +    +    -   | 0   0    +     -    |    0   it lets go; nobody drives A
- 45 |  +    +    +   | 0   -    +     -    | 2000   U19 drives A, RW is still 0
- 46 |  +    +    +   | +   -    +     -    | 2000   one tryte: 7 is two threes and one
- 49 |  +    +    +   | -   -    +     -    | 3000   and there it goes
- 52 |  +    +    +   | +   +    +     -    | 2001   three trytes
- 63 |  +    +    +   | -   +    +     +    | 3004   the last write
- 64 |  -    -    -   | +   +    +     -    | 1018   the processor goes on
+ 38 |  -    -    -   | -   0    -     +    |   -9   its last cycle
+ 39 |  +    +    -   | 0   0    +     -    |    0   U19 asks and gets it at once; nobody drives A
+ 40 |  +    +    +   | 0   -    +     -    | 2000   U19 drives A, RW is still 0
+ 41 |  +    +    +   | +   -    +     -    | 2000   one tryte: 7 is two threes and one
+ 44 |  +    +    +   | -   -    +     -    | 3000   and there it goes
+ 47 |  +    +    +   | +   +    +     -    | 2001   three trytes
+ 58 |  +    +    +   | -   +    +     +    | 3004   the last write
+ 59 |  -    -    -   | +   0    -     -    |   -9   the processor goes on: IN from STATUS
 ```
 
-* **Cycle 44 belongs to nobody.** One chip lets go in one cycle and the other starts in the next, so two drivers never meet on a wire (the tests look at `HasConflict` in every cycle).
+* **Cycle 39 belongs to nobody.** One chip lets go in one cycle and the other starts in the next, so two drivers never meet on a wire (the tests look at `HasConflict` in every cycle).
 * **The part that is over goes first.** 7 = 1 + 3 + 3: one tryte first, then moves of three trytes, whatever the address: the memory controller finds three neighbours in three banks, so there are no aligned addresses to look for.
-* **Taking turns.** After 27 moves U19 lets go for 27 cycles and then asks again (the disk lets go for 162, six times as long, because its transfers are long, and a program that counts keeps two thirds of its speed while the disk loads). The processor goes on in the pauses and hears interrupts then. The longest time without the bus is 217 cycles at two wait states (43 µs). The pause counts only while the processor really has the bus, so three busy chips still leave it its share.
+* **Taking turns.** After 27 moves U19 lets go for 27 cycles and then asks again (the disk lets go for 81, three times as long, because its transfers are long, and even a program without caches keeps half of its speed while the disk loads; when the processor sleeps, a sector goes in one piece). In the pauses the processor fetches and stores what it could not meanwhile. A loop that lies in the cache and works in registers does not even notice the bursts: beside a long copy it keeps 99.9 % of its speed. The longest time without the bus is 217 cycles at two wait states (43 µs). The pause counts only while the processor really has the bus, so three busy chips still leave it its share.
 
 ### Registers of U19 (port base −9)
 
@@ -205,7 +206,7 @@ The first three trits of CONTROL each answer one question (which way, what is on
 3. A mouse click and a timer tick arrive in the same cycle. Which vector does the processor take first? Is the other one lost?
 4. (College) Show that `next = request OR (pending AND NOT acknowledge)` never loses a pulse, by checking the four cases of (request, acknowledge) with pending = + and pending = −.
 5. (College) The block mover copies upward with three-tryte moves. How many moves are needed for 20,000 trytes, and how many pauses of 27 cycles?
-6. (College) Why do tri-state buffers and "cycle 44 belongs to nobody" go together?
+6. (College) Why do tri-state buffers and "cycle 39 belongs to nobody" go together?
 
 ## Answers
 

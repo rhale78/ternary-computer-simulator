@@ -49,7 +49,7 @@ union cell *do_shell_value(union cell *sp)
     out_flush();
     result = *line ? system(line) : spawnl(P_WAIT, shell ? shell : "C:\\COMMAND.EXE", "COMMAND", NULL);
     screen_again();
-    if (result == E_NOTFOUND || result == E_NOMEM) {
+    if (result == E_NOTFOUND || result == E_NOMEM || result == E_MANYPROG) {
         failf("I cannot start COMMAND.EXE: %s", strerror(result));
     }
     text_drop(sp->text);

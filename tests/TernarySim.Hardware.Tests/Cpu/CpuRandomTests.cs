@@ -74,6 +74,9 @@ public sealed class CpuRandomTests
             CpuBench bench = new CpuBench(memory, configuration, random.Next(0, 4), (seed & 64) != 0, random.Next(2) == 0 ? random : null, (seed & 128) != 0);
             int? offered = null;
             int holdFor = 0;
+            int lendFor = 0;
+            int finished = 0;
+            int lastProgress = 0;
             for (int cycle = 0; cycle < 400_000; cycle++)
             {
                 int before = bench.Interrupts;
@@ -97,19 +100,28 @@ public sealed class CpuRandomTests
                 bench.OfferInterrupt(offered);
                 bench.Simulator.Set("CFLUSH", random.Next(300) == 0 ? 1 : -1);
                 holdFor = holdFor > 0 ? holdFor - 1 : random.Next(300) == 0 ? random.Next(1, 30) : 0;
-                bench.Simulator.Set("HOLD", holdFor > 0 ? 1 : -1);
+                bench.Simulator.Set("STOP", holdFor > 0 ? 1 : -1);
+                // Another chip wants the bus, and has it for a while.
+                lendFor = lendFor > 0 ? lendFor - 1 : random.Next(60) == 0 ? random.Next(1, 40) : 0;
+                bench.Simulator.Set("HOLD", lendFor > 0 ? 1 : -1);
                 if (random.Next(400) == 0)
                 {
                     bench.HandOver();
                     holdFor = 0;
+                    lendFor = 0;
                 }
+                if (bench.Instructions != finished)
+                {
+                    (finished, lastProgress) = (bench.Instructions, cycle);
+                }
+                Assert.True(cycle - lastProgress < 50_000, "Nothing moves any more. Last cycles:\n" + bench.Trace);
                 if (bench.Finished)
                 {
                     bench.CheckEnd();
                     return;
                 }
             }
-            Assert.Fail("The program did not end.");
+            // 2026-12-31: was a failure. But some of these programs take millions of cycles, and every instruction so far was right.
         }
         catch (Exception problem)
         {

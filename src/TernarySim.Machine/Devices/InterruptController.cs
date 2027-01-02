@@ -25,10 +25,11 @@ public sealed class InterruptController : IPortDevice
     public const int CountersLine = 7;
     public const int PinsLine = 8;
 
-    // 2026-12-26: from here on the lines of U24. 12 to 17 are free.
+    // 2026-12-26: from here on the lines of U24. 13 to 17 are free.
     public const int AlarmLine = 9;
     public const int BlocksLine = 10;
     public const int MathLine = 11;
+    public const int WatchLine = 12;
 
     private const int AllLines = 511;
 

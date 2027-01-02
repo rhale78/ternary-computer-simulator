@@ -14,10 +14,10 @@ public sealed class ChaosProgram
 
     private static readonly Op[] Alu =
     [
-        Op.Mov, Op.Add, Op.Sub, Op.Adc, Op.Sbb, Op.Cmp, Op.Neg, Op.Abs, Op.Sgn, Op.And, Op.Or, Op.Xor, Op.Msk, Op.Shl, Op.Shr, Op.Rol, Op.Nti, Op.Pti, Op.Cns, Op.Daa, Op.Das, Op.Set, Op.Mfs,
+        Op.Mov, Op.Add, Op.Sub, Op.Adc, Op.Sbb, Op.Cmp, Op.Neg, Op.Abs, Op.Sgn, Op.And, Op.Or, Op.Xor, Op.Msk, Op.Shl, Op.Shr, Op.Rol, Op.Nti, Op.Pti, Op.Cns, Op.Dot, Op.Daa, Op.Das, Op.Set, Op.Mfs,
     ];
 
-    private static readonly Op[] Slow = [Op.Mul, Op.Mulh, Op.Div, Op.Mod];
+    private static readonly Op[] Slow = [Op.Mul, Op.Mulh, Op.Div, Op.Mod, Op.Mulw, Op.Divm];
 
     private static readonly Op[] Memory =
     [
@@ -63,7 +63,7 @@ public sealed class ChaosProgram
     public TestMemory Image { get; } = new TestMemory();
 
     /// <summary>A processor state from which anything can go on: PC somewhere in the ROM, even in the middle of an instruction.</summary>
-    public CpuState AnyState(int configuration)
+    public CpuState AnyState(int configuration, bool largeGuard = false)
     {
         CpuState state = new CpuState
         {
@@ -77,6 +77,7 @@ public sealed class ChaosProgram
             Scratch0 = AnyWord(),
             Scratch1 = AnyWord(),
         };
+        state.BuildGuard(largeGuard);
         // Some pages stand here several times, so they may come into two groups with different rights.
         int turn = T3.GetTrit(state.Cause, 0) + 1;
         foreach (int place in Places)
@@ -85,13 +86,13 @@ public sealed class ChaosProgram
             if (right >= 0)
             {
                 int page = T3.Shr(place, 6);
-                state.Guard[(9 * turn) + page - T3.Shl(T3.Shr(page, 2), 2) + 4] = (729 * page) + right;
+                state.Guard[(state.GuardSets * turn) + state.GuardSetOf(page)] = (729 * page) + right;
                 turn = (turn + 1) % 3;
             }
         }
         state.GuardNext = turn - 1;
         state.Frame = _random.Next(-265_720, 265_721);
-        for (int i = 0; i < CpuState.GuardEntries; i++)
+        for (int i = 0; i < 3 * state.GuardSets; i++)
         {
             // Mostly the frames of the places, each page at its own or at that of another one.
             int place = Places[_random.Next(Places.Length)];
@@ -105,7 +106,7 @@ public sealed class ChaosProgram
             int first = T3.Shr(state.Pc, 6);
             for (int page = first - 1; page <= first + 1; page++)
             {
-                int entry = (9 * _random.Next(3)) + T3.Mask(page, 4) + 4;
+                int entry = (state.GuardSets * _random.Next(3)) + state.GuardSetOf(page);
                 (state.Guard[entry], state.Frames[entry]) = (729 * page, T3.Shr(CodeAddress(), 6));
             }
         }

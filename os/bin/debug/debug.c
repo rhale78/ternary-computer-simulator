@@ -225,6 +225,9 @@ static void load(const char *name)
     here = entry;
     printf("  %s: %d trytes at BASE = %d, starts at ENTRY = %d,\n", path, size, base, entry);
     printf("  code %d, variables %d, stack %d\n", header[7], bss, header[5]);
+    if ((char)header[11]) {
+        printf("  It uses shared libraries: calls that leave it show no right address here\n");
+    }
 }
 
 static void help(void)

@@ -302,6 +302,11 @@ export class Simulator {
       }
       return () => give(toLevel(this.inputs.get(part.id)!));
     }
+    if (part.type === 'frompin') {
+      // Not one of INPUTS: neither the user nor the file sets it, but the computer.
+      this.inputs.set(part.id, before?.inputs.get(part.id) ?? 0);
+      return () => give(toLevel(this.inputs.get(part.id)!));
+    }
     if (part.type === 'level') {
       return () => give(toLevel(part.value ?? 0));
     }

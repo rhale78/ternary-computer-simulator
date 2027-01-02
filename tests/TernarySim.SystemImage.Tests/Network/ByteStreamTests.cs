@@ -100,17 +100,20 @@ public sealed class ByteStreamTests
         Assert.Equal("2 ab -16 -7 -7 -16 -16", shown);
     }
 
-    /// <summary>A datagram can be longer than a block of a stream.</summary>
+    /// <summary>
+    /// The longest block that a datagram can carry has room, whatever the two have agreed on.
+    /// 2027-01-01: blocks ended at 243 trytes before, and this was a test that a longer one is not taken.
+    /// </summary>
     [Fact]
-    public void ABlockThatIsTooLongIsNotTaken()
+    public void ABlockThatFillsTheDatagramHasRoom()
     {
         string shown = Talk("""
-            struct netmsg *m = &s.in;
+            struct netmsg *m = s.in;
             int check;
             m->station = s.station;
             m->port = s.port;
-            m->length = 5 + 244;
-            memset(m->data, 1, 300);
+            m->length = 5 + 354;
+            memset(m->data, 1, NET_DATA);
             m->data[0] = 4;
             m->data[1] = s.id;
             m->data[2] = 0;
@@ -119,12 +122,11 @@ public sealed class ByteStreamTests
             m->data[3] = check;
             m->data[4] = check >> 9;
             dos_netsend(s.handle, m);
-            stream_puts(&s, "ok");
             """, """
             int n = stream_read(&s, b, 3000);
-            printf("%d %d", n, b[0]);
+            printf("%d %d %d %d %d", n, b[0], b[353], s.loose_have, s.loose_taken);
             """);
-        Assert.Equal("2 111", shown);
+        Assert.Equal("354 1 1 0 0", shown);
     }
 
     private static readonly int[] Sizes = [0, 1, 6, 7, 8, 419, 420, 421, 5000];
@@ -136,7 +138,7 @@ public sealed class ByteStreamTests
     }
 
     [Fact]
-    public void NetCopyBothWays_AndBytesTakeLessOfTheWire()
+    public void NetCopyBothWays()
     {
         short[] any = [.. Enumerable.Range(0, 5000).Select(i => (short)((i * 71 % 19683) - 9841))];
         NetworkGroup group = new(ShellSystem.Boot(volume =>
@@ -150,13 +152,6 @@ public sealed class ByteStreamTests
         group.Stations[0].Session.Type("net share c:\\t /w\n");
         group.Expect(1, "Ctrl+C ends it");
         group.Run(2, @"net copy 1:*.* c:\t", 2_000_000_000);
-        long before = group.Carried;
-        group.Run(2, @"net copy 1:b5000 c:\t");
-        long bytes = group.Carried - before;
-        before = group.Carried;
-        group.Run(2, @"net copy 1:any c:\t");
-        long trytes = group.Carried - before;
-        Assert.True(bytes < trytes * 0.75, $"{bytes} frames for bytes, {trytes} for trytes");
         group.Run(2, @"md c:\u");
         group.Run(2, @"copy c:\t\*.* c:\u");
         Assert.DoesNotContain("says", group.Run(2, @"net copy c:\u\b5000 1:put"));
@@ -257,9 +252,49 @@ public sealed class ByteStreamTests
         Assert.Equal("hello", group.Stations[0].CheckedVolume().ReadText(@"C:\T\N.TXT"));
     }
 
-    /// <summary>The size is only what the other side says, and damaged contents never become a file.</summary>
+    /// <summary>NET COPY from 2026-12-25 to 2026-12-31 asked for packed bytes and sent them.</summary>
     [Fact]
-    public void DamagedContentsLeaveTheOldFile()
+    public void AClientThatPacksBytesIsStillServed()
+    {
+        const string Packing = """
+            #include <stdio.h>
+            #include <string.h>
+            #include <net.h>
+            static struct stream s;
+            static char line[243], a[3000];
+            int main(void)
+            {
+                int n, all = 0;
+                stream_open(&s, 1, 5);
+                stream_puts(&s, "GET\tB.TXT\tB\n");
+                stream_gets(&s, line, 243);
+                printf("%s ", line);
+                while ((n = stream_read_bytes(&s, a + all, 420)) > 0) all += n;
+                printf("%d %.5s ", all, a);
+                stream_close(&s);
+                stream_open(&s, 1, 5);
+                stream_puts(&s, "PUTB\t\tN.TXT\n");
+                stream_gets(&s, line, 243);
+                printf("%s ", line);
+                stream_write_bytes(&s, a, all);
+                stream_end(&s);
+                stream_gets(&s, line, 243);
+                printf("%s.", line);
+                stream_close(&s);
+                return 0;
+            }
+            """;
+        string text = "below" + new string('x', 1000);
+        NetworkGroup group = new(ShellSystem.Boot((@"C:\T\B.TXT", text)), ShellSystem.Boot((@"C:\BIN\PACKING.EXE", Packing)));
+        group.Stations[0].Session.Type("net share c:\\t /w\n");
+        group.Expect(1, "Ctrl+C ends it");
+        Assert.Equal("OK 1005 B 1005 below OK OK .", string.Join(' ', group.Run(2, "packing").Split(' ', StringSplitOptions.RemoveEmptyEntries)));
+        Assert.Equal(text, group.Stations[0].CheckedVolume().ReadText(@"C:\T\N.TXT"));
+    }
+
+    /// <summary>The size is only what the other side says, and half of the contents never becomes a file.</summary>
+    [Fact]
+    public void ContentsThatBreakOffLeaveTheOldFile()
     {
         const string Rude = """
             #include <stdio.h>
@@ -270,12 +305,13 @@ public sealed class ByteStreamTests
             static char line[243];
             int main(void)
             {
-                static const char bad[] = { 'O', 'K', '\t', '9', '\t', 'B', '\n', -2, 'a', 'b', 5, 1, 1, 1, 1, 5 };
                 int port = dos_netopen(5);
                 printf("ready\n");
                 while (stream_accept(&s, port, -1) == 1) {
                     stream_gets(&s, line, 243);
-                    stream_write(&s, bad, sizeof(bad));
+                    stream_puts(&s, "OK\t9\nabcd");
+                    stream_flush(&s);
+                    stream_abort(&s);
                     stream_close(&s);
                 }
                 return 0;
@@ -284,7 +320,7 @@ public sealed class ByteStreamTests
         NetworkGroup group = new(ShellSystem.Boot((@"C:\BIN\RUDE.EXE", Rude)), ShellSystem.Boot((@"C:\T\X.TXT", "old")));
         group.Stations[0].Session.Type("rude\n");
         group.Expect(1, "ready");
-        Assert.Contains("damaged", group.Run(2, @"net copy 1:x.txt c:\t"));
+        Assert.Contains("Station 1 does not answer", group.Run(2, @"net copy 1:x.txt c:\t"));
         Assert.Equal("old", group.Stations[1].CheckedVolume().ReadText(@"C:\T\X.TXT"));
         Assert.Single(group.Stations[1].CheckedVolume().List(@"C:\T"));
     }

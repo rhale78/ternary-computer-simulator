@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigation } from '../app/navigation';
+import { changeSettings, useSettings } from '../app/settings';
 import { PaneActions } from '../app/Workspace';
 import { Button, Toggle } from '../design';
 import { perform } from '../lessons/run';
@@ -8,7 +9,8 @@ import type { Trit } from '../net/protocol';
 import { useBlocks, useMachine } from '../net/stores';
 import { Bank } from './Bank';
 import { Counters } from './Counters';
-import { add, BANK, CONTACTS, moved, type Outside, type Sample } from './model';
+import { PAD_PINS } from './gamepad';
+import { add, BANK, CONTACTS, moved, pinName, type Outside, type Sample } from './model';
 import './pins.css';
 
 /** What the strips show: so many seconds at the clock that was set, but never less than a few cycles. */
@@ -27,6 +29,7 @@ export default function PinsView() {
   const powered = useMachine((state) => state.status?.powered ?? true);
   const clockHz = useMachine((state) => state.status?.clockHz ?? 0);
   const [springs, setSprings] = useState(false);
+  const gamepad = useSettings((state) => state.gamepad);
   const span = Math.max(FEWEST_CYCLES, SECONDS * (clockHz > 0 ? clockHz : NOMINAL_HZ));
   const samples = useSamples(span);
 
@@ -81,6 +84,7 @@ export default function PinsView() {
       <div className="on-board pins-bench">
         <div className="pins-tools">
           <Toggle label="Switches spring back" checked={springs} onChange={setSprings} />
+          <Toggle label="Gamepad on bank B" checked={gamepad} onChange={(on) => changeSettings({ gamepad: on })} />
           <Button size="s" disabled={viewer || !outside?.some((level) => level !== null)} onClick={() => connection.send({ t: 'pins', levels: new Array(CONTACTS).fill(null) })}>
             Take all wires off
           </Button>
@@ -90,6 +94,19 @@ export default function PinsView() {
               : 'A switch stays where you put it. With no wire, an input is pulled to 0.'}
           </p>
         </div>
+        {gamepad && (
+          <div className="pins-pad">
+            <p>Plug a gamepad into your computer and press one of its buttons. Until then the browser does not say that it is there.</p>
+            <dl>
+              {PAD_PINS.map((what, i) => (
+                <div key={what}>
+                  <dt>{pinName(BANK + i)}</dt>
+                  <dd>{what}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
         <div className="pins-banks">
           <Bank first={0} registers={devices?.pins.banks[0]} outside={outside} springs={springs} disabled={viewer} onMove={move} />
           <Bank first={BANK} registers={devices?.pins.banks[1]} outside={outside} springs={springs} disabled={viewer} onMove={move} />

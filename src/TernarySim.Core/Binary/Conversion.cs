@@ -51,7 +51,7 @@ public static class Conversion
             return FileForm.Trits;
         }
         string extension = Path.GetExtension(name).ToUpperInvariant();
-        if (extension is ".EXE" or ".PIC" or ".PAK" && file.Length % 2 == 0)
+        if (extension is ".EXE" or ".LIB" or ".PIC" or ".PAK" && file.Length % 2 == 0)
         {
             return FileForm.Trytes;
         }

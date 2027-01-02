@@ -25,11 +25,11 @@ internal static partial class PinTexts
         ["REG"] = "Which of the nine ports of this chip is meant, from -4 to 4: a copy of the two lowest address trits, made by U2.",
         ["SELECT"] = "+ while the processor uses a port of this chip. U2 finds that out from the address. At - the chip takes no notice of the bus.",
         ["IRQ"] = "Interrupt request: + when this chip wants the attention of the processor. It goes to an interrupt controller.",
-        ["FLUSH"] = "+ while this chip writes into memory. The caches of the processor must then forget their copies. It goes to U2.",
-        ["HOLD_IN"] = "+ when somebody nearer to the connector J2 asks for the bus. The chip passes the wish on through HOLD_OUT.",
+        ["DROP"] = "+ while this chip writes into memory. The processor then reads the address along, and its caches drop these trytes. It goes to U2.",
+        ["HOLD_IN"] = "+ when a chip farther from the processor asks for the bus. This one passes the wish on through HOLD_OUT. At U12 nobody is farther away, and the pin is tied to -.",
         ["HOLD_OUT"] = "+ asks for the bus: for this chip itself, or because HOLD_IN is +. It leads towards the processor.",
         ["HLDA_IN"] = "The answer to HOLD_OUT: + when the processor has let go of the bus and no chip between here and the processor is using it.",
-        ["HLDA_OUT"] = "The answer passed on towards J2: + when the bus is free and this chip does not use it either.",
+        ["HLDA_OUT"] = "The answer passed on, away from the processor: + when the bus is free and this chip does not use it either.",
         ["LENT"] = "+ while the processor has let go of the bus, no matter for whom. The chip counts its pauses only while this is -.",
         ["ZERO"] = "0 V: the middle one of the three supply levels, and the return path of the current.",
         ["PLUS"] = "+5 V, the level of a +.",
@@ -40,8 +40,10 @@ internal static partial class PinTexts
         ["SYNC"] = "Keeps the monitor in step: 0 while a line is drawn, - in the pause at the end of a line, + in the pause at the end of a picture.",
         ["TX"] = "Outgoing wire, one trit after the other. The controller drives it, the socket passes it to the other computer.",
         ["RX"] = "Incoming wire, one trit after the other. The socket drives it with what the other computer sends.",
-        ["HLDA"] = "+ says that the bus is free: the pipeline is empty and nobody uses the wires. It answers HOLD.",
+        ["HLDA"] = "+ says that the processor has lent the bus. It answers HOLD.",
+        ["STOPPED"] = "+ when the processor stands still: the pipeline is empty and nobody uses the bus. It answers STOP.",
         ["HALTED"] = "+ while the processor sleeps after HLT. It lights the lamp D3. An interrupt wakes it.",
+        ["CODE"] = "+ while the processor reads an instruction. For a load or a store it is -. The Z80 had such a pin, too, and called it M1.",
         ["RETIRE"] = "+ in every cycle in which an instruction finishes. Counting them gives the number of instructions done.",
     };
 
@@ -115,7 +117,7 @@ internal static partial class PinTexts
     {
         ["CLK"] = "The wave of the crystal X1. The simulator steps it through -, 0, +, 0. U2 makes the clock of the board from it.",
         ["RST"] = "The reset button: + while it is pressed.",
-        ["HOLD"] = "+ asks the processor to stop between two instructions and to let go of the bus. It comes in at the debug connector J2.",
+        ["STOP"] = "+ asks the processor to stop between two instructions. It comes in at the debug connector J2.",
         ["CFG"] = "The five switches SW1, one trit each: pipelining, forwarding, prediction, instruction cache, data cache. + is on. Read during a reset.",
         ["WAITS"] = "The two switches SW2: extra cycles for each bus transaction, less 4. So -4 means none and 4 means eight.",
         ["MATH"] = "The switch SW4: + gives the math chip U25 its power, - makes its socket as good as empty.",
@@ -143,11 +145,12 @@ internal static partial class PinTexts
             ["BUTTON"] = "The reset button SW3: + while it is pressed. A resistor pulls it to - otherwise.",
             ["CLK"] = "The clock for all chips of the board: -, 0, +, 0, five million times a second. Every flip-flop takes its new value on the way to +.",
             ["RESET"] = "Reset for all chips: + while the button is pressed and for two more cycles.",
-            ["FLUSH_DISK"] = "+ while the disk controller U12 writes into memory.",
+            ["DROP_DISK"] = "+ while the disk controller U12 writes into memory.",
             ["FLUSH_HOST"] = "+ when the host bridge U13 may have written into memory.",
-            ["FLUSH_NETWORK"] = "+ while the network controller U16 writes into memory.",
-            ["FLUSH_BLOCKS"] = "+ while the block mover U19 writes into memory.",
-            ["CFLUSH"] = "+ empties both caches of the processor: when one of the four FLUSH pins is +, or during a reset.",
+            ["DROP_NETWORK"] = "+ while the network controller U16 writes into memory.",
+            ["DROP_BLOCKS"] = "+ while the block mover U19 writes into memory.",
+            ["CFLUSH"] = "+ empties both caches of the processor: when FLUSH_HOST is +, or during a reset.",
+            ["CDROP"] = "+ while U12, U16 or U19 writes: the caches of the processor drop the trytes at the address on the bus.",
             ["REG"] = "A strong copy of the two lowest address trits for all chips with ports. It says which of its nine ports is meant.",
             ["SEL_PINS"] = Wakes("the pins U18", "-4 to 4"),
             ["SEL_INTERRUPTS"] = Wakes("the interrupt controller U9", "5 to 13"),
@@ -166,6 +169,8 @@ internal static partial class PinTexts
             ["SEL_BLOCKS"] = Wakes("the block mover U19", "-13 to -5"),
             ["SEL_INTERRUPTS2"] = Wakes("the second interrupt controller U24", "122 to 130"),
             ["SEL_MATH"] = Wakes("the math chip U25", "140 to 148"),
+            ["SEL_WATCH"] = Wakes("the bus watcher U26", "149 to 157"),
+            ["SEL_BINARY"] = Wakes("the binary coprocessor U27", "131 to 139"),
             ["PORT_RW"] = "A strong copy of RW for all chips with ports. Without it every one of them would load the wire RW, and the memory would have to wait for that.",
         },
         ["MemoryController"] = new Dictionary<string, string>
@@ -209,6 +214,7 @@ internal static partial class PinTexts
         {
             ["IRQ"] = "+ for one cycle when a transfer has ended, also when an order was refused. This is interrupt line 2.",
             ["ACTIVE"] = "+ while a transfer runs. It lights the lamp D2 and the lamp of the drive.",
+            ["HALTED"] = "From the processor: + while it sleeps after HLT. Then nobody needs the bus, and the disk keeps it until the sector is over.",
         },
         ["HostBridge"] = new Dictionary<string, string>
         {
@@ -219,7 +225,8 @@ internal static partial class PinTexts
         {
             ["SEL_SOUND"] = "+ while the processor uses a port of the sound, 77 to 85. U2 drives it.",
             ["SEL_SYSTEM"] = "+ while the processor uses a system port, 95 to 103. U2 drives it.",
-            ["SPEAKER"] = "The sound, as quick steps of +, 0 and -. The loudspeaker is slow and hears only their average.",
+            ["LEFT"] = "The sound for the left loudspeaker, as quick steps of +, 0 and -. The loudspeaker is slow and hears only their average.",
+            ["RIGHT"] = "The same for the right loudspeaker.",
         },
         ["SerialPort"] = new Dictionary<string, string>
         {
@@ -291,6 +298,20 @@ internal static partial class PinTexts
             ["POWER"] = "From the switch SW4. At - the chip is as good as pulled out of its socket: it drives nothing, hears nothing and forgets everything.",
             ["DONE"] = "+ for one cycle when a result is there and the order asked for an interrupt. This is interrupt line 11.",
         },
+        ["BinaryChip"] = new Dictionary<string, string>
+        {
+            ["SELECT"] = "+ when a program uses one of the ports 131 to 139.",
+        },
+        ["BusWatcher"] = new Dictionary<string, string>
+        {
+            ["A"] = "The address on the bus. All other chips on it want to know whether they are meant; this one only reads along.",
+            ["SELECT"] = "+ when a program uses one of the ports 149 to 157.",
+            ["LENT"] = "+ while another chip than the processor has the bus. A transfer then does not count for the processor, but a watched place notices it.",
+            ["CODE"] = "From the processor: + while it reads an instruction.",
+            ["RETIRE"] = "From the processor: + in every cycle in which an instruction finishes.",
+            ["HALTED"] = "From the processor: + while it sleeps after HLT.",
+            ["IRQ"] = "+ while a watched place was touched, the program wants an interrupt for that, and nobody has acknowledged it. This is interrupt line 12.",
+        },
         ["XTAL_5M"] = new Dictionary<string, string>
         {
             ["A"] = "The end at XI of U2, where the wave goes into the clock circuit.",
@@ -324,9 +345,9 @@ internal static partial class PinTexts
         },
         ["J_DEBUG"] = new Dictionary<string, string>
         {
-            ["HOLD"] = "An instrument sets + here to stop the processor between two instructions. A resistor pulls it to - otherwise.",
+            ["STOP"] = "An instrument sets + here to stop the processor between two instructions. A resistor pulls it to - otherwise.",
         },
-        ["J_SPEAKER"] = new Dictionary<string, string> { ["SIGNAL"] = "The sound from U14, as quick steps of +, 0 and -. The loudspeaker hears their average." },
+        ["J_SPEAKER"] = new Dictionary<string, string> { ["LEFT"] = "The sound for the left side from U14, as quick steps of +, 0 and -. The loudspeaker hears their average.", ["RIGHT"] = "The same for the right side." },
         ["J_DRIVE"] = new Dictionary<string, string> { ["ACTIVE"] = "+ while a transfer runs. U12 drives it, and the lamp of the drive lights up." },
     };
 

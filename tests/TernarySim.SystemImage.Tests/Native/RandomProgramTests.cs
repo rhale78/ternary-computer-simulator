@@ -65,7 +65,7 @@ public class RandomProgramTests
                 9 => $"{Pick(["-", "~", "!", "(char)", "(trit)"])}({a})",
                 10 => $"({a} ? {b} : {Expression(depth - 1)})",
                 11 => $"({a} ?? {b} : {Expression(depth - 2)} : {Expression(depth - 2)})",
-                12 => $"__mulh({a}, {b})",
+                12 => $"{Pick(["__mulh", "__dot"])}({a}, {b})",
                 13 when _functions.Count > 0 => $"{Pick(_functions)}({a}, {b})",
                 _ => Place(depth),
             };

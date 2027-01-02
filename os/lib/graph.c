@@ -1,5 +1,6 @@
 /* graph.c - drawing in graphics mode. The picture is plain memory: one tryte per pixel, 243 in a row, or in fine
-   graphics three pixels per tryte, 648 in a row of 216 trytes. The fast loops for those are in fine.asm. */
+   graphics three pixels per tryte, 648 in a row of 216 trytes. The loops are in fine.asm and draw.asm, in assembly; here
+   everything is cut to the screen and prepared for them. */
 #include <graph.h>
 #include <dos.h>
 #include <stdio.h>
@@ -27,7 +28,7 @@ static int top;
 static int right = GR_WIDTH;               /* ... to just before here */
 static int bottom = GR_HEIGHT;
 
-/* What the loops in fine.asm work on. The comment there describes the fields. */
+/* What the loops work on. The comments in fine.asm and draw.asm describe the fields; draw.asm uses some of them for other things. */
 struct job {
     int to, from, to_step, from_step, rows, fours, ones;
     int first, first_not, last, last_not, more, late;
@@ -38,6 +39,14 @@ void __gr_copy0(void);
 void __gr_copy1(void);
 void __gr_copy2(void);
 void __gr_strip(void);
+void __gr_line0(void);
+void __gr_line1(void);
+void __gr_ring0(void);
+void __gr_ring1(void);
+void __gr_rect(void);
+void __gr_strip0(void);
+void __gr_sprite0(void);
+void __gr_sprite1(void);
 
 struct run {
     int x, row;
@@ -46,7 +55,7 @@ struct run {
     const char *widths;
     int width;
     const int *masks;
-    int size, rows, color, room, strange;
+    int size, rows, color, room, strange, plain;
 };
 struct run __gr_run;
 void __gr_letters(void);
@@ -233,9 +242,21 @@ void gr_fill(int x, int y, int width, int height, int color)
         return;
     }
     if (!fine) {
-        while (height-- > 0) {
-            memset(gr_address(x, y++), color, width);
+        /* 2027-01-01: was a memset() for each row. That is still the best for a single one, and the block mover for many. */
+        if (height == 1) {
+            memset(gr_address(x, y), color, width);
+            return;
         }
+        if (width > 80 && height * width > 8000) {
+            move_block((int)gr_address(x, y), 0, width, height, GR_WIDTH, 1, color);
+            return;
+        }
+        __gr_job.to = (int)gr_address(x, y);
+        __gr_job.from = (char)color * 19684;             /* what does not fit into a tryte is cut off, as memset() does */
+        __gr_job.to_step = GR_WIDTH;
+        __gr_job.rows = height;
+        __gr_job.ones = width;
+        __gr_rect();
         return;
     }
     if (height >= FILL_ROWS && width > 8) {
@@ -284,16 +305,30 @@ void gr_box(int x, int y, int width, int height, int color)
     gr_fill(x + width - 1, y + 1, 1, height - 2, color);
 }
 
+static int last_aside;                     /* for copy_rows(): the source is memory of the program */
+
 /* Copies rows of pixels between places that begin with pixel number `to_place` and `from_place` of a tryte. */
 static void copy_rows(int to, int to_place, int to_step, int from, int from_place, int from_step, int width, int rows)
 {
-    char row[GR_FINE_ROW + 1];
+    char row[GR_FINE_ROW + 3];
     int move = from_place - to_place;      /* so many places to the left */
     int count = rows;
     int trytes = 0;
     int end;
     if (rows <= 0 || width <= 0) {
+        last_aside = 0;
         return;
+    }
+    if (last_aside) {
+        /* The rows are read in whole words. Behind the last row of a picture in memory the block of the program can end, so that row
+           goes aside first. (Until 2026-12-31 the page guard let one tryte more pass.) */
+        last_aside = 0;
+        rows--;
+        copy_rows(to, to_place, to_step, from, from_place, from_step, width, rows);
+        to += rows * to_step;
+        memcpy(row, (char *)(from + rows * from_step), (from_place + width + 2) / 3);
+        from = (int)row;
+        rows = count = 1;
     }
     plan(to_place, width);
     end = to_place + width;
@@ -359,6 +394,10 @@ void gr_copy(int x, int y, int width, int height, int to_x, int to_y)
     y = to_y - dy;
     if (!fine) {
         int step = GR_WIDTH;
+        if (height >= COPY_ROWS && width > 40 && height * width > 1500) {
+            move_block((int)gr_address(to_x, to_y), (int)gr_address(x, y), width, height, GR_WIDTH, 0, 0);
+            return;
+        }
         if (dy > 0) {
             y += height - 1;
             to_y += height - 1;
@@ -402,19 +441,30 @@ void gr_copy(int x, int y, int width, int height, int to_x, int to_y)
     }
 }
 
-/* Bresenham's method: walk along the longer direction and let a sum of errors decide when to step sideways.
-   Only additions, no division. The comparison <=> gives the three possible directions directly. */
-void gr_line(int x1, int y1, int x2, int y2, int color)
+static void swap_ints(int *a, int *b)
+{
+    int old = *a;
+    *a = *b;
+    *b = old;
+}
+
+/* How many steps in the long direction until a line has gone `moves` steps sideways */
+static int steps_until(int moves, int major, int minor)
+{
+    if (moves <= 0) {
+        return 0;
+    }
+    return minor ? major * (2 * moves - 1) / (2 * minor) + 1 : 19683;
+}
+
+/* The method in its plain form, pixel by pixel, for lines that are much longer than any screen */
+static void long_line(int x1, int y1, int x2, int y2, int color)
 {
     int dx = abs(x2 - x1);
     int dy = abs(y2 - y1);
     int step_x = x2 <=> x1;
     int step_y = y2 <=> y1;
     int error = dx - dy;
-    if (dy == 0) {
-        gr_hline(x1 < x2 ? x1 : x2, y1, dx + 1, color);
-        return;
-    }
     for (;;) {
         int twice = error + error;
         gr_pixel(x1, y1, color);
@@ -432,23 +482,113 @@ void gr_line(int x1, int y1, int x2, int y2, int color)
     }
 }
 
+/* Bresenham's method: walk along the longer direction and let a sum of errors decide when to step sideways. The loops are
+   __gr_line0 and __gr_line1. Until 2027-01-01 it was done here, with a call of gr_pixel() for every pixel: 140 to 200 cycles
+   each. Now it is 9 to 20. What sticks out of the screen is left out before, by calculation. */
+void gr_line(int x1, int y1, int x2, int y2, int color)
+{
+    int major = abs(x2 - x1);
+    int minor = abs(y2 - y1);
+    int step_x = x2 <=> x1;
+    int step_y = y2 <=> y1;
+    int wide = major >= minor;
+    int enter_x = step_x < 0 ? x1 - right + 1 : left - x1;         /* steps to the first column that may be drawn in ... */
+    int leave_x = step_x < 0 ? x1 - left + 1 : right - x1;         /* ... and to the first one behind them */
+    int enter_y = step_y < 0 ? y1 - bottom + 1 : top - y1;
+    int leave_y = step_y < 0 ? y1 - top + 1 : bottom - y1;
+    int first;
+    int last;
+    int moves;
+    if (minor == 0) {
+        gr_fill(x1 < x2 ? x1 : x2, y1, major + 1, 1, color);
+        return;
+    }
+    if (major == 0) {
+        gr_fill(x1, y1 < y2 ? y1 : y2, 1, minor + 1, color);
+        return;
+    }
+    if (major > 6000 || minor > 6000) {    /* the products below would become too large */
+        long_line(x1, y1, x2, y2, color);
+        return;
+    }
+    if (x1 < -6000 || x1 > 7000 || y1 < -6000 || y1 > 7000) {
+        return;                            /* too far away to reach the picture, and too far for the products as well */
+    }
+    if (!wide) {
+        swap_ints(&major, &minor);
+        swap_ints(&enter_x, &enter_y);
+        swap_ints(&leave_x, &leave_y);
+    }
+    /* From here on "x" is the long direction. */
+    first = steps_until(enter_y, major, minor);
+    if (first < enter_x) {
+        first = enter_x;
+    }
+    last = leave_y <= 0 ? 0 : steps_until(leave_y, major, minor);
+    if (last > leave_x) {
+        last = leave_x;
+    }
+    if (last > major + 1) {
+        last = major + 1;
+    }
+    if (first >= last) {
+        return;
+    }
+    moves = (2 * minor * first + major - 1) / (2 * major);         /* sideways before the first pixel that is drawn */
+    x1 += step_x * (wide ? first : moves);
+    y1 += step_y * (wide ? moves : first);
+    __gr_job.to = (int)gr_address(x1, y1);
+    __gr_job.rows = last - first;
+    __gr_job.fours = major - 2 * minor - 2 * minor * first + 2 * major * moves;
+    __gr_job.ones = 2 * minor;
+    __gr_job.first = 2 * (major - minor);
+    if (fine) {
+        __gr_job.from = color * 757;
+        __gr_job.to_step = step_y * GR_FINE_ROW;
+        __gr_job.from_step = step_x;
+        __gr_job.first_not = wide;
+        __gr_job.last = 13 << 3 * (x1 - (x1 - 1 >> 1) * 3);
+        __gr_line1();
+    } else {
+        __gr_job.from = color;
+        __gr_job.to_step = wide ? step_x : step_y * GR_WIDTH;
+        __gr_job.from_step = step_x + step_y * GR_WIDTH;
+        __gr_line0();
+    }
+}
+
 /* One eighth of a circle is computed; the rest follows by symmetry. */
 static void circle(int cx, int cy, int radius, int color, int filled)
 {
     int x = radius;
     int y = 0;
     int error = 1 - radius;
+    if (!filled && radius >= 0 && cx >= left && cx < right && cy >= top && cy < bottom && radius < gr_width && cx - radius >= left && cx + radius < right && cy - radius >= top && cy + radius < bottom) {
+        /* 2027-01-01: whole circles have loops of their own, which need a tenth of the time. */
+        __gr_job.rows = radius;
+        __gr_job.to_step = cx;
+        if (fine) {
+            __gr_job.to = (int)tryte_of(0, cy);
+            __gr_job.from = color * 757;
+            __gr_ring1();
+        } else {
+            __gr_job.to = (int)gr_address(cx, cy);
+            __gr_job.from = color;
+            __gr_ring0();
+        }
+        return;
+    }
     while (x >= y) {
         if (filled) {
             /* 2026-12-26: the rows at the distance x were drawn for each y. Now once, when they have their full width: that
                makes a disc a third faster. When x never steps down behind the last y, x == y, and the row is there already. */
-            gr_hline(cx - x, cy + y, 2 * x + 1, color);
+            gr_fill(cx - x, cy + y, 2 * x + 1, 1, color);
             if (y) {
-                gr_hline(cx - x, cy - y, 2 * x + 1, color);
+                gr_fill(cx - x, cy - y, 2 * x + 1, 1, color);
             }
             if (error >= 0 && x > y) {
-                gr_hline(cx - y, cy + x, 2 * y + 1, color);
-                gr_hline(cx - y, cy - x, 2 * y + 1, color);
+                gr_fill(cx - y, cy + x, 2 * y + 1, 1, color);
+                gr_fill(cx - y, cy - x, 2 * y + 1, 1, color);
             }
         } else {
             gr_pixel(cx + x, cy + y, color);
@@ -526,6 +666,7 @@ void gr_draw(int x, int y, int width, int height, const char *from)
     from += first * size;
     if (fine) {
         int trytes = skip - 1 >> 1;
+        last_aside = 1;
         copy_rows((int)tryte_of(x, y), x - (x - 1 >> 1) * 3, GR_FINE_ROW, (int)from + trytes, skip - trytes * 3, size, width, height);
         return;
     }
@@ -586,7 +727,6 @@ void gr_stamp(int x, int y, int width, int height, const int *mask, int color, i
     int first = top - y;
     int rows = height;
     int i;
-    int row;
     if (back != GR_NONE) {
         gr_fill(x, y, width, height, back);
     }
@@ -618,19 +758,49 @@ void gr_stamp(int x, int y, int width, int height, const int *mask, int color, i
             if (fine) {
                 draw_strip(x + i, y + first, mask + first, rows - first, a, b, color);
             } else {
-                for (row = first; row < rows; row++) {
-                    int part = mask[row];
-                    int at;
-                    for (at = 0; at < b; at++) {
-                        if (__trit(part, 0)) {
-                            gr_pixel(x + i + at, y + row, color);
-                        }
-                        part >>= 3;
-                    }
-                }
+                __gr_job.to = (int)gr_address(x + i, y + first);
+                __gr_job.from = (int)(mask + first);
+                __gr_job.rows = rows - first;
+                __gr_job.fours = color;
+                __gr_job.first = __gr_pixels[b] - __gr_pixels[a];
+                __gr_strip0();
             }
         }
         mask += height;
+    }
+}
+
+/* Three colours, one of them for each trit. Cut here, drawn by __gr_sprite0 or __gr_sprite1. */
+void gr_sprite(int x, int y, int width, int height, const char *bits, int plus, int zero, int minus)
+{
+    int size = (width + 8) / 9;
+    int from = most(left - x, 0);
+    int count = width - from - most(x + width - right, 0);
+    int row = most(top - y, 0);
+    int rows = height - row - most(y + height - bottom, 0);
+    if (count <= 0 || rows <= 0) {
+        return;
+    }
+    x += from;
+    __gr_job.to = (int)gr_address(x, y + row);
+    __gr_job.from = (int)(bits + row * size + from / 9);
+    __gr_job.from_step = size;
+    __gr_job.rows = rows;
+    __gr_job.fours = from % 9;
+    __gr_job.ones = count;
+    if (fine) {
+        __gr_job.to_step = GR_FINE_ROW;
+        __gr_job.first = minus * 757;      /* GR_NONE stays too large for a colour */
+        __gr_job.first_not = zero * 757;
+        __gr_job.last = plus * 757;
+        __gr_job.more = 13 << 3 * (x - (x - 1 >> 1) * 3);
+        __gr_sprite1();
+    } else {
+        __gr_job.to_step = GR_WIDTH;
+        __gr_job.first = minus;
+        __gr_job.first_not = zero;
+        __gr_job.last = plus;
+        __gr_sprite0();
     }
 }
 
@@ -701,9 +871,10 @@ int gr_print(int x, int y, const char *text, int color, int back, const struct g
     if (back != GR_NONE) {
         gr_fill(x, y, gr_textwidth(text, font), font->height, back);
     }
-    whole = fine && font->strips == 1 && y >= top && y + font->height <= bottom;
+    whole = font->strips == 1 && y >= top && y + font->height <= bottom;
     if (whole) {
-        __gr_run.row = (int)tryte_of(0, y);
+        __gr_run.row = (int)gr_address(0, y);
+        __gr_run.plain = !fine;
         __gr_run.first = font->first;
         __gr_run.count = font->count;
         __gr_run.widths = font->widths;
@@ -711,7 +882,7 @@ int gr_print(int x, int y, const char *text, int color, int back, const struct g
         __gr_run.masks = font->masks;
         __gr_run.size = 2 * font->height;
         __gr_run.rows = font->height;
-        __gr_run.color = color * SIX_PIXELS;
+        __gr_run.color = fine ? color * SIX_PIXELS : color;
         __gr_run.strange = '?' - font->first;
     }
     for (;;) {

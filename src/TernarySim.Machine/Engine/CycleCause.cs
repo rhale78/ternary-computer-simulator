@@ -46,7 +46,7 @@ public enum CycleCause
     /// <summary>HLT: nothing to do until an interrupt comes.</summary>
     Asleep,
 
-    /// <summary>The block mover has the bus, or waits until the pipeline is empty: Fetch may not begin anything.</summary>
+    /// <summary>Another chip has the bus, and an instruction or a load or store needs it. What the caches answer goes on meanwhile.</summary>
     Lent,
 }
 
@@ -95,7 +95,7 @@ public readonly record struct CycleFacts
     /// <summary>Fetch may only begin when all other stages are empty.</summary>
     public bool OneAtATime { get; init; }
 
-    /// <summary>The block mover asks for the bus or has it. With the pipeline switched off only when all stages are empty.</summary>
+    /// <summary>Another chip has the bus.</summary>
     public bool Lent { get; init; }
 
     /// <summary>The page guard refuses the access in Memory. Its trap also ends the younger instruction in Execute.</summary>
@@ -122,8 +122,6 @@ public sealed class CycleLedger
     // Cycles in which the instruction in Decode waited for a register. They count if that instruction does.
     private long _registerWaits;
 
-    // Those of them in which the block mover asked for the bus. If the instruction is dropped, they were spent on that.
-    private long _lentWaits;
     private CycleCause _registerCause;
 
     // To what a cycle goes that was thought to be work, if the instruction is dropped and an older one was waiting too.
@@ -201,7 +199,7 @@ public sealed class CycleLedger
 
     private void Count(in CycleFacts now)
     {
-        CycleCause? older = now.MemoryWaits ? (now.FetchHasBus ? CycleCause.Bus : CycleCause.Data) : now.MulDivBusy && !now.Refused ? CycleCause.MulDiv : null;
+        CycleCause? older = now.MemoryWaits ? (now.FetchHasBus ? CycleCause.Bus : now.Lent ? CycleCause.Lent : CycleCause.Data) : now.MulDivBusy && !now.Refused ? CycleCause.MulDiv : null;
         CycleCause? lost = now.Empties;
         bool drops = lost is not null || now.Predicts;
         if (now.Delivers && !drops)
@@ -217,7 +215,6 @@ public sealed class CycleLedger
             // An interrupt that takes the place of the instruction needs no registers.
             _registerCause = now.Forwarding ? CycleCause.LoadUse : CycleCause.NoForwarding;
             _registerWaits++;
-            _lentWaits += now.Lent ? 1 : 0;
         }
         else if (now.InterruptWait && lost is null)
         {
@@ -233,15 +230,11 @@ public sealed class CycleLedger
         }
         else if (now.FetchWaits)
         {
-            _forFetch[(int)(now.FetchHasBus ? CycleCause.Instructions : CycleCause.Bus)]++;
+            _forFetch[(int)(now.FetchHasBus ? CycleCause.Instructions : now.Lent ? CycleCause.Lent : CycleCause.Bus)]++;
         }
         else if (now.OneAtATime)
         {
             _settled[(int)CycleCause.OneAtATime]++;
-        }
-        else if (now.Lent)
-        {
-            _settled[(int)CycleCause.Lent]++;
         }
         else if (drops)
         {
@@ -263,10 +256,8 @@ public sealed class CycleLedger
         {
             Drop(_forDecode, cause);
             Drop(_forFetch, cause);
-            _settled[(int)cause] += _registerWaits - _lentWaits;
-            _settled[(int)CycleCause.Lent] += _lentWaits;
+            _settled[(int)cause] += _registerWaits;
             _registerWaits = 0;
-            _lentWaits = 0;
             _lostBy = cause;
             return;
         }
@@ -275,7 +266,6 @@ public sealed class CycleLedger
             Settle(_forDecode);
             _settled[(int)_registerCause] += _registerWaits;
             _registerWaits = 0;
-            _lentWaits = 0;
             _insteadOfWork = null;
         }
         if (now.Predicts)
@@ -301,7 +291,6 @@ public sealed class CycleLedger
         Settle(_forFetch);
         _settled[(int)_registerCause] += _registerWaits;
         _registerWaits = 0;
-        _lentWaits = 0;
         _insteadOfWork = null;
         _lostBy = CycleCause.Branch;
         ForgetJumps();

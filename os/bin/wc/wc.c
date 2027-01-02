@@ -16,24 +16,29 @@ static void show(int lines, int words, int characters, const char *name)
 
 static void count(FILE *f, const char *name)
 {
+    static char piece[BUFSIZ];
     int lines = 0;
     int words = 0;
     int characters = 0;
     int inside = 0;
     int last = '\n';
-    int c;
-    while ((c = getc(f)) != EOF) {
-        characters++;
-        if (c == '\n') {
-            lines++;
+    int length;
+    while ((length = fread(piece, 1, BUFSIZ, f)) > 0) {
+        for (const char *p = piece; p < piece + length; p++) {
+            int c = *p;
+            if (c > ' ') {                 /* first what is most frequent */
+                words += !inside;
+                inside = 1;
+            } else if (isspace(c)) {
+                inside = 0;
+                lines += c == '\n';
+            } else if (!inside) {
+                inside = 1;
+                words++;
+            }
         }
-        if (isspace(c)) {
-            inside = 0;
-        } else if (!inside) {
-            inside = 1;
-            words++;
-        }
-        last = c;
+        characters += length;
+        last = piece[length - 1];
     }
     if (last != '\n') {
         lines++;                           /* the last line has no end, but it is one */

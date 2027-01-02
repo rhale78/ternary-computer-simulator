@@ -80,7 +80,7 @@ Almost everything in an operating-systems course is the same on every processor.
 | locks | an atomic exchange (`SWP`) | none; a third state in a word is possible but not used | the same |
 | file system | a FAT, ordered writes | a cluster is one sector of 729 trytes | the same weaknesses of a FAT |
 | devices, DMA | ports, lines, interrupts, DMA, bus sharing | none | the same |
-| memory speed | caches | two arenas, the upper RAM is slower with the small caches (1.5 to 3 times) | worse |
+| memory speed | caches | two arenas, the upper RAM is slower with the small caches (1.8 to 2.7 times) | worse |
 
 ## How it fits other curricula
 

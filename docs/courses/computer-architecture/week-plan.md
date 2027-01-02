@@ -25,6 +25,8 @@ Slides are in [slides](slides/), lab sheets in [labs](labs/). "Read" names the c
 
 ## Notes for the teacher
 
+- **An extra lab.** [One sum, two worlds](labs/15-two-worlds.md) puts binary and ternary circuits side by side: the same product and quotient in 18 trits and in 32 bits. It fits anywhere after week 10.
+- **Another one.** [81 pages in memory cells](labs/16-81-pages.md) compares two page guards: traps, transistors, whole programs. It fits after week 12. The large guard is an option of the processor and off everywhere else in this course.
 - **Week 8 is the midterm.** The review lesson is short; the midterm takes the second hour.
 - **The project** is announced in week 8, topics are agreed in week 9, and the demos are in week 14. Plan 12 to 20 hours per student or pair.
 - **Where to cut.** If a week is lost, skip lesson 13 (floating point) and the second half of lesson 10 (the overlap measurement); the quiz of week 13 then covers the guard only.

@@ -64,10 +64,11 @@ internal static class DiskChip
             Summary = "Moves whole sectors of 729 trytes between the disk and RAM while the processor does something else.",
             Doc = "The program writes the sector, the RAM address and the count, then the command. The part called order looks at them. What cannot work is refused at once.\n\n"
                 + "**A copy on the disk** needs no RAM and no bus. ADDRESS is the first sector of the target then, and every sector goes from the disk into the buffer and from there to its new place.\n\n"
-                + "**A sector** has 243 rows of three trytes. The chip borrows the bus nine times and moves 27 rows each time. In between the processor has the bus for 162 cycles, so programs go on and its interrupts never wait long. "
-                + "The part called master is the same as in the block mover U19 and the network controller U16.\n\n"
+                + "**A sector** has 243 rows of three trytes. The chip borrows the bus nine times and moves 27 rows each time. In between the processor has the bus for 81 cycles, so programs go on and its interrupts never wait long. "
+                + "Only when the processor sleeps, nobody needs a pause, and the nine bursts of a sector follow each other at once. That takes little more than half of the time.\n\n"
+                + "The part called master is the one of the block mover U19 and the network controller U16, with a flip-flop more that notes whether the processor sleeps.\n\n"
                 + "**The registers go on with the transfer.** SECTOR and ADDRESS always say what comes next, and COUNT how many sectors are left. So no second set of counters is needed.\n\n"
-                + "The chip writes RAM behind the back of the processor. FLUSH empties the caches with every write. When all is done, the interrupt line gets a pulse of one cycle.\n\n"
+                + "The chip writes RAM behind the back of the processor. DROP is + with every write, and the caches drop what has changed. When all is done, the interrupt line gets a pulse of one cycle.\n\n"
                 + "Only the disk with its sector buffer is a block without gates.",
         };
         b.ShareClock(oneInput: true);
@@ -98,13 +99,15 @@ internal static class DiskChip
         ModuleInstance order = b.Add(OrderModule.Value, "order",
             ("D", value), ("WRITE", access["WRITE_COMMAND"]), ("SECTOR", places["SECTOR"]), ("ADDRESS", places["ADDRESS"]), ("COUNT", places["COUNT"]), ("PRESENT", present), ("SIZE", size));
 
-        ModuleInstance master = b.Add(BusMasterChip.Master.Value, "master",
-            ("START", order["START"]), ("ASKS", asks), ("BUSY", busy), ("MOVED", moved), ("ALL_DONE", b.Const(-1, 1)), ("LENT", lent), ("HOLD_IN", holdIn), ("HLDA_IN", acknowledged));
+        Sig lastBurst = b.Wire("last_burst", 1, NetRole.Control, true);
+        ModuleInstance master = b.Add(BusMasterChip.StayingMaster.Value, "master",
+            ("START", order["START"]), ("ASKS", asks), ("BUSY", busy), ("MOVED", moved), ("LAST_BURST", lastBurst), ("HALTED", b.Input("HALTED", 1, NetRole.Control, true)), ("LENT", lent), ("HOLD_IN", holdIn), ("HLDA_IN", acknowledged));
         b.Drive(moved, b.And("moved", master["OWNS"], ready));
         ModuleInstance round = b.Add(RoundModule.Value, "round",
-            ("START", order["START"]), ("PAUSE_OVER", master["PAUSE_OVER"]), ("BURST_OVER", b.And("burst_over", moved, master["LAST_BEAT"])), ("COPIES", copies));
+            ("PAUSE_OVER", master["PAUSE_OVER"]), ("BURST_OVER", b.And("burst_over", moved, master["LAST_BEAT"])), ("COPIES", copies));
         b.Drive(copies, order["COPIES"]);
         b.Drive(asks, round["ASKS"]);
+        b.Drive(lastBurst, round["LAST_BURST"]);
         b.Drive(sectorOver, round["SECTOR_OVER"]);
 
         ModuleInstance progress = b.Add(ProgressModule.Value, "progress",
@@ -132,7 +135,7 @@ internal static class DiskChip
         b.Output("HOLD_OUT", master["HOLD_OUT"], NetRole.Control, true);
         b.Output("HLDA_OUT", master["HLDA_OUT"], NetRole.Control, true);
         b.Output("IRQ", progress["IRQ"], NetRole.Control, true);
-        b.Output("FLUSH", pins["FLUSH"], NetRole.Control, true);
+        b.Output("DROP", pins["DROP"], NetRole.Control, true);
         b.Output("ACTIVE", busy, NetRole.Control, true);
         return b.Build();
     }
@@ -328,35 +331,30 @@ internal static class DiskChip
             Title = "Bursts and pauses",
             Summary = "Counts the nine bursts of a sector, and the pauses before each of them.",
             Doc = "BURST is two trits, -4 to 4, and together with the counter in the bus master it is the row in the sector buffer. The sector is over with the ninth burst.\n\n"
-                + "ROUND is two trits and counts pauses. One pause of the bus master takes 27 cycles, and the chip asks for the bus when the one with number 4 is over. "
-                + "After an order ROUND begins at 2, and three pauses are the 81 cycles that a disk needs to get ready. After a burst it begins at -1, and the processor has the bus for six pauses, 162 cycles. "
-                + "So a program keeps two thirds of its speed while the disk works. A single pause of 27 cycles left it a quarter.\n\n"
+                + "ROUND is one trit and counts pauses. One pause of the bus master takes 27 cycles, and the chip asks for the bus when the third is over, the one with +. Then ROUND is - again by itself, because after + comes -. "
+                + "So 81 cycles go by after an order, while the disk gets ready, and 81 after every burst, in which the processor has the bus. (While it sleeps the part `master` keeps the bus, and no pause begins before the sector is over.) "
+                + "A program that needs the bus all the time keeps half of its speed while the disk works. A single pause of 27 cycles would leave it a quarter. A program that runs from the caches does not notice the disk.\n\n"
                 + "A copy on the disk does not need the bus. COPIES is +, nobody is asked, and each of the nine parts of a sector is three pauses long. That makes 729 cycles for a sector.",
         };
         b.BufferReset();
-        Sig start = b.Input("START", 1, NetRole.Control, true);
         Sig pauseOver = b.Input("PAUSE_OVER", 1, NetRole.Control, true);
         Sig burstOver = b.Input("BURST_OVER", 1, NetRole.Control, true);
         // 2026-12-26: two trits and six pauses after a burst. It was one trit that stayed at +, and one pause.
+        // 2027-01-01: one trit that goes round, and three pauses before everything. START is not needed for that: at rest it is -.
         Sig copies = b.Input("COPIES", 1, NetRole.Control, true);
-        Sig round = b.Wire("round_now", 2, NetRole.Control);
-        Sig thirds = b.Gate(Gates.IsPlus, "round_plus", round);
-        Sig isLast = b.And("is_last", thirds[0], thirds[1]);
-        Sig counts = b.And("counts", pauseOver, b.Not("not_last", isLast));
-        Sig more = b.Add(Wiring.Incrementer(2), "one_more", ("A", round))["S"];
-        // 2 is the trits - and +, -1 is - and 0, the lower one first.
-        Sig first = Sig.Concat(b.Const(-1, 1), b.Gate(Gates.Max, "two_or_minus_one", b.Or("short_wait", start, copies), b.Const(0, 1)));
-        Sig waited = b.And("waited", pauseOver, isLast);
+        Sig round = b.Wire("round_now", 1, NetRole.Control);
+        b.Drive(round, b.Reg("round", b.Gate(Gates.Sum, "one_more", round, b.Const(1, 1)), pauseOver, resetTo: -1));
+        Sig waited = b.And("waited", pauseOver, b.Gate(Gates.IsPlus, "is_last", round));
         Sig partOver = b.Or("part_over", burstOver, b.And("copied", waited, copies));
-        Sig next = b.Pick("next_round", counts, first, more);
-        b.Drive(round, b.Reg("round", next, b.Or("round_changes", start, partOver, counts), resetTo: 1));
         Sig burst = b.Wire("burst_now", 2, NetRole.Address);
         Sig after = b.Add(Wiring.Incrementer(2), "add_one", ("A", burst))["S"];
         b.Drive(burst, b.Reg("burst", after, partOver, resetTo: -1));
         Sig plus = b.Gate(Gates.IsPlus, "is_plus", burst);
         b.Output("ASKS", b.And("asks", waited, b.Not("needs_the_bus", copies)), NetRole.Control, true);
         b.Output("BURST", burst, NetRole.Address);
-        b.Output("SECTOR_OVER", b.And("sector_over", partOver, plus[0], plus[1]), NetRole.Control, true);
+        Sig ninth = b.And("ninth", plus[0], plus[1]);
+        b.Output("LAST_BURST", ninth, NetRole.Control, true);
+        b.Output("SECTOR_OVER", b.And("sector_over", partOver, ninth), NetRole.Control, true);
         return b.Build();
     }
 

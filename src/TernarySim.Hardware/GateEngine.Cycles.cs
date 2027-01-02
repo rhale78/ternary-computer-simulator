@@ -65,8 +65,9 @@ public sealed partial class GateEngine
         private readonly int[] _returning;
         private readonly int[] _pipelined;
         private readonly int[] _hold;
-        private readonly int[] _moverWants;
         private readonly int[] _letGo;
+        private readonly int[] _dataWish;
+        private readonly int[] _fetchWish;
         private readonly int[] _usable;
         private readonly int[] _accept;
         private readonly int[] _issue;
@@ -99,10 +100,11 @@ public sealed partial class GateEngine
             _stale = Nets(Core + "fetch/stale", "Q");
             _returning = Nets(Core + "executeMemory", "RET");
             _pipelined = Nets(Core + "control", "PIPE");
-            // The debug connector only. The next one is all requests together, as they leave the last chip of the row.
-            _hold = Nets("u12", "HOLD_IN");
-            _moverWants = Nets("u19/master", "HOLD_OUT");
+            // 2026-12-31: the debug connector has a pair of wires of its own, and the chips get the bus without emptying the pipeline.
+            _hold = Nets(Core + "control", "STOP");
             _letGo = Nets("u19/master", "HLDA_IN");
+            _dataWish = Nets(Board.CpuPath + "/bus", "ACCESS");
+            _fetchWish = Nets(Board.CpuPath + "/bus", "FETCH");
             _usable = Nets(Core + "fetch", "VALID");
             _accept = Nets(Core + "control", "ACCEPT");
             _issue = Nets(Core + "control", "ISSUE");
@@ -122,22 +124,24 @@ public sealed partial class GateEngine
         {
             bool decodeValid = Is(_decodeValid);
             bool pipelined = Is(_pipelined);
-            bool lent = Is(_moverWants) && !Is(_hold) && (pipelined || Is(_letGo));
-            bool oneAtATime = !lent && (!pipelined || Is(_hold));
+            bool memoryWaits = Is(_memoryWaits);
+            // Only who wants the bus waits for the chip that has it. Looking up a frame, or a piece that comes from the cache, takes its time anyway.
+            bool lent = Is(_letGo) && (memoryWaits ? _simulator.Read(_dataWish) != 0 : Is(_fetchWish));
+            bool oneAtATime = !pipelined || Is(_hold);
             bool issues = Is(_issue) && Is(_moves);
             // A mapped program first looks up the frame. Nobody else can want the bus then, or while the first piece of an instruction comes from the cache.
             bool looksUp = Is(_looksForFetch);
-            bool fetchHasBus = (_simulator.Read(_direction) != 0 && !Is(_dataGranted)) || looksUp || (Is(_forFetch) && Is(_reads));
+            bool fetchHasBus = (!Is(_letGo) && _simulator.Read(_direction) != 0 && !Is(_dataGranted)) || looksUp || (Is(_forFetch) && Is(_reads) && !lent);
             return new CycleFacts
             {
-                MemoryWaits = Is(_memoryWaits),
+                MemoryWaits = memoryWaits,
                 FetchHasBus = fetchHasBus,
                 MulDivBusy = Is(_busy),
                 RegisterWait = decodeValid && Is(_hazard),
                 InterruptWait = decodeValid && Is(_doubt),
                 Forwarding = Is(_forwarding),
                 FetchWaits = (Is(_reads) && !Is(_ready)) || looksUp,
-                FetchIsLost = (Is(_inFlight) && Is(_stale)) || (Is(_returning) && !oneAtATime && !lent),
+                FetchIsLost = (Is(_inFlight) && Is(_stale)) || (Is(_returning) && !oneAtATime),
                 Delivers = Is(_usable) && Is(_accept),
                 Issues = issues && decodeValid,
                 Predicts = Is(_predict),
@@ -145,8 +149,7 @@ public sealed partial class GateEngine
                 TakesInterrupt = issues && Is(_takesInterrupt),
                 Asleep = Is(_asleep),
                 OneAtATime = oneAtATime,
-                // A fetch that began before goes on to its end, and that is no waiting for the bus.
-                Lent = lent && !fetchHasBus,
+                Lent = lent,
                 Refused = Is(_refused),
                 Moves = Is(_moves),
             };

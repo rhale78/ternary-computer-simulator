@@ -146,11 +146,45 @@ public sealed class EngineTests
         computer.WritePort(56, 5000);
         computer.WritePort(57, 1);
         computer.WritePort(54, 1);
-        computer.Advance(1000);
+        // 2026-12-31: to its end. What a program sees of code that is just being moved is not defined.
+        Asm.PassTransfers(computer);
         computer.Cpu.Halted = false;
         computer.Cpu.Pc = 5000;
         engine.Run(100);
         Assert.Equal(222, computer.Cpu.Registers[4]);
+    }
+
+    /// <summary>When two lines wait, the lower number goes first, no matter when it came the last time before a reset.</summary>
+    [Fact]
+    public void AfterAReset_TheLinesForgetWhenTheyCame()
+    {
+        Computer computer = Asm.NewComputer();
+        FastEngine engine = new(computer);
+        computer.Cpu.Cycles = 3_000_000_000;
+        for (int round = 0; round < 2; round++)
+        {
+            new Asm(computer.Memory, 1000).R(Op.Sei, 0, 1).R(Op.Nop).R(Op.Nop).R(Op.Nop).R(Op.Hlt);
+            new Asm(computer.Memory, Vectors - 90).R(Op.Hlt);
+            new Asm(computer.Memory, Vectors - 108).R(Op.Hlt);
+            computer.Cpu.Pc = 1000;
+            computer.Cpu.Ivec = Vectors;
+            computer.Cpu.Halted = false;
+            computer.WritePort(10, 1 + 9);
+            if (round == 0)
+            {
+                // The timer comes while the program runs.
+                computer.WritePort(19, 5);
+                computer.WritePort(20, 1);
+            }
+            else
+            {
+                computer.Interrupts.Pulse(0);
+                computer.Interrupts.Pulse(2);
+            }
+            engine.Run(200);
+            Assert.Equal(-10, computer.Cpu.Cause);
+            computer.Reset();
+        }
     }
 
     [Fact]

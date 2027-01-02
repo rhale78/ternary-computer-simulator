@@ -1,0 +1,59 @@
+# blocks.tct - use blocks: the block mover U19 copies, fills and searches trytes by itself, 2.5 cycles for each. The call costs
+# 2500, so it is worth it from some hundred trytes on. For lists there are copy() and fill(), which use it, too.
+use "DOS.H"
+
+fun copy_block(to: pointer to tryte, from: pointer to tryte, count: int)
+    move_box(to, from, count, 1, count, count)
+end fun
+
+fun fill_block(p: pointer to tryte, value: tryte, count: int)
+    fill_box(p, value, count, 1, count)
+end fun
+
+# rows rows with count trytes each. A step leads from the beginning of a row to that of the next one.
+fun move_box(to: pointer to tryte, from: pointer to tryte, count: int, rows: int, to_step: int, from_step: int)
+    fits__(to, count, rows, to_step)
+    fits__(from, count, rows, from_step)
+    if count = 0 or rows = 0 then return
+    move__(blockmove(to: to.address, from: from.address, count: count, rows: rows, to_step: to_step, from_step: from_step))
+end fun
+
+fun fill_box(p: pointer to tryte, value: tryte, count: int, rows: int, step: int)
+    fits__(p, count, rows, step)
+    if count = 0 or rows = 0 then return
+    move__(blockmove(to: p.address, count: count, rows: rows, to_step: step, fill: 1, value: value))
+end fun
+
+# How many places behind p the first tryte with this value is
+fun find_block(p: pointer to tryte, value: tryte, count: int) -> int?
+    return found__(p, value, count, 1)
+end fun
+
+# Where two blocks differ for the first time
+fun differ_at(p: pointer to tryte, q: pointer to tryte, count: int) -> int?
+    fits__(q, count, 1, count)
+    return found__(p, q.address, count, 0)
+end fun
+
+hidden fun found__(p: pointer to tryte, what: int, count: int, how: int) -> int?
+    fits__(p, count, 1, count)
+    if count = 0 then return nothing
+    let at = dos_blockfind(p, count, what, how)
+    if at < 0 then fail "the block mover cannot look there"
+    return if at < count then at else nothing
+end fun
+
+hidden fun move__(m: blockmove)
+    if dos_blockmove(m) < 0 then fail "the block mover cannot reach this memory"
+end fun
+
+# The first and the last tryte have to be there.
+hidden fun fits__(p: pointer to tryte, count: int, rows: int, step: int)
+    if count < 0 or rows < 0 then fail "a block cannot have {rows} rows of {count} trytes"
+    if count > 0 and rows > 0
+        let first = min(0, (rows - 1) * step)
+        let last = max(0, (rows - 1) * step) + count - 1
+        let least = p[first]
+        let most = p[last]
+    end if
+end fun

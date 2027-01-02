@@ -37,7 +37,7 @@ What do you expect for the cycles? Write down a number before you run it.
 | Data cache and bus unit | loads, stores, ports | |
 | Flags | S, C, I, M | 4 trits |
 
-By stage, from the elaborated design: Fetch 254 gates, Decode 231, Execute 1,645, Memory 47, Writeback 19. **Execute is the large part.** The whole chip has 4,868 gates, 1,506 flip-flops and 155,809 transistors; 47,034 of the transistors belong to the page guard (lesson 12).
+By stage, from the elaborated design: Fetch 254 gates, Decode 254, Execute 1,702<!--=u1/core/execute.gates-->, Memory 162, Writeback 19. **Execute is the large part.** The whole chip has 5,078 gates, 1,506 flip-flops and 159,520 transistors; 47,034<!--=u1/core/guard.transistors--> of the transistors belong to the page guard (lesson 12).
 
 > **Notes.** The numbers are in Part 4 chapter 6, "Exactly". Execute is large because the multiplier and the divider are in it; this is why MUL takes 20 cycles (lesson 5).
 
@@ -115,7 +115,7 @@ The cost of a pipeline: flip-flops (each is 48 transistors, from the logic cours
 
 ## The clock: what limits it
 
-The clock cannot be faster than the slowest register-to-register path. The timing analysis of the board gives a minimum period of **183.9 ns** with the ripple adder and **147.4 ns** with the carry-select adder. The board's crystal is 5 MHz (200 ns), so there is room, and the board does not run at its limit.
+The clock cannot be faster than the slowest register-to-register path. The timing analysis of the board gives a minimum period of **189.1<!--=board.ns--> ns** with the ripple adder and **152.5<!--=fast.ns--> ns** with the carry-select adder. The board's crystal is 5 MHz (200 ns), so there is room, and the board does not run at its limit.
 
 The logic course measured the adders: 18 trits take 88.80 ns as a ripple adder and 55.34 ns as carry-select, **in a registered circuit that includes the flip-flop**. A processor path does more than an adder.
 

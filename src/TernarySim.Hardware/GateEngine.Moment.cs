@@ -7,7 +7,7 @@ namespace TernarySim.Hardware;
 /// <summary>For somebody who goes through a program and looks at the circuits: one instruction at a time, and all levels at the same moment.</summary>
 /// <remarks>
 /// In full flight five instructions share the processor, and the one that the registers wait for is not the one in the ALU. A machine that stands still
-/// after an instruction step therefore brings the next instruction as far as Execute, alone, by means of the HOLD pin, as a hardware debugger would.
+/// after an instruction step therefore brings the next instruction as far as Execute, alone, by means of the STOP pin, as a hardware debugger would.
 /// Nothing has taken effect then, so <see cref="Rewind"/> can still take all of it back, even the time.
 /// </remarks>
 public sealed partial class GateEngine
@@ -20,7 +20,8 @@ public sealed partial class GateEngine
     /// <param name="IsQuiet">Neither disk nor serial port were at work.</param>
     /// <param name="Causes">What the cycles until then were spent on.</param>
     /// <param name="Clock">What U23 held.</param>
-    private readonly record struct Mark(long Cycles, long Instructions, long Interrupts, long TimerLeft, bool IsQuiet, long[] Causes, (ClockDevice.Noted Registers, int Left) Clock);
+    /// <param name="Sound">The voices of U14, whose envelopes run by themselves.</param>
+    private readonly record struct Mark(long Cycles, long Instructions, long Interrupts, long TimerLeft, bool IsQuiet, long[] Causes, (ClockDevice.Noted Registers, int Left) Clock, SoundState Sound);
 
     /// <summary>Instructions are fetched only while the pipeline is empty.</summary>
     private bool _oneAtATime;
@@ -136,7 +137,7 @@ public sealed partial class GateEngine
             return false;
         }
         long instructions = target.Instructions;
-        T18.Store(_simulator, Board.CpuPath, target);
+        T18.Store(_simulator, Board.CpuPath, target, _guard);
         for (int older = 0; older < stage; older++)
         {
             instructions += tail.Finish(older, target.Registers) ? 1 : 0;
@@ -148,10 +149,10 @@ public sealed partial class GateEngine
 
     private Mark TakeMark()
     {
-        bool quiet = !Array.Exists(_chips, (IDeviceTransfer chip) => chip.IsBusy);
+        bool quiet = !Array.Exists(_chips, (IDeviceTransfer chip) => chip != _system && chip.IsBusy);
         long[] causes = Enum.GetValues<CycleCause>().Select((CycleCause cause) => Causes[cause]).ToArray();
         _clock.Store();
-        return new Mark(_cpu.Cycles, _cpu.Instructions, Interrupts, _probe.CyclesUntilTick(), quiet, causes, _computer.Clock.Note);
+        return new Mark(_cpu.Cycles, _cpu.Instructions, Interrupts, _probe.CyclesUntilTick(), quiet, causes, _computer.Clock.Note, _system.ReadSound());
     }
 
     /// <summary>To be called when the state has been taken out: looking at an instruction that has not taken effect costs no time either.</summary>
@@ -169,6 +170,7 @@ public sealed partial class GateEngine
         Causes.GoBack(_lookingSince.Causes);
         bool wantsSync = _computer.Clock.IsSyncWanted;
         _computer.Clock.GoBack(_lookingSince.Clock.Registers, _lookingSince.Clock.Left);
+        _computer.Sound.State = _lookingSince.Sound;
         if (wantsSync)
         {
             // Somebody has asked for it in the meantime.

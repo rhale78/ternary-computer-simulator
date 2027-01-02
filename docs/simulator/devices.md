@@ -45,6 +45,8 @@ public interface IPortDevice
 | 13 | 117 | Counters | `CounterDevice` | 7 (level) |
 | 14 | 126 | Second interrupt controller U24 | `InterruptController` | |
 | 16 | 144 | Math chip U25 | `MathDevice` | 11 (pulse, when asked for) |
+| 15 | 135 | Binary coprocessor U27 | `BinaryDevice` | none |
+| 17 | 153 | Bus watcher U26 | `WatchDevice` | 12 (level) |
 
 A *pulse* line is set once by an event and stays pending until the program acknowledges it. A *level* line follows a condition and drops when the cause is gone.
 
@@ -53,7 +55,7 @@ Four more things belong to every device:
 - `Reset()` is called by `Computer.Reset`.
 - `Save(BinaryWriter)` and `Load(BinaryReader)` put the state into and out of a snapshot (`Snapshot.cs`).
 - Devices that count time have `Advance(cycles)`, called by `Computer.Advance`, and `CyclesUntilEvent`. The engine never advances time by more than the smallest `CyclesUntilEvent` between two device checks, so that an interrupt never arrives late. `Computer.CyclesUntilNextEvent` is the minimum over the timer, the disk, the serial port and the network.
-- A device that writes RAM behind the CPU's back (the disk, the host bridge, the network, the block mover) writes through `MemorySystem.WriteBlock` and calls `Computer.FlushCaches`, which bumps `CacheFlushes`.
+- The disk, the network and the block mover write RAM behind the CPU's back through `BusMove.Store`, which tells `MemorySystem.ChangedByChip` which trytes changed, and the caches of the engine drop them. The host bridge may write anywhere through `MemorySystem.WriteBlock`; it calls `Computer.FlushCaches`, which bumps `CacheFlushes`.
 
 ## Interrupt controller (base 9)
 
@@ -139,7 +141,7 @@ A controller for an `ISectorStore` (`SectorCount`, `ReadSector`, `WriteSector`; 
 | 57 | COUNT | number of sectors |
 | 58 | STATUS | 0 ready, 1 busy, -1 bad request, -2 no disk |
 
-A transfer goes over the bus, three trytes per transaction, in bursts of 27 moves with pauses of 162 cycles; a sector takes about 2,200 cycles at two wait states ([disk.md](../hardware/disk.md)). While it runs the registers are locked (writes are ignored) and STATUS is 1. SECTOR, ADDRESS and COUNT go on with it, so a program sets all three before every order. At the end the controller sets STATUS and **pulses line 2**. Command 3 copies sectors on the disk itself: ADDRESS is the first sector of the target, no tryte goes over the bus, and a sector takes 729 cycles. A request that is invalid (command not 1, 2 or 3, `COUNT` below 1, a sector range outside the disk, a RAM range outside RAM, or a copy onto a place that overlaps the source) fails at once with STATUS -1 and still pulses line 2. Without a disk STATUS is -2.
+A transfer goes over the bus, three trytes per transaction, in bursts of 27 moves with pauses of 81 cycles; a sector takes about 1,470 cycles at two wait states, or 811 while the processor sleeps and the pauses are left out ([disk.md](../hardware/disk.md)). While it runs the registers are locked (writes are ignored) and STATUS is 1. SECTOR, ADDRESS and COUNT go on with it, so a program sets all three before every order. At the end the controller sets STATUS and **pulses line 2**. Command 3 copies sectors on the disk itself: ADDRESS is the first sector of the target, no tryte goes over the bus, and a sector takes 729 cycles. A request that is invalid (command not 1, 2 or 3, `COUNT` below 1, a sector range outside the disk, a RAM range outside RAM, or a copy onto a place that overlaps the source) fails at once with STATUS -1 and still pulses line 2. Without a disk STATUS is -2.
 
 The server puts a `BufferedDisk` (`src/TernarySim.Server/Machine/BufferedDisk.cs`) behind this interface: sector writes go to memory at once and to the file after a delay of 100 ms. See [storage.md](storage.md).
 

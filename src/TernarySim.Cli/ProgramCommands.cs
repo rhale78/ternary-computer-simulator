@@ -23,12 +23,15 @@ internal static class ProgramCommands
 
     public const string CcUsage =
         """
-        tern cc in.c [more.c more.asm ...] [-o out.exe] [-S] [-B] [-O0] [--lib folder] [--time seconds]
+        tern cc in.c [more.c more.asm ...] [-o out.exe] [-S] [-B] [-O0 | -O2] [--shared] [--lib folder] [--time seconds]
 
           -o     the program; its symbols go beside it as .sym. Default: the first source with .exe
           -S     stop at the assembly of one source: to -o, or to the screen
           -B     check indexes and the heap while the program runs, as CC /B does on the machine
           -O0    no optimisation, code that follows the source line by line
+          -O2    faster: tiny functions are written where they are called, last calls become jumps
+          --shared  use the shared libraries of C:\STORE: the program is smaller and needs exactly
+                 the versions that it was built with. Not with -B
           --lib  the library folder, default os/lib
           --time give up after so many seconds, default 60
         """;
@@ -62,18 +65,18 @@ internal static class ProgramCommands
 
     public static int Compile(IReadOnlyList<string> arguments, TextWriter output, TextWriter errors)
     {
-        CommandArguments parsed = CommandArguments.Parse([.. arguments.Select(argument => argument is "/B" or "/b" or "-b" ? "-B" : argument)], ["-S", "-O0", "-B"], ["-o", "--lib", "--time"]).Expect(1, int.MaxValue);
+        CommandArguments parsed = CommandArguments.Parse([.. arguments.Select(argument => argument is "/B" or "/b" or "-b" ? "-B" : argument)], ["-S", "-O0", "-O2", "-B", "--shared"], ["-o", "--lib", "--time"]).Expect(1, int.MaxValue);
         int seconds = 60;
         if (parsed.Value("--time") is string time && (!int.TryParse(time, NumberStyles.None, CultureInfo.InvariantCulture, out seconds) || seconds is < 1 or > 86_400))
         {
             throw new UsageException("--time needs a number of seconds from 1 to 86400.");
         }
-        using CancellationTokenSource stop = new(TimeSpan.FromSeconds(seconds));
+        using TimeLimit stop = new TimeLimit(TimeSpan.FromSeconds(seconds));
         try
         {
             return Compile(parsed, output, errors, stop.Token);
         }
-        catch (OperationCanceledException) when (stop.IsCancellationRequested)
+        catch (OperationCanceledException) when (stop.IsOver)
         {
             errors.WriteLine($"error: compiling took longer than {seconds} second{(seconds == 1 ? "" : "s")} and was given up; split long functions, or allow more time with --time");
             return 1;
@@ -90,7 +93,7 @@ internal static class ProgramCommands
             {
                 throw new UsageException("-S takes one source.");
             }
-            CompilerOutput compiled = CompileOne(sources[0], library, !parsed.Has("-O0"), parsed.Has("-B"), stop);
+            CompilerOutput compiled = CompileOne(sources[0], library, !parsed.Has("-O0"), parsed.Has("-O2"), parsed.Has("-B"), stop);
             SourceFolders.Print(compiled.Diagnostics, errors);
             if (!compiled.Success)
             {
@@ -106,7 +109,23 @@ internal static class ProgramCommands
             }
             return 0;
         }
-        AssemblyOutput result = ProgramBuilder.Build(sources, library, new AssemblerOptions { Stop = stop }, optimize: !parsed.Has("-O0"), checks: parsed.Has("-B") ? _ => true : null);
+        IReadOnlyList<SharedLibrary>? shared = null;
+        if (parsed.Has("--shared"))
+        {
+            if (parsed.Has("-B"))
+            {
+                throw new UsageException("-B brings a malloc of its own, and a shared library cannot use it. Leave out -B or --shared.");
+            }
+            SharedLibrarySet set = SharedLibraryBuilder.BuildAll(Path.GetDirectoryName(Path.GetFullPath(library))!);
+            SourceFolders.Print(set.Diagnostics, errors);
+            if (set.Libraries.Count == 0)
+            {
+                errors.WriteLine("error: there are no shared libraries: the folder store beside the library folder has the plans for them");
+                return 1;
+            }
+            shared = set.Libraries;
+        }
+        AssemblyOutput result = ProgramBuilder.Build(sources, library, new AssemblerOptions { Stop = stop }, shared: shared, optimize: !parsed.Has("-O0"), checks: parsed.Has("-B") ? _ => true : null, faster: parsed.Has("-O2"));
         int code = Save(result, parsed, output, errors);
         if (code == 0 && result.BoundsOff > 0)
         {
@@ -127,6 +146,20 @@ internal static class ProgramCommands
         if (symbols is null)
         {
             output.WriteLine($"; There are no names: {Path.ChangeExtension(Path.GetFileName(path), ".sym")} is not beside it, and no folder symbols of a system knows it.");
+        }
+        // Calls of a library count as if the library and the program stood at the same place; only the loader knows better.
+        Dictionary<int, string> intoLibrary = [];
+        foreach (LibraryUse use in program.Libraries)
+        {
+            output.WriteLine($"; needs {use.Name} {use.Version}");
+            foreach ((int[] places, string part, bool isDistance) in ((int[], string, bool)[])[(use.Calls, "", true), (use.Addresses, "", false), (use.Variables, "variables of ", false)])
+            {
+                foreach (int place in places)
+                {
+                    int value = T3.Join(program.Image[place], program.Image[place + 1]) + (isDistance ? place + 2 : 0);
+                    intoLibrary[place] = $"{part}{use.Name}+{value}";
+                }
+            }
         }
         string? NameOf(int offset)
         {
@@ -159,6 +192,10 @@ internal static class ProgramCommands
             string text = instruction.IsLegal && length == instruction.Length
                 ? Disassembler.Format(instruction, position, NameOf)
                 : $".tryte {image[position]}";
+            if (length == 3 && intoLibrary.TryGetValue(position + 1, out string? where))
+            {
+                text = $"{text,-24}; {where}";
+            }
             output.WriteLine($"{position,7}  {shown,-11}  {text}");
             position += length;
         }
@@ -182,12 +219,13 @@ internal static class ProgramCommands
         }
     }
 
-    private static CompilerOutput CompileOne(SourceText source, string library, bool optimize, bool checks, CancellationToken stop)
+    private static CompilerOutput CompileOne(SourceText source, string library, bool optimize, bool faster, bool checks, CancellationToken stop)
     {
         return TernCompiler.Compile(source, new CompilerOptions
         {
             Include = SourceFolders.Includes(library),
             Optimize = optimize,
+            Faster = faster,
             Bounds = checks,
             CheckedProgram = checks,
             Stop = stop,
@@ -211,6 +249,10 @@ internal static class ProgramCommands
         }
         output.WriteLine($"{target}: {trytes.Length} trytes, text {result.Program.TextSize}, "
             + $"data {result.Program.Image.Length - result.Program.TextSize}, bss {result.Program.BssSize}");
+        foreach (LibraryUse use in result.Program.Libraries)
+        {
+            output.WriteLine($"  needs {use.Name} {use.Version}, which has {use.VariablesSize} trytes of variables for each program");
+        }
         return 0;
     }
 }

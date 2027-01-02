@@ -41,10 +41,10 @@ A change in one factor often changes another. A faster clock may need a longer p
 | | TERN-1 |
 |---|---|
 | Processor | T18: 18-trit words, nine registers, five stages, two caches |
-| Clock | crystal 5 MHz: one cycle is 200 ns; the timing analysis says the circuit could do 183.9 ns (5.44 MHz) |
+| Clock | crystal 5 MHz: one cycle is 200 ns; the timing analysis says the circuit could do 189.1<!--=board.ns--> ns (5.29<!--=board.mhz--> MHz) |
 | Memory | a bus shared by the processor and the chips; each access costs 1 + W cycles, W = wait states (2 on the board) |
-| Chips | 25, from U1 (the processor) to U25 (a math chip) |
-| Size | about 355,000 transistors |
+| Chips | 27, from U1 (the processor) to U27 (a binary coprocessor) |
+| Size | about 376,000 transistors |
 
 You can run it three ways: the fast engine (computes one instruction at a time, with exact cycle counts from a timing model), the gate engine (every gate), and the transistor engine (every transistor). All of them count the same cycles.
 

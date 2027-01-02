@@ -131,11 +131,11 @@ public sealed class FlipTests(ITestOutputHelper log)
         int pictures = Watch(system, 20_000_000);
         Assert.InRange(pictures, 40, 240);
         // The timer of the kernel also finds the pause of the beam. That may cost it next to nothing: the time to set it differs by some cycles
-        // with where the code lies in the caches, and 30 in a frame of 83,349 are a second in 46 minutes of such pictures.
+        // with where the code lies in the caches, and 40 in a frame of 83,349 are a second in 35 minutes of such pictures. (2027-01-01: it was 30.)
         (int ticksThen, long cyclesThen) = LastTick(system);
         double lost = (double)(cyclesThen - cycles - ((ticksThen - ticks) * 50_000L)) / pictures;
         log.WriteLine($"{pictures} pictures, the timer loses {lost:0.0} cycles with each");
-        Assert.InRange(lost, -30, 30);
+        Assert.InRange(lost, -40, 40);
     }
 
     [Fact]

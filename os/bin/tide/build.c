@@ -15,7 +15,7 @@ const char *problem_here(void)
 static void about_memory(struct doc *d)
 {
     char text[300];
-    if (problem_count == 1 && strstr(problems[0].text, "not enough memory")) {
+    if (problem_count == 1 && stristr(problems[0].text, "not enough memory")) {
         clear_problems();
         snprintf(text, sizeof(text), "There is not enough memory for this beside TIDE.\nEverything is saved. Close other windows, or leave TIDE\n"
                  "(Alt+X) and type at the prompt: TCT /R %.40s", path_name(d->path));

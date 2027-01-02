@@ -206,6 +206,50 @@ public sealed class DevicesTests
         }
     }
 
+    /// <summary>The page makes the sound itself. After a pause, and for a page that comes late, a note goes on where it is and does not begin anew.</summary>
+    [Fact]
+    public void A_note_that_dies_away_goes_on_after_a_pause()
+    {
+        using HostBench bench = new HostBench(false);
+        ClientSession client = bench.Connect("status");
+        // A step in 2,187 cycles, at 1 kHz more than two seconds. So the time is helped along.
+        Start(bench, client, "MOV A, 440\nOUT 82, A\nMOV A, -172187005\nOUT 80, A\nhere: JMP here");
+        JsonElement Voice(ClientSession who) => bench.StatusAfter(who, 200).GetProperty("voices")[1];
+        JsonElement begun = Voice(client);
+        Assert.Equal((440, 13), (begun.GetProperty("frequency").GetInt32(), begun.GetProperty("volume").GetInt32()));
+        bench.Computer.Sound.Advance(3 * 2187);
+        bench.Send(client, new ClientMessage { T = "pause" });
+        Assert.Equal(0, Voice(client).GetProperty("frequency").GetInt32());
+        bench.Send(client, new ClientMessage { T = "run" });
+        JsonElement later = Voice(client);
+        Assert.Equal((440, 10), (later.GetProperty("frequency").GetInt32(), later.GetProperty("volume").GetInt32()));
+        Assert.NotEqual(begun.GetProperty("note").GetInt32(), later.GetProperty("note").GetInt32());
+        bench.Computer.Sound.Advance(2187);
+        ClientSession late = bench.Connect("status");
+        Assert.Equal(9, Voice(late).GetProperty("volume").GetInt32());
+    }
+
+    /// <summary>The lab and a gamepad hold their wires. When the browser is gone, they come off, unless somebody else has moved them since.</summary>
+    [Fact]
+    public void Wires_that_a_browser_holds_come_off_when_it_leaves()
+    {
+        using HostBench bench = new HostBench(false);
+        ClientSession lab = bench.Connect("devices");
+        ClientSession other = bench.Connect("devices");
+        bench.Send(other, new ClientMessage { T = "pins", First = 3, Levels = [1] });
+        bench.Send(lab, new ClientMessage { T = "pins", First = 9, Levels = [1, -1, 0], Held = true });
+        bench.Send(other, new ClientMessage { T = "pins", First = 10, Levels = [1] });
+        bench.Send(lab, new ClientMessage { T = "pins", First = 12, Levels = [1] });
+        bench.Pass(40);
+        Assert.Equal(5, bench.Computer.Header.Used);
+        bench.Host.Disconnect(lab);
+        bench.Pass(40);
+        Assert.Equal([1, null, 1, null, 1], new[] { 3, 9, 10, 11, 12 }.Select(contact => bench.Computer.Header[contact]));
+        bench.Host.Disconnect(other);
+        bench.Pass(40);
+        Assert.Equal(3, bench.Computer.Header.Used);
+    }
+
     /// <summary>A long fill, looked at under way: the registers show how far it is, and so do the wires of U19.</summary>
     [Theory]
     [InlineData(false)]
@@ -244,7 +288,8 @@ public sealed class DevicesTests
         Assert.Equal((2033, 3), (mover.GetProperty("source").GetInt32(), mover.GetProperty("found").GetInt32()));
         Assert.Equal("block mover FOUND", TernarySim.Server.Debug.PortNames.Describe(-13));
         Assert.Equal("second interrupt controller CURRENT", TernarySim.Server.Debug.PortNames.Describe(128));
-        Assert.Equal("no device", TernarySim.Server.Debug.PortNames.Describe(135));
+        Assert.Equal("binary coprocessor ORDER", TernarySim.Server.Debug.PortNames.Describe(135));
+        Assert.Equal("no device", TernarySim.Server.Debug.PortNames.Describe(400));
         Assert.Equal("math chip COMMAND", TernarySim.Server.Debug.PortNames.Describe(144));
         Assert.Equal("math chip MANTISSA", TernarySim.Server.Debug.PortNames.Describe(148));
     }
@@ -278,5 +323,20 @@ public sealed class DevicesTests
     private static Frame? Parse(byte[]? frame)
     {
         return frame is null ? null : Frame.Parse(frame);
+    }
+
+    /// <summary>A gamepad has bank B and knows nothing of the switches on bank A.</summary>
+    [Fact]
+    public void LevelsForSomeContactsLeaveTheOthersAlone()
+    {
+        using HostBench bench = new HostBench();
+        ClientSession client = bench.Connect("devices");
+        bench.Send(client, new ClientMessage { T = "pins", Levels = [1, null, -1] });
+        bench.Send(client, new ClientMessage { T = "pins", First = 9, Levels = [-1, 0, 1] });
+        bench.Send(client, new ClientMessage { T = "pins", First = 20, Levels = [1, 1, 1] });
+        bench.Send(client, new ClientMessage { T = "pins", First = -5, Levels = [0, 0, 0] });
+        bench.Pass(20);
+        int?[] outside = [.. Enumerable.Range(0, 21).Select((int i) => bench.Computer.Header[i])];
+        Assert.Equal([1, null, -1, null, null, null, null, null, null, -1, 0, 1, null, null, null, null, null, null, null, null, 1], outside);
     }
 }

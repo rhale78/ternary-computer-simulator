@@ -95,7 +95,7 @@ A sentence under the diagram explains what happened in this cycle. **Step one cl
 
 ## Caches
 
-The **Caches** view draws all 729 entries of the instruction cache and of the data cache as grids. Hits and misses flash. Pointing at an entry shows its tag and data. The totals of hits and misses since the last reset are shown too. The address is split like this: the last trit chooses the bank, five trits the row, and the rest is stored as the tag.
+The **Caches** view draws all 2,187 entries of the instruction cache and of the data cache as grids (729 with the small caches). Hits and misses flash. Pointing at an entry shows its tag and data. The totals of hits and misses since the last reset are shown too. The address is split like this: the last trit chooses the bank, six trits the row (five in the small caches), and the rest is stored as the tag.
 
 ## Operating system
 

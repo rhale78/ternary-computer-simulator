@@ -1082,7 +1082,7 @@ graphics
     screen.width = 7
 end graphics
 ----
-A.TCT(2): error: screen has no lime(); there are clear, pixel, at, line, box, fill, circle, disc, draw, rgb, palette and show
+A.TCT(2): error: screen has no lime(); there are clear, pixel, at, line, box, fill, circle, disc, draw, art, rgb, palette and show
 A.TCT(3): error: screen.line takes 5 arguments, and here are 2
 A.TCT(4): error: screen.draw needs text, found int; write text(x) or "{x}"
 A.TCT(5): error: this belongs to the system and is only read

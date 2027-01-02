@@ -27,7 +27,7 @@ A computer is a **board of chips**. This unit opens the lid. It names the chips,
 
 1. Open the page, section **Computer**. The right half shows the **Circuits**: the board. Click **Board** if it is not on.
 2. Do the lesson **A walk over the board** (section Lessons, track *How the computer works*): "The parts", "Where, what and how", "Three trytes at a time" and "Slow enough to see".
-3. Name the chips. The board has positions U1 to U25. The ones to know:
+3. Name the chips. The board has positions U1 to U27. The ones to know:
 
    | Chip | What it is | Think of it as |
    |---|---|---|
@@ -41,6 +41,8 @@ A computer is a **board of chips**. This unit opens the lid. It names the chips,
    | U12 | **disk** controller | files |
    | U19 | **block mover** | copies memory by itself |
    | U25 | **math chip** | floating-point numbers |
+   | U26 | **bus watcher** | counts what goes over the bus, and sees who writes where |
+   | U27 | **binary coprocessor** | calculates the way other computers do, with 0 and 1 |
 
    (The whole table is in [board.md](../../../hardware/board.md).)
 4. Ask: "When you typed `CALC 2 + 2` which chips did you use?" The keyboard (U11), the processor (U1), the RAM, the video (U8) for the answer. Maybe the disk (U12) to load `CALC`.
@@ -63,7 +65,7 @@ C:\>
 `VER` names the system. `PS` lists the **processes**: programs that are alive. `IDLE` and `SYSTEM` are the system's own. Three `COMMAND` programs are the three screens (Alt+F1, F2, F3). The `PS` program that you just typed is the one `running`. The others are asleep, because nobody typed there.
 6. Ask your teenager to start a long program, for instance `LOCKS`, in one screen and `PS` in another. (Switch screens with Alt+F2.)
 
-> **Compare with binary.** The board of a binary computer has the same chips under the same names; the difference is not in the layout but inside every chip, which holds trits instead of bits. This board is **simulated**: the whole thing is a program, down to every transistor (about 355,000 of them). Real chips are much more complicated than these.
+> **Compare with binary.** The board of a binary computer has the same chips under the same names; the difference is not in the layout but inside every chip, which holds trits instead of bits. This board is **simulated**: the whole thing is a program, down to every transistor (about 450,000 of them). Real chips are much more complicated than these.
 
 ## What usually goes wrong
 

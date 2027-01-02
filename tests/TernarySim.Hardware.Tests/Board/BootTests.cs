@@ -92,6 +92,11 @@ public sealed class BootTests
             {
                 fast.Run(target - computer.Cpu.Cycles);
             }
+            // Not while the disk has three trytes in its hands or changes to the next sector: the comparison follows whole moves only.
+            for (int i = 0; i < 1000 && (computer.Disk.State is { Wants: true } or { Owns: true } || computer.Disk.State.Verdict != DiskVerdict.None); i++)
+            {
+                fast.Run(1);
+            }
             runs.Add((computer.Cpu.Cycles, new Lockstep($"boot at {computer.Cpu.Cycles}", computer)));
         }
         Parallel.ForEach(runs, new ParallelOptions { MaxDegreeOfParallelism = 4 }, ((long At, Lockstep Run) run) =>

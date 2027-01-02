@@ -274,7 +274,9 @@ export default function CodeView() {
                     ? image.id === 'rom' || image.id === 'kernel'
                       ? image.name
                       : `${image.name}, ended`
-                    : `${image.name}, process ${image.pid}`,
+                    : image.pid < 0
+                      ? `${image.name}, shared library`
+                      : `${image.name}, process ${image.pid}`,
             })),
             { value: BARE, label: 'Your own, without TernDOS' },
           ]}

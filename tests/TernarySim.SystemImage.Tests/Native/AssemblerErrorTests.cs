@@ -21,6 +21,8 @@ public class AssemblerErrorTests
     [InlineData("LD A, [4+X]")]
     [InlineData("LD A, [X+4]+")]
     [InlineData("LD A, -[X+4]")]
+    [InlineData("DIVM A, 5")]
+    [InlineData("MULW A")]
     [InlineData("SWP A, [100]")]
     [InlineData("SWP A, -[X]")]
     [InlineData("SWP [X], A")]

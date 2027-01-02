@@ -1,0 +1,675 @@
+Pointers of Tercet, each program with what it has to print. #### begins one, ---- its output. ~~~~ begins a file beside it.
+
+#### a pointer to a variable
+var x = 5
+let p = @x
+say p.value
+p.value = 7
+say x
+p.value += 1
+x += 1
+say p.value, p.count, p = @x
+----
+5
+7
+9 1 yes
+
+#### swap
+fun swap(a: pointer to int, b: pointer to int)
+    let old = a.value
+    a.value = b.value
+    b.value = old
+end fun
+fun change(a, b)
+    (a.value, b.value) = (b.value, a.value)
+end fun
+fun local() -> text
+    var a = 1
+    var b = 2
+    swap(@a, @b)
+    return "{a} {b}"
+end fun
+var a = 3
+var b = 4
+swap(@a, @b)
+say a, b, local()
+var s = "left"
+var t = "right"
+change(@s, @t)
+say s, t
+----
+4 3 2 1
+right left
+
+#### a pointer goes through a list
+let a = [10, 20, 30]
+var q = @a[0]
+say q.value, q[1], q[2], q.count
+q += 1
+say q.value, q[-1], q.count, q - @a[0], q = @a[1], q > @a[0], @a[2] <=> q
+q[1] = 33
+say a, (@a[-1]).value
+var sum = 0
+var r = @a[0]
+while r.count > 0
+    sum += r.value
+    r += 1
+end while
+say sum, r.count, (r - 3).value
+----
+10 20 30 3
+20 10 2 1 yes yes 1
+[10, 20, 33] 33
+63 0 10
+
+#### a list that grows takes its pointers along
+let a = [1]
+let p = @a[0]
+for i in 2..200
+    a.add(i)
+end for
+p.value = 100
+say a[0], p[199], p.count
+a.clear()
+try
+    say p.value
+catch e
+    say e
+end try
+----
+100 200 200
+the pointer shows to place 0, and the list is empty
+
+#### fields, objects and pointers to pointers
+class Account
+    let owner: text
+    var balance = 0
+    new(owner)
+end class
+class Node
+    var value: int
+    var next: Node? = nothing
+    new(value)
+end class
+let ann = Account("Ann")
+let b = @ann.balance
+b.value += 50
+say ann.balance
+var who = ann
+let w = @who
+w.value.balance += 1
+say b.value, w.value.owner
+w.value = Account("Bert")
+say who.owner, who.balance
+var n = 1
+var p = @n
+let pp = @p
+pp.value.value = 2
+say n
+var head: Node? = nothing
+var tail = @head
+for i in 1..4
+    let one = Node(i)
+    tail.value = one
+    tail = @one.next
+end for
+var at = head
+while at is not nothing
+    write at.value, ""
+    at = at.next
+end while
+say
+----
+50
+51 Ann
+Bert 0
+2
+1 2 3 4 
+
+#### a pointer outlives the function
+fun make(n: int) -> pointer to int
+    var inside = n
+    return @inside
+end fun
+let a = make(1)
+let b = make(2)
+a.value += 10
+say a.value, b.value
+var all: list of pointer to int = []
+for i in 1..3
+    var x = i * i
+    all.add(@x)
+end for
+all[1].value = 100
+say [p.value for p in all]
+----
+11 2
+[1, 100, 9]
+
+#### pointers that may be nothing
+fun find(a: list of int, x: int) -> (pointer to int)?
+    for i in 0..a.length - 1
+        if a[i] = x then return @a[i]
+    end for
+    return nothing
+end fun
+let a = [4, 5, 6]
+let p = find(a, 5)
+if p is not nothing
+    p.value = 55
+end if
+say a, find(a, 5) is nothing, find(a, 6)?.value ?? 0
+----
+[4, 55, 6] yes 6
+
+#### other types
+var r = 1.5
+var t: tryte = 9841
+var d = 1.10d
+var ok = maybe
+let pr = @r
+let pt = @t
+let pd = @d
+let po = @ok
+pr.value *= 2
+pd.value += 0.15d
+po.value = yes
+say r, pt.value, d, ok
+try
+    pt.value += 1
+catch e
+    say e
+end try
+let words = ["a", "b"]
+let pw = @words[0]
+pw[1] = "{pw.value}!"
+say words
+----
+3 9841 1.25 yes
+9842 does not fit into a tryte
+["a", "a!"]
+
+#### a pointer with function values and comprehensions
+var n = 1
+let p = @n
+let up = fn() do
+    p.value += 1
+end fn
+up()
+up()
+say n
+fun inner() -> int
+    var k = 5
+    let f = fn() -> k
+    let q = @k
+    q.value = 6
+    return f() + k
+end fun
+say inner()
+let a = [1, 2, 3]
+say [q.value * 2 for q in [@a[i] for i in 0..2]]
+----
+3
+12
+[2, 4, 6]
+
+#### a buffer of trytes
+let b = buffer(5)
+say b.count, b.value
+for i in 0..4
+    b[i] = tryte(65 + i)
+end for
+say b.to_text(3), (b + 1).to_text(), b.to_text()
+b[2] = 0
+say b.to_text(), buffer("hello").to_text(), buffer("hello").count
+try
+    b[1] += 9842
+catch e
+    say e
+end try
+try
+    b[5] = 1
+catch e
+    say e
+end try
+----
+5 0
+ABC BCDE ABCDE
+AB hello 6
+9908 does not fit into a tryte
+the pointer shows to place 5, outside of 0..4
+
+#### leaving what it shows into
+var x = 1
+let p = @x
+let a = [1, 2]
+let q = @a[1]
+fun try_it(f: fn() -> int)
+    try
+        say f()
+    catch e
+        say e
+    end try
+end fun
+try_it(fn() -> p[1])
+try_it(fn() -> (p - 1).value)
+try_it(fn() -> q[1])
+try_it(fn() -> q[-2])
+try_it(fn() -> q - p)
+try_it(fn() -> (@a[0]).value + (q - @a[0]))
+----
+the pointer has left its variable
+the pointer has left its variable
+the pointer shows to place 2, outside of 0..1
+the pointer shows to place -1, outside of 0..1
+these two pointers do not show into the same thing
+2
+
+#### an error has the line of the program
+let a = [1, 2]
+var p = @a[0]
+p += 2
+say p.value
+----
+A.TCT(4): error: the pointer shows to place 2, outside of 0..1
+[exit 1]
+
+#### a change through a pointer is a change
+var x = 1
+let a = [1, 2]
+let p = @x
+let q = @a[0]
+on change(x) from old do say "x", old, x
+on change(a) do say "a", a
+on change(p.value) do say "p", p.value
+when q.value > 5 do say "large"
+p.value = 2
+q[1] = 7
+q.value = 8
+x = 3
+a[0] = 1
+a[0] = 9
+----
+x 1 2
+p 2
+a [1, 7]
+a [8, 7]
+large
+x 2 3
+p 3
+a [1, 7]
+a [9, 7]
+large
+
+#### a field changed by a pointer in a function
+class Box
+    var n = 0
+end class
+fun set_to(p: pointer to int, n: int)
+    p.value = n
+end fun
+let b = Box()
+on change(b.n) from old do say old, b.n
+set_to(@b.n, 4)
+set_to(@b.n, 4)
+set_to(@b.n, 5)
+----
+0 4
+4 5
+
+#### what is known of a variable can change behind a pointer
+var x: int? = 5
+let p = @x
+p.value = nothing
+say x is nothing
+let y = x
+if y is not nothing
+    say y + 1
+else
+    say "nothing"
+end if
+----
+yes
+nothing
+
+#### own names
+var pointer = 5
+let buffer = 3
+fun to_text(n: int) = n + 1
+say pointer + buffer, to_text(1), 0t+-0 @ 0t++0
+----
+8 2 6
+
+#### a chain is followed
+class Link
+    var n: int
+    var next: Link?
+    new(n, next)
+end class
+var at: Link? = Link(1, Link(2, Link(3, nothing)))
+while at is not nothing
+    write at.n, ""
+    at = at.next
+end while
+say
+----
+1 2 3 
+
+#### the end of a pointer's brackets
+var x = 1
+say @x.value
+----
+A.TCT(2): error: int has no value; of a pointer to it that is (@x).value
+
+#### pointers in a series, a comprehension and a method
+fun up(n: int) -> series of int
+    var at = 0
+    let p = @at
+    while at < n
+        yield at
+        p.value += 1
+    end while
+end fun
+fun three() -> text
+    var n = 5
+    let l = [(@n).value + i for i in 1..3]
+    n = 6
+    return "{l} {(@n).value}"
+end fun
+class Safe
+    var inside = 1
+    fun door() -> pointer to int = @inside
+end class
+say [x for x in up(4)], three()
+let s = Safe()
+s.door().value = 9
+say s.inside, (s with (inside: 3)).door().value, s.inside
+----
+[0, 1, 2, 3] [6, 7, 8] 6
+9 3 9
+
+#### every target works through a pointer
+packed Colour
+    red: 3
+    green: 3
+end packed
+var c = Colour(1, 2)
+let p = @c
+p.value.green = 5
+var calls = 0
+let l = [1, 2, 3]
+fun first() -> pointer to int
+    calls += 1
+    return @l[0]
+end fun
+first().value += 10
+first()[1] += 10
+first()[calls - 1] *= 2
+var n = 0
+let q = @n
+q.value[2] = 1
+let lists = [[1], [2]]
+let r = @lists[1]
+r.value.add(3)
+r.value[0] = 7
+let m = {"a": q}
+m["a"].value += 1
+say c, l, calls, n, lists
+on change(lists) do say "seen", lists
+on change(c.red) do say "red", c.red
+r.value.add(4)
+p.value.red = 9
+r.value = [0]
+----
+Colour(1, 5) [11, 12, 6] 3 10 [[1], [7, 3]]
+seen [[1], [7, 3, 4]]
+red 9
+seen [[1], [0]]
+
+#### live, together and a watch in a function
+var x = 2
+let p = @x
+live double = p.value * 2
+on change(double) do say "double", double
+p.value = 3
+together
+    p.value = 4
+    p.value = 3
+end together
+fun inner()
+    var y = 1
+    let q = @y
+    on change(y) from old do say "y", old, y
+    q.value = 2
+    p.value = 5
+end fun
+inner()
+p.value = 6
+say double
+----
+double 6
+y 1 2
+double 10
+double 12
+12
+
+#### a pointer that moves is watched, too
+let a = [1, 5, 5]
+var p = @a[0]
+on change(p.value) from old do say old, p.value
+p += 1
+p += 1
+a[2] = 6
+a[0] = 9
+----
+1 5
+5 6
+
+#### mistakes with pointers
+let a = 5
+let t = "text"
+let m = {"a": 1}
+var x = 1
+var r = 1.5
+let p = @a
+let q = @t[0]
+let s = @m["a"]
+let u = @(x + 1)
+let v: pointer to int = @r
+let w: pointer to int = x
+say p.length
+let z = @x + @x
+say @x * 2
+fun f(n: int)
+    say @n
+end fun
+----
+A.TCT(6): error: a was made with 'let' in line 1 and does not change; a pointer could change it, so it needs a 'var'
+A.TCT(7): error: a text cannot be changed, so no pointer goes into it
+A.TCT(8): error: a pointer goes to a variable, a field or an item of a list; the values of a map move when it grows
+A.TCT(9): error: a pointer goes to a variable, a field or an item of a list
+A.TCT(10): error: v needs pointer to int, found pointer to real
+A.TCT(11): error: w needs pointer to int, found int; write @ in front of a variable for a pointer to it
+A.TCT(13): error: a pointer and a pointer are only compared or subtracted
+A.TCT(14): error: '*' does not work with pointer to int; a pointer has + and - with an int
+A.TCT(16): error: n is an argument and does not change; make a variable from it: var y = n
+
+#### a statement does not begin with a pointer
+var x = 1
+@x = 5
+----
+A.TCT(2): error: a statement does not begin with '@'; what a pointer shows to is set with p.value = 5
+
+#### a variable with a pointer to it is not taken for something
+var x: int? = 5
+let p = @x
+if x is not nothing
+    say x + 1
+end if
+----
+A.TCT(4): error: '+' cannot work with int?: a pointer shows to x, so it can become nothing at any time; write let y = x and ask y
+
+#### on write and on read see what a pointer does
+var x = 1
+let p = @x
+on write(x) do say "write", event.line, event.old, event.value
+on read(x) do say "read", event.line
+p.value = 2
+p.value = 2
+say p.value
+x = 3
+p.value += 1
+let q = @x
+let l = [5]
+let r = @l[0]
+r.value = 6
+say r.value
+say q[0]
+----
+write 5 1 2
+write 6 2 2
+2
+read 7
+write 8 2 3
+write 9 3 4
+read 9
+6
+4
+read 15
+
+#### on write with a pointer to a field and to a local variable
+class Box
+    var n = 0
+    var other = 0
+end class
+let a = Box()
+let b = Box()
+on write(b.n) do say "b.n", event.line, event.old ?? 0, event.value
+fun set_to(p: pointer to int, n: int)
+    p.value = n
+end fun
+set_to(@a.n, 1)
+set_to(@b.n, 2)
+set_to(@b.other, 3)
+fun local(deep: int)
+    var y = deep
+    let p = @y
+    on write(y) do say "y", deep, event.value
+    if deep > 0 then local(deep - 1)
+    p.value += 10
+end fun
+local(1)
+----
+b.n 9 0 2
+y 0 10
+y 1 11
+
+#### on data sees what a pointer does
+class Order
+    let id: int
+    var paid = no
+    var sum = 0
+    new(id)
+end class
+class Other
+    var sum = 0
+end class
+on data(o) as Order do say o.value.id, o.how, o.member ?? "", o.old ?? "", o.new ?? ""
+on write(o) as Order do say "write", o.line, o.member
+let first = Order(1)
+let o = Other()
+let p = @first.sum
+p.value = 5
+p.value = 5
+(@o.sum).value = 7
+(@first.paid).value = yes
+var count = 1
+var total = 2
+on data(n) as int named count do say n.name, n.old, n.new
+let c = @count
+c.value = 3
+(@total).value = 4
+----
+1 made   
+1 changed sum 0 5
+write 15 sum
+write 16 sum
+1 changed paid no yes
+write 18 paid
+count 1 3
+
+#### a watch in a reaction, a pause, and a field that a class watches itself
+class Meter
+    var level = 0
+    var peak = 0
+    on write(level)
+        if level > peak then peak = level
+    end on
+end class
+let m = Meter()
+let other = Meter()
+let p = @m.level
+p.value = 5
+p.value = 3
+(@other.level).value = 9
+say m.peak, other.peak
+var x = 0
+var log = ""
+let q = @x
+on write(x) as w do
+    log += "{event.value} "
+    if x < 3 then q.value = x + 1
+end on
+q.value = 1
+w.pause()
+q.value = 7
+w.resume()
+q.value = 8
+erase w
+q.value = 9
+say log
+on write(x) as twice do say "one", x
+on write(x) do say "two", x
+q.value = 4
+----
+5 9
+1 8 
+one 4
+two 4
+
+#### a pointer to a place of the machine needs trust
+let p = pointer(1000, 5)
+----
+A.TCT(1): error: a pointer to an address is only for programs with 'trusted' on the first line
+
+#### a pointer to an address
+trusted
+let b = buffer("abc")
+let p = pointer(b.address, 4)
+p[1] = tryte("X".code())
+say b.to_text(), p.count, p = b, p.value
+----
+aXc 4 yes 97
+
+#### printing a pointer
+var x = 1
+let p = @x
+say "{p}" = "@{p.address}", text(p).starts("@"), [p].length
+----
+yes yes 1
+
+#### classes for any type hold pointers
+class Cursor of T
+    var at: pointer to T
+    new(at)
+    fun next() -> T
+        let now = at.value
+        at += 1
+        return now
+    end fun
+end class
+let a = ["x", "y"]
+let c = Cursor(@a[0])
+say c.next(), c.next(), c.at.count
+----
+x y 0

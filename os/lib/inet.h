@@ -121,7 +121,8 @@ const char *tcp_state(int state);                /* "ESTABLISHED" */
 #define INET_BYTES 0                             /* each tryte is a byte, or it cannot be sent: E_INVALID */
 #define INET_TEXT  1                             /* characters, as UTF-8 */
 #define INET_LINES 2                             /* the same, and lines end with \r\n on the way */
-int  inet_kind(const char *name);                /* INET_TEXT for .TXT .C .H .HTM and the like, else INET_BYTES */
+#define INET_TRYTES 3                            /* any tryte, as two bytes, the lower one first: as in an .EXE outside the machine */
+int  inet_kind(const char *name);                /* INET_TEXT for .TXT .C .H .HTM and the like, INET_TRYTES for .LIB, else INET_BYTES */
 int  inet_encode(char *to, const char *from, int count, int how);       /* bytes, at most 3 for each; or E_INVALID */
 int  inet_measure(FILE *f, int how);             /* how many bytes tcp_put would send; then f is at its start again */
 /* What comes from outside, in pieces of any length, into a file. */

@@ -1,5 +1,6 @@
 import { LEVEL_CONFLICT, LEVEL_FLOATING, LEVEL_PLUS, LEVEL_ZERO } from '../../net/protocol';
 import { JOINT, partOf, type End, type Part } from '../model/circuit';
+import { contactCall, isContact } from '../model/contacts';
 import { shortName } from '../model/library';
 import type { NetPin } from '../model/nets';
 import type { Simulator } from './simulator';
@@ -21,7 +22,7 @@ export interface Problem {
 export const noun = (type: string): string => (type === 'TBUF' || type.startsWith('DFF') ? shortName(type).toLowerCase() : shortName(type));
 
 /** What a user calls a part: its name, or what it is. */
-export const callPart = (part: Part): string => (part.name !== '' && part.type !== 'text' ? part.name : `the ${noun(part.type)}`);
+export const callPart = (part: Part): string => (part.name !== '' && part.type !== 'text' ? part.name : `the ${isContact(part.type) ? contactCall(part.value ?? 0) : noun(part.type)}`);
 
 const NUMBERS = ['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 

@@ -21,7 +21,9 @@ public sealed class ReferenceCpu
 
     public void Reset(int configuration)
     {
-        new CpuState { Pc = -1594323, Cfg = configuration }.CopyTo(State);
+        CpuState start = new CpuState { Pc = -1594323, Cfg = configuration };
+        start.BuildGuard(State.GuardSets == 27);
+        start.CopyTo(State);
         _changed.Clear();
     }
 
@@ -43,6 +45,9 @@ public sealed class ReferenceCpu
     public bool NextWasChanged => _changed.Count > 0 && Enumerable.Range(0, 3).Any((int i) => _changed.Contains(Physical(T3.Wrap18(State.Pc + (long)i))));
 
     /// <summary>The addresses of the program are virtual now.</summary>
+    /// <summary>Whether the last instruction had virtual addresses. After a fault <see cref="IsMapped"/> speaks of the kernel already.</summary>
+    public bool WasMapped { get; private set; }
+
     private bool IsMapped => State.Mode >= 0 && T3.GetTrit(State.Cfg, 6) > 0;
 
     public void Interrupt(int vector)
@@ -56,6 +61,7 @@ public sealed class ReferenceCpu
     {
         PageFaulted = false;
         FaultedLater = false;
+        WasMapped = IsMapped;
         FetchFaulted = false;
         int pc = State.Pc;
         Instruction instruction = Instruction.Decode((short)_memory[Physical(pc)], (short)_memory[Physical(T3.Wrap18(pc + 1L))], (short)_memory[Physical(T3.Wrap18(pc + 2L))]);
@@ -90,8 +96,8 @@ public sealed class ReferenceCpu
             State.Cause += address - LowTrits(address, 6);
             return false;
         }
-        // Without MAP a word belongs to the page of its first tryte. With it both trytes need a page.
-        if (IsMapped && !InstructionSet.Get(instruction.Op).IsTryteAccess && Access(instruction) is (int low, bool stores)
+        // 2026-12-31: both trytes of a word need a page. Before, only a mapped program needed the second one.
+        if (!InstructionSet.Get(instruction.Op).IsTryteAccess && Access(instruction) is (int low, bool stores)
             && Refusal(T3.Wrap18(low + 1L), stores) is int secondRefusal and not 0)
         {
             PageFaulted = true;
@@ -207,6 +213,23 @@ public sealed class ReferenceCpu
                 Store(T3.Wrap18((long)rs - stride), rd, stride);
                 rs = T3.Wrap18((long)rs - stride);
                 break;
+            case Op.Mulw or Op.Divm:
+            {
+                // Its own arithmetic, not that of Semantics.Pair.
+                (long first, long second) = (rs, rd);
+                if (op == Op.Divm && second == 0)
+                {
+                    Trap(-2, pc);
+                    return false;
+                }
+                long whole = op == Op.Divm ? first / second : T3.Wrap18(first * second);
+                long rest = op == Op.Divm ? first - (whole * second) : ((first * second) - whole) / T3.WordMod;
+                rs = (int)rest;
+                rd = (int)whole;
+                State.S = Math.Sign(rest);
+                State.C = 0;
+                break;
+            }
             case Op.In:
                 rd = _memory.ReadPort(form == Form.R ? rs : imm);
                 break;
@@ -364,9 +387,11 @@ public sealed class ReferenceCpu
                 else
                 {
                     int page = value - LowTrits(value, 6);
-                    int set = (LowTrits(value, 8) - LowTrits(value, 6)) / 729;
-                    State.Guard[(9 * State.GuardNext) + 9 + set + 4] = page + T3.GetTrit(value, 0);
-                    State.Frames[(9 * State.GuardNext) + 9 + set + 4] = State.Frame;
+                    bool large = State.GuardSets == 27;
+                    int set = (LowTrits(value, large ? 9 : 8) - LowTrits(value, 6)) / 729;
+                    int place = large ? (27 * State.GuardNext) + 40 + set : (9 * State.GuardNext) + 13 + set;
+                    State.Guard[place] = page + T3.GetTrit(value, 0);
+                    State.Frames[place] = State.Frame;
                     State.GuardNext = State.GuardNext switch { -1 => 0, 0 => 1, _ => -1 };
                 }
                 break;

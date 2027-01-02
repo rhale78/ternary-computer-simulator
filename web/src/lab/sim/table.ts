@@ -1,5 +1,6 @@
 import { LEVEL_PLUS, LEVEL_ZERO } from '../../net/protocol';
 import { JOINT, newPart, type Circuit, type End, type Part, type Wire } from '../model/circuit';
+import { contactName, isContact } from '../model/contacts';
 import { INPUTS, OUTPUTS, shortName, type PartLibrary } from '../model/library';
 import { Netlist } from '../model/nets';
 import { Simulator, tritsOf } from './simulator';
@@ -88,9 +89,9 @@ export function columnsOf(circuit: Circuit, library: PartLibrary): { inputs: Col
       .flatMap((part) => {
         const { pins } = library.shape(part);
         // Numbers are written with their highest trit first.
-        return [...pins].reverse().map((pin) => ({ label: pins.length === 1 ? part.name : `${part.name}${pin.label}`, part: part.id, pin: pin.name, binary: pin.binary }));
+        return [...pins].reverse().map((pin) => ({ label: isContact(part.type) ? part.name || contactName(part.value ?? 0) : pins.length === 1 ? part.name : `${part.name}${pin.label}`, part: part.id, pin: pin.name, binary: pin.binary }));
       });
-  return { inputs: columns(INPUTS), outputs: columns(OUTPUTS) };
+  return { inputs: columns(new Set([...INPUTS, 'frompin'])), outputs: columns(new Set([...OUTPUTS, 'topin'])) };
 }
 
 /** Tries every combination of inputs. Answers a sentence when that is not possible. */

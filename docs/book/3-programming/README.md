@@ -41,7 +41,7 @@ and a fourth place to stand: **no operating system at all**.
 | [Tercet 9: windows and graphics](tercet/9-windows-and-graphics.md) | College | windows, buttons, canvas, a game |
 | [Tercet 10: how it works inside](tercet/10-inside.md) | Advanced to Research | Tern C output, collector, cost of watches, three-valued laws, open questions |
 | [Tercet 11: cheat sheet](tercet/11-cheat-sheet.md) | all | Tercet, Python, C# and BASIC side by side |
-| [A tour of the samples](samples.md) | all | all 62 programs of `C:\SAMPLES`, with a recipe to add more |
+| [A tour of the samples](samples.md) | all | all 72 programs of `C:\SAMPLES`, with a recipe to add more |
 
 ## Reading paths
 

@@ -13,7 +13,7 @@ The contract is in [02-machine.md](../spec/02-machine.md), section k=16. The sou
 | Numbers | 18 trits, as in [Tern C](../toolchain/tern-c.md#floating-point): 14 trits mantissa, 4 trits exponent |
 | Results | trit by trit those of `os/lib/float.c` |
 | Interrupt | line 11, a pulse at the end, only when the order asks for it |
-| Gates / flip-flops / transistors | 949 / 108 / 19,625 |
+| Gates / flip-flops / transistors | 949 / 108 / 19,625<!--=u25.transistors--> |
 | Clock cycles | sum 4, product 16, quotient 34 |
 
 Counted on 2026-12-27. The 18 bus drivers are not in the number of gates.

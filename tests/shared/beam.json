@@ -1,9 +1,9 @@
 {
   "about": "Pictures that the page paints and the beam sends dot by dot. The trytes come from a generator: x = (x * 1103515245 + 12345) mod 2^31, value = floor(x / 256) mod 19683 - 9841, x begins at seed. With randomPalette its first 27 values are the palette, otherwise it is the one after a reset. Then the trytes of the picture; in text every first of two is a character: with a = value + 9841 it is value itself when a mod 10 = 0, otherwise 32 + a mod 95. checksum: over all dots of the picture in the size of its mode, row by row, c = ((c xor (colour + 9841)) * 16777619) mod 2^32, from 2166136261, with colour = 729 red + 27 green + blue.",
   "scenes": [
-    { "name": "text, colours after a reset, underline cursor", "mode": 0, "seed": 1, "cursor": 5, "shape": 0, "start": 0, "randomPalette": false, "blinkOn": true, "checksum": 3395288949 },
-    { "name": "the same while blinking signs are dark", "mode": 0, "seed": 1, "cursor": 5, "shape": 0, "start": 0, "randomPalette": false, "blinkOn": false, "checksum": 3426794550 },
-    { "name": "text, own colours, block cursor, another page", "mode": 0, "seed": 27, "cursor": 1999, "shape": 1, "start": -80000, "randomPalette": true, "blinkOn": true, "checksum": 281438401 },
+    { "name": "text, colours after a reset, underline cursor", "mode": 0, "seed": 1, "cursor": 5, "shape": 0, "start": 0, "randomPalette": false, "blinkOn": true, "checksum": 944116686 },
+    { "name": "the same while blinking signs are dark", "mode": 0, "seed": 1, "cursor": 5, "shape": 0, "start": 0, "randomPalette": false, "blinkOn": false, "checksum": 3513018387 },
+    { "name": "text, own colours, block cursor, another page", "mode": 0, "seed": 27, "cursor": 1999, "shape": 1, "start": -80000, "randomPalette": true, "blinkOn": true, "checksum": 4080527905 },
     { "name": "graphics", "mode": 1, "seed": 3, "cursor": 0, "shape": 0, "start": 243, "randomPalette": false, "blinkOn": true, "checksum": 3229447642 },
     { "name": "fine graphics", "mode": 2, "seed": 9, "cursor": 0, "shape": 0, "start": -52488, "randomPalette": true, "blinkOn": true, "checksum": 3934657894 }
   ]

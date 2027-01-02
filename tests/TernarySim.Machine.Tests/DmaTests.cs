@@ -307,9 +307,20 @@ public sealed class DmaTests
         FastEngine engine = Program(computer, control);
         engine.Run(10_000_000);
         Assert.Equal(0, computer.ReadPort(Found));
+        AssertAway(engine, count, moveTakes: (control == Compare ? 2L : 1L) * (1 + waits));
+    }
+
+    /// <summary>
+    /// For how long the processor had to do without the bus. With the pipeline and the caches off it needs it for every instruction, so it waits for nearly
+    /// all of that time. (Until 2026-12-31 for all of it and one cycle more, because the bus was lent only between two instructions. Now the one that has
+    /// been fetched goes on through the four stages that need no bus.) To the cycle this is compared with the gates in BlockMoverTests.
+    /// </summary>
+    private static void AssertAway(FastEngine engine, int count, long moveTakes)
+    {
         int moves = (count + 2) / 3;
         int bursts = (moves + 26) / 27;
-        Assert.Equal(1 + bursts + (moves * (control == Compare ? 2L : 1L) * (1 + waits)), engine.Statistics.CyclesByCause()[(int)CycleCause.Lent]);
+        long away = bursts + (moves * moveTakes);
+        Assert.InRange(engine.Statistics.CyclesByCause()[(int)CycleCause.Lent], away - (4 * bursts), away);
     }
 
     /// <summary>The table of docs/spec/02-machine.md, for a program that only asks STATUS, with the pipeline off so that nothing overlaps.</summary>
@@ -325,9 +336,7 @@ public sealed class DmaTests
         Set(computer, From, To, count);
         FastEngine engine = Program(computer, Up);
         engine.Run(10_000_000);
-        int moves = (count + 2) / 3;
-        int bursts = (moves + 26) / 27;
-        Assert.Equal(1 + bursts + (moves * 2L * (1 + waits)), engine.Statistics.CyclesByCause()[(int)CycleCause.Lent]);
+        AssertAway(engine, count, moveTakes: 2L * (1 + waits));
         Assert.Equal(engine.Statistics.Cycles, engine.Statistics.CyclesByCause().Sum());
     }
 
@@ -430,6 +439,93 @@ public sealed class DmaTests
             Assert.True(computer.Memory.Ram.AsSpan().SequenceEqual(after), $"again from step {back}");
             back = Math.Min(back, engine.RecordedSteps);
         }
+    }
+
+    /// <summary>A loan belongs to its time. After a reset, when the clock begins at 0 again, nobody may wait for its end.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(Computer.AllFeatures)]
+    public void After_a_reset_nobody_waits_for_a_loan_from_before(int cfg)
+    {
+        Computer computer = Prepared(16, cfg);
+        computer.Cpu.Cycles = 3_000_000_000;
+        Set(computer, From, To, 400);
+        FastEngine engine = Program(computer, Up);
+        Assert.Equal(StopReason.Halted, engine.Run(1_000_000));
+        long[] cycles = new long[2];
+        for (int i = 0; i < 2; i++)
+        {
+            computer.Reset();
+            computer.Cpu.Cfg = cfg;
+            computer.Cpu.Pc = 1000;
+            Set(computer, From, To, 400);
+            Assert.Equal(StopReason.Halted, (i == 0 ? engine : new FastEngine(computer)).Run(1_000_000));
+            cycles[i] = computer.Cpu.Cycles;
+        }
+        Assert.InRange(cycles[0], 1, 5000);
+        Assert.InRange(cycles[0] - cycles[1], -50, 50);
+    }
+
+    /// <summary>The same for steps back: forward again nobody waits for the end of a loan that has not happened yet.</summary>
+    [Fact]
+    public void Steps_back_over_a_transfer_take_its_loans_with_them()
+    {
+        Computer computer = Prepared(16, Computer.AllFeatures);
+        Set(computer, From, To, 400);
+        Asm a = new Asm(computer.Memory, 1000);
+        for (int i = 0; i < 300; i++)
+        {
+            a.L(Op.Sta, Asm.B, 0, 15_000);
+        }
+        a.I(Op.Mov, Asm.A, 0, Up).I(Op.Out, Asm.A, 0, Control);
+        int wait = a.Here;
+        a.I(Op.In, Asm.A, 0, Control).I(Op.Cmp, Asm.A, Asm.A, 0).Jump(Op.Jmp, Cond.NE, wait).R(Op.Sei, 0, -1).R(Op.Hlt);
+        FastEngine engine = new FastEngine(computer) { Recording = true };
+        while (engine.Step() != StopReason.Halted)
+        {
+        }
+        long first = computer.Cpu.Cycles;
+        while (engine.RecordedSteps > 10)
+        {
+            Assert.True(engine.StepBack());
+        }
+        long back = computer.Cpu.Cycles;
+        engine.Step();
+        engine.Step();
+        Assert.InRange(computer.Cpu.Cycles - back, 1, 50);
+        while (engine.Step() != StopReason.Halted)
+        {
+        }
+        // The caches are not taken back, so the code is there already and it can only be quicker.
+        Assert.InRange(computer.Cpu.Cycles - first, -1000, 50);
+    }
+
+    /// <summary>What the timing model has seen when it looked ahead the last time is old when the pipeline has been switched off since.</summary>
+    [Fact]
+    public async Task A_port_access_ends_when_the_pipeline_was_switched_off_during_a_transfer()
+    {
+        await Task.Run(() =>
+        {
+            for (int pause = 0; pause < 60; pause++)
+            {
+                Computer computer = Prepared(16, Computer.AllFeatures, waits: 4);
+                Set(computer, From, To, 2000);
+                Asm a = new Asm(computer.Memory, 1000);
+                a.I(Op.Mov, Asm.A, 0, Up).I(Op.Out, Asm.A, 0, Control);
+                for (int i = 0; i < pause; i++)
+                {
+                    a.R(Op.Nop);
+                }
+                a.R(Op.Mfs, Asm.B, (int)SpecialReg.Cyc).R(Op.Sei, 0, -1).R(Op.Mfs, Asm.B, (int)SpecialReg.Cyc).I(Op.Mov, Asm.A, 0, 0).R(Op.Mts, Asm.A, (int)SpecialReg.Cfg);
+                for (int i = 0; i < 60; i++)
+                {
+                    a.I(Op.Out, Asm.A, 0, 42);
+                }
+                a.R(Op.Hlt);
+                new FastEngine(computer).Run(100_000);
+                Assert.True(computer.Cpu.Halted);
+            }
+        }).WaitAsync(TimeSpan.FromSeconds(20));
     }
 
     [Fact]

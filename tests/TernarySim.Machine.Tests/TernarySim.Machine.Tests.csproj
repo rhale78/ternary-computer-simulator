@@ -11,6 +11,7 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\shared\BinaryOrders.cs" Link="BinaryOrders.cs" />
     <Compile Include="..\shared\MathOrders.cs" Link="MathOrders.cs" />
     <ProjectReference Include="..\..\src\TernarySim.Machine\TernarySim.Machine.csproj" />
   </ItemGroup>

@@ -11,7 +11,7 @@ struct place {                         /* where something is in memory */
 };
 
 static const char *const instructions[] = {
-    "ADD", "SUB", "MUL", "MULH", "DIV", "MOD", "AND", "OR", "XOR", "MSK", "CNS", "SHL", "SHR"
+    "ADD", "SUB", "MUL", "MULH", "DIV", "MOD", "AND", "OR", "XOR", "MSK", "CNS", "DOT", "SHL", "SHR"
 };
 static const char *const sets[] = { "SETEQ", "SETNE", "SETLT", "SETLE", "SETGT", "SETGE" };
 static const char *const jumps_true[] = { "JEQ", "JNE", "JLT", "JLE", "JGT", "JGE" };
